@@ -21,12 +21,12 @@
       </div>
 
       <!-- 分享兑换码 -->
-      <div class="apple-sub-header" style="margin-top: 16px">
+      <div v-if="sharingEnabled" class="apple-sub-header" style="margin-top: 16px">
         <van-icon name="share-o" size="14" color="#86868B" />
         <span>分享兑换码</span>
       </div>
 
-      <div class="exchange-code-field-row">
+      <div v-if="sharingEnabled" class="exchange-code-field-row">
         <div class="exchange-code-label">兑换码</div>
         <div class="exchange-code-input-wrap">
           <van-field
@@ -41,7 +41,7 @@
         </button>
       </div>
 
-      <div class="exchange-code-tip">
+      <div v-if="sharingEnabled" class="exchange-code-tip">
         <van-icon name="info-o" size="13" color="#aeaeb2" />
         <span>分享成功将奖励一天可分配时长，大家不要把专属兑换码分享了哦！</span>
       </div>
@@ -57,9 +57,10 @@ import request from '@/utils/request'
 const props = defineProps({
   autoExchange: Boolean,
   currentUserId: String,
+  sharingEnabled: { type: Boolean, default: true },
 })
 
-const emit = defineEmits(['update:autoExchange'])
+defineEmits(['update:autoExchange'])
 
 // 输入与状态
 const codeInput = ref('')
@@ -71,7 +72,9 @@ const fetchLatestCdKey = async () => {
   try {
     const { data } = await request({ method: 'get', url: '/config/getCdKey' })
     latestCdKey.value = data
-  } catch {}
+  } catch {
+    latestCdKey.value = ''
+  }
 }
 
 // 提交分享兑换码
@@ -97,7 +100,9 @@ const submitCode = async () => {
   }
 }
 
-onMounted(fetchLatestCdKey)
+onMounted(() => {
+  if (props.sharingEnabled) fetchLatestCdKey()
+})
 </script>
 
 <style scoped>

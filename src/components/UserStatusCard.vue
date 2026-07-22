@@ -3,7 +3,6 @@
     <!-- 【新增】顶部标题区域 -->
     <div class="top-title-bar">
       <h1 class="app-title">莳花小助手</h1>
-      <span class="version-number">v{{ systemVersion }}</span>
     </div>
 
     <div class="status-grid" :class="{ 'has-user-card': otherUsers?.length > 1 }">
@@ -763,9 +762,6 @@ const confirmAllocation = async () => {
     showNotify({ type: 'fail', message: '分配时间失败！' })
   }
 }
-
-// 系统版本
-const systemVersion = localStorage.getItem('system_version') || '1.0.0'
 
 // 监听
 watch(

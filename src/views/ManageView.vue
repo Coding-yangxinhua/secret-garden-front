@@ -25,7 +25,9 @@ import ManageEmptyState from '@/components/manage/ManageEmptyState.vue'
 import ManageLayout from '@/components/manage/ManageLayout.vue'
 import CardCodeManagePanel from '@/components/manage/modules/CardCodeManagePanel.vue'
 import ConfigManagePanel from '@/components/manage/modules/ConfigManagePanel.vue'
+import AnnouncementManagePanel from '@/components/manage/modules/AnnouncementManagePanel.vue'
 import FeedbackManagePanel from '@/components/manage/modules/FeedbackManagePanel.vue'
+import GameUserManagePanel from '@/components/manage/modules/GameUserManagePanel.vue'
 import NewUserRewardResetPanel from '@/components/manage/modules/NewUserRewardResetPanel.vue'
 import NodeManagePanel from '@/components/manage/modules/NodeManagePanel.vue'
 import ProxyManagePanel from '@/components/manage/modules/ProxyManagePanel.vue'
@@ -41,10 +43,18 @@ const userStore = useUserStore()
 const { userInfo: systemUser } = storeToRefs(userStore)
 
 const systemUserType = computed(() => Number(systemUser.value?.userType))
-const canViewFullManage = computed(() => systemUserType.value === 2)
 const canViewUserManage = computed(() => systemUserType.value === 1 || systemUserType.value === 2)
 
 const moduleDefinitions = [
+  {
+    key: 'announcement',
+    label: '公告发布',
+    description: '发布公告并控制目标游戏与页面刷新',
+    icon: 'volume-o',
+    component: markRaw(AnnouncementManagePanel),
+    permission: [1, 2],
+    refreshable: true,
+  },
   {
     key: 'node',
     label: '节点管理',
@@ -106,6 +116,15 @@ const moduleDefinitions = [
     icon: 'comment-o',
     component: markRaw(FeedbackManagePanel),
     permission: [2],
+    refreshable: true,
+  },
+  {
+    key: 'gameUser',
+    label: '游戏账号排查',
+    description: '游戏账号配置、状态与启停操作',
+    icon: 'search',
+    component: markRaw(GameUserManagePanel),
+    permission: [1, 2],
     refreshable: true,
   },
   {

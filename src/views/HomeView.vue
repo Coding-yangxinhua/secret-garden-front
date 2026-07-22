@@ -1,6 +1,6 @@
 ﻿<template>
   <main class="page-container">
-    <version-checker ref="updateModalRef" v-show="currentUser.gameId == 2" />
+    <version-checker :system-user="accountInfo.systemUser" :ready="isDataReady" />
 
     <!-- ========== 骨架屏：数据加载中 ========== -->
     <div v-if="!isDataReady" class="skeleton-container">
@@ -246,7 +246,6 @@ const persistCurrentUserId = (userId) => {
 }
 
 // 引用
-const updateModalRef = ref(null)
 const bottomNavRef = ref(null)
 const userStatusCardRef = ref(null)
 const saveToast = ref()
@@ -694,12 +693,6 @@ const getConfig = async (force = false) => {
 
 // 保存配置
 const saveConfig = async () => {
-  if (
-    currentUser.value.gameId == 2 &&
-    updateModalRef.value &&
-    (await updateModalRef.value.checkVersionUpdate())
-  )
-    return
   if (!accountInfo.value) return
   let url = '/config/update'
   if (currentUserId.value) url += `?userId=${currentUserId.value}`

@@ -171,72 +171,7 @@
       <div class="modern-sheet-safe-bottom"></div>
     </ModernSheet>
 
-    <!-- 站内信面板（重构版） -->
-    <van-popup
-      v-model:show="showNotificationPanel"
-      :teleport="'body'"
-      :z-index="5000"
-      :position="isMobile ? 'bottom' : 'right'"
-      :style="
-        isMobile
-          ? { height: '70%', borderRadius: '20px 20px 0 0' }
-          : { width: '420px', height: '100%' }
-      "
-      round
-      closeable
-      @close="showNotificationPanel = false"
-      class="notification-panel"
-    >
-      <div class="notification-container">
-        <div class="notification-header">
-          <h3 class="panel-title">站内信</h3>
-          <van-button v-if="unreadCount > 0" size="small" type="primary" plain @click="markAllRead"
-            >全部已读</van-button
-          >
-        </div>
-        <div
-          class="notification-list"
-          ref="notifyListRef"
-          @scroll="handleScroll"
-          v-if="displayedNotifications.length > 0"
-        >
-          <div
-            class="notification-item"
-            :class="{ unread: !item.isRead }"
-            v-for="item in displayedNotifications"
-            :key="item.id"
-            @click="toggleDetail(item)"
-          >
-            <div class="item-main">
-              <div class="item-left">
-                <div class="unread-dot" v-if="!item.isRead"></div>
-                <div class="item-content">
-                  <!-- 时间上移 -->
-                  <div class="item-time">{{ formatTime(item.gmtCreate) }}</div>
-                  <div class="item-title">{{ item.title }}</div>
-                </div>
-              </div>
-              <van-icon
-                :name="expandedId === item.id ? 'arrow-up' : 'arrow-down'"
-                size="14"
-                color="#bbb"
-              />
-            </div>
-            <!-- 展开详情（无跳转按钮） -->
-            <transition name="slide-fade">
-              <div class="item-detail" v-if="expandedId === item.id" @click.stop>
-                <div class="detail-content">{{ item.content }}</div>
-              </div>
-            </transition>
-          </div>
-          <div v-if="loadingMore" class="load-more">加载中...</div>
-        </div>
-        <div class="empty-state" v-else>
-          <van-icon name="bell" size="48" color="#dcdfe6" />
-          <p>暂无通知</p>
-        </div>
-      </div>
-    </van-popup>
+    <NotificationPanel v-model="showNotificationPanel" v-model:unread-count="unreadCount" />
 
     <!-- 🍎 个人中心 – 内嵌编辑功能的子组件 -->
     <UserProfileSheet v-model="showUserMenu" @logout="logout" />
@@ -246,7 +181,7 @@
 
 <script setup>
 import { ref, watch, onMounted, computed, nextTick } from 'vue'
-import { showNotify, Button as VanButton } from 'vant'
+import { showNotify } from 'vant'
 import router from '@/router'
 import { storeToRefs } from 'pinia'
 import { useUserStore } from '@/stores/user'
@@ -258,6 +193,7 @@ import ExchangeSheet from './ExchangeSheet.vue'
 import request from '@/utils/request'
 import ExtraRewardPanel from './ExtraRewardPanel.vue'
 import GroupBindCard from './GroupBindCard.vue'
+import NotificationPanel from './NotificationPanel.vue'
 
 const userStore = useUserStore()
 const systemUser = storeToRefs(userStore).userInfo
@@ -348,13 +284,8 @@ const openAccountModal = () => {
   openAccountBindSheet()
 }
 
-// ==================== 站内信功能（优化版） ====================
+// ==================== 站内信功能 ====================
 const showNotificationPanel = ref(false)
-const allNotifications = ref([]) // 全量数据
-const displayedCount = ref(0) // 当前已展示条数
-const loadingMore = ref(false)
-const notifyListRef = ref(null)
-const expandedId = ref(null)
 const unreadCount = ref(0)
 
 // 总未读数（站内信 + 开卡购买提示）
@@ -365,15 +296,6 @@ const totalUnreadCount = computed(() => {
 })
 
 const isMobile = computed(() => window.innerWidth < 768)
-const pageSize = 10
-
-// 已显示的通知列表
-const displayedNotifications = computed(() => {
-  return allNotifications.value.slice(0, displayedCount.value)
-})
-
-// 是否还有更多数据
-const hasMore = computed(() => displayedCount.value < allNotifications.value.length)
 
 // 获取未读数
 const fetchUnreadCount = async () => {
@@ -384,93 +306,15 @@ const fetchUnreadCount = async () => {
   } catch (e) {}
 }
 
-// 获取全量通知列表
-const fetchNotifications = async () => {
-  if (!systemUser.value) return
-  try {
-    const res = await request({ url: '/system/notification/list', method: 'GET' })
-    if (res.code === 200) {
-      allNotifications.value = res.data || []
-    }
-  } catch (e) {}
-}
-
 // 打开面板
-const openNotificationPanel = async () => {
+const openNotificationPanel = () => {
   if (!systemUser.value) {
     router.push({ name: 'login' })
     return
   }
   showMoreMenu.value = false
   showNotificationPanel.value = true
-  expandedId.value = null
-  await fetchNotifications()
-  // 初始加载第一页
-  displayedCount.value = Math.min(pageSize, allNotifications.value.length)
   fetchUnreadCount()
-}
-
-// 滚动加载更多
-const handleScroll = () => {
-  const el = notifyListRef.value
-  if (!el || loadingMore.value || !hasMore.value) return
-  const scrollBottom = el.scrollHeight - el.scrollTop - el.clientHeight
-  if (scrollBottom < 50) {
-    loadingMore.value = true
-    setTimeout(() => {
-      const nextCount = displayedCount.value + pageSize
-      displayedCount.value = Math.min(nextCount, allNotifications.value.length)
-      loadingMore.value = false
-    }, 300)
-  }
-}
-
-// 全部已读
-const markAllRead = async () => {
-  try {
-    const res = await request({ url: '/system/notification/readAll', method: 'POST' })
-    if (res.code === 200) {
-      allNotifications.value.forEach((item) => {
-        item.isRead = 1
-      })
-      unreadCount.value = 0
-    } else {
-      showNotify(res.remark || '操作失败')
-    }
-  } catch (e) {
-    showNotify('操作失败')
-  }
-}
-
-// 切换展开/折叠，并自动标记已读
-const toggleDetail = async (item) => {
-  expandedId.value = expandedId.value === item.id ? null : item.id
-  if (item.isRead === 0) {
-    try {
-      const res = await request({
-        url: '/system/notification/read',
-        method: 'GET',
-        params: { id: item.id },
-      })
-      if (res.code === 200) {
-        item.isRead = 1
-        unreadCount.value = Math.max(0, unreadCount.value - 1)
-      }
-    } catch (e) {
-      console.error('标记已读失败:', e)
-    }
-  }
-}
-
-// 时间格式化（用于站内信）
-const formatTime = (timeStr) => {
-  if (!timeStr) return ''
-  return new Date(timeStr).toLocaleString('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
 }
 
 // 挂载时获取未读数（若已登录）
@@ -721,110 +565,6 @@ defineExpose({
   height: env(safe-area-inset-bottom, 12px);
 }
 
-/* ========== 站内信面板样式（紧凑优化） ========== */
-.notification-panel {
-  display: flex;
-  flex-direction: column;
-  background: #f8f9fb;
-}
-.notification-container {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  overflow: hidden;
-}
-.notification-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 16px;
-  background: #fff;
-  border-bottom: 1px solid #f0f0f0;
-  flex-shrink: 0;
-}
-.panel-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 600;
-  color: #1f2937;
-}
-.notification-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 6px 0;
-  -webkit-overflow-scrolling: touch;
-}
-.notification-item {
-  background: #fff;
-  margin: 3px 10px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background 0.2s;
-  padding: 10px 12px;
-}
-.notification-item.unread {
-  background: #e6f7ff;
-}
-.item-main {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.item-left {
-  display: flex;
-  align-items: center;
-  flex: 1;
-  min-width: 0;
-}
-.unread-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #1890ff;
-  margin-right: 10px;
-  flex-shrink: 0;
-}
-.item-content {
-  flex: 1;
-  min-width: 0;
-}
-/* 时间在标题上方 */
-.item-time {
-  font-size: 11px;
-  color: #999;
-  margin-bottom: 2px;
-}
-.item-title {
-  font-size: 14px;
-  font-weight: 500;
-  color: #2c3e50;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 详情区域 */
-.item-detail {
-  padding-top: 8px;
-  margin-top: 8px;
-  border-top: 1px dashed #ebedf0;
-}
-.detail-content {
-  font-size: 13px;
-  color: #555;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  word-break: break-all;
-}
-
-/* 加载更多提示 */
-.load-more {
-  text-align: center;
-  padding: 10px;
-  color: #999;
-  font-size: 13px;
-}
-
 .activity-panel-wrapper {
   height: 100%;
   display: flex;
@@ -845,52 +585,6 @@ defineExpose({
 /* 开卡购买 Sheet 内容 */
 .group-bind-sheet-content {
   padding: 0 16px 8px;
-}
-
-/* 过渡动画 */
-.slide-fade-enter-active {
-  transition: all 0.3s ease;
-}
-.slide-fade-leave-active {
-  transition: all 0.2s ease;
-}
-.slide-fade-enter-from {
-  max-height: 0;
-  opacity: 0;
-  transform: translateY(-8px);
-}
-.slide-fade-enter-to {
-  max-height: 300px;
-  opacity: 1;
-  transform: translateY(0);
-}
-.slide-fade-leave-from {
-  max-height: 300px;
-  opacity: 1;
-}
-.slide-fade-leave-to {
-  max-height: 0;
-  opacity: 0;
-}
-
-.empty-state {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  color: #c0c4cc;
-}
-.empty-state p {
-  margin-top: 12px;
-  font-size: 14px;
-}
-
-/* PC端适配 */
-@media (min-width: 768px) {
-  .notification-panel :deep(.van-popup--right) {
-    border-radius: 16px 0 0 16px !important;
-  }
 }
 
 /* 移动端极致紧凑适配 */

@@ -6,7 +6,7 @@
         <van-icon name="arrow-left" size="20" />
         <span>返回</span>
       </div>
-      <h2 class="page-title">日志记录</h2>
+      <h2 class="page-title">{{ logTitle }}</h2>
       <div class="nav-placeholder"></div>
     </div>
 
@@ -32,7 +32,7 @@
       </div>
 
       <!-- Tab 切换区域 -->
-      <div class="tab-area">
+      <div v-if="!manageAccess" class="tab-area">
         <div class="tab-switch">
           <button
             class="tab-btn"
@@ -213,6 +213,10 @@ const timeLoading = ref(false)
 const showDatePopover = ref(false)
 
 const userId = ref(route.query.userId || '')
+const manageAccess = computed(() => route.query.manageAccess === 'true')
+const logTitle = computed(() =>
+  manageAccess.value && route.query.accountName ? `${route.query.accountName} · 运行日志` : '日志记录',
+)
 
 const totalPages = computed(() => Math.ceil(totalItems.value / currentPageSize.value))
 const selectedDateLabel = computed(
@@ -252,6 +256,7 @@ const fetchLogs = async () => {
       url: '/log/list',
       params: {
         userId: userId.value,
+        manageAccess: manageAccess.value || undefined,
         toDate: selectedDate.value,
         keyword: keyword.value.trim(),
         page: currentPage.value - 1,
@@ -267,7 +272,7 @@ const fetchLogs = async () => {
     } else {
       showNotify({ type: 'danger', message: response.remark || '获取日志失败' })
     }
-  } catch (error) {
+  } catch {
     showNotify({ type: 'danger', message: '网络错误，请重试' })
   } finally {
     loading.value = false
@@ -292,7 +297,7 @@ const fetchTimeLogs = async () => {
     } else {
       showNotify({ type: 'danger', message: res.remark || '获取时长日志失败' })
     }
-  } catch (error) {
+  } catch {
     showNotify({ type: 'danger', message: '网络错误，请重试' })
   } finally {
     timeLoading.value = false
@@ -368,7 +373,16 @@ const formatDateForDisplay = (date) => {
   return `${beijingTime.getUTCFullYear()}-${String(beijingTime.getUTCMonth() + 1).padStart(2, '0')}-${String(beijingTime.getUTCDate()).padStart(2, '0')}`
 }
 const formatContent = (content) => TagToColorUtil.convert(content)
-const goBack = () => router.back()
+const goBack = () => {
+  if (manageAccess.value) {
+    router.push({
+      name: 'manage',
+      query: { tab: 'gameUser', gameUserKeyword: route.query.gameUserKeyword || undefined },
+    })
+    return
+  }
+  router.back()
+}
 
 const onSearch = async () => {
   if (isSearching.value) return

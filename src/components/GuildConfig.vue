@@ -73,6 +73,26 @@
         <div v-show="localConfig.club.clubPlant.autoPlant" class="apple-sub-section">
           <div class="apple-cell">
             <div class="apple-cell-left">
+              <div class="apple-cell-title">种植模式</div>
+              <div class="apple-cell-label">按品质筛选，或仅种植指定鲜花</div>
+            </div>
+            <div class="apple-cell-right">
+              <div class="apple-segment">
+                <button
+                  v-for="opt in plantModeOptions"
+                  :key="opt.value"
+                  class="apple-segment-btn"
+                  :class="{ active: localConfig.club.clubPlant.plantMode === opt.value }"
+                  @click="localConfig.club.clubPlant.plantMode = opt.value"
+                >
+                  {{ opt.text }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="apple-cell">
+            <div class="apple-cell-left">
               <div class="apple-cell-title">等级限制</div>
               <div class="apple-cell-label">升级到此等级就不再种植</div>
             </div>
@@ -88,9 +108,106 @@
             </div>
           </div>
 
-          <QualityColorSelector v-model="localConfig.club.clubPlant.color" title="种植品质选择" />
+          <div class="apple-cell">
+            <div class="apple-cell-left">
+              <div class="apple-cell-title">种植优先级</div>
+              <div class="apple-cell-label">候选鲜花较多时的选择顺序</div>
+            </div>
+            <div class="apple-cell-right">
+              <div class="apple-segment">
+                <button
+                  v-for="opt in plantPriorityOptions"
+                  :key="opt.value"
+                  class="apple-segment-btn"
+                  :class="{ active: localConfig.club.clubPlant.priorityMode === opt.value }"
+                  @click="localConfig.club.clubPlant.priorityMode = opt.value"
+                >
+                  {{ opt.text }}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <QualityColorSelector
+            v-if="localConfig.club.clubPlant.plantMode === 0"
+            v-model="localConfig.club.clubPlant.color"
+            title="种植品质选择"
+          />
+
+          <div v-else class="apple-flower-select-wrap">
+            <div class="apple-sub-header">
+              <van-icon name="flower-o" size="14" color="#86868B" />
+              <span>自选鲜花</span>
+            </div>
+            <FlowerSelect
+              v-model="localConfig.club.clubPlant.flowerIds"
+              :game-id="2"
+              placeholder="请选择要种植的鲜花"
+            />
+          </div>
         </div>
       </div>
+
+      <!-- 公会鲜花分享 -->
+      <template v-if="currentUser.gameId == 2">
+        <div class="apple-cell">
+          <div class="apple-cell-left">
+            <div class="apple-cell-title">自动领取分享鲜花</div>
+            <div class="apple-cell-label">有领取次数时领取指定鲜花</div>
+          </div>
+          <div class="apple-cell-right">
+            <van-switch
+              :disabled="!localConfig"
+              v-model="localConfig.club.clubShare.autoTake"
+              size="22"
+            />
+          </div>
+        </div>
+
+        <div
+          v-show="localConfig.club.clubShare.autoTake"
+          class="apple-flower-select-wrap apple-indent"
+        >
+          <div class="apple-sub-header">
+            <van-icon name="flower-o" size="14" color="#86868B" />
+            <span>领取鲜花</span>
+          </div>
+          <FlowerSelect
+            v-model="localConfig.club.clubShare.takeFlowerIds"
+            :game-id="2"
+            placeholder="请选择要领取的鲜花"
+          />
+        </div>
+
+        <div class="apple-cell">
+          <div class="apple-cell-left">
+            <div class="apple-cell-title">自动分享鲜花</div>
+            <div class="apple-cell-label">有空闲格子时分享指定鲜花</div>
+          </div>
+          <div class="apple-cell-right">
+            <van-switch
+              :disabled="!localConfig"
+              v-model="localConfig.club.clubShare.autoShare"
+              size="22"
+            />
+          </div>
+        </div>
+
+        <div
+          v-show="localConfig.club.clubShare.autoShare"
+          class="apple-flower-select-wrap apple-indent"
+        >
+          <div class="apple-sub-header">
+            <van-icon name="flower-o" size="14" color="#86868B" />
+            <span>分享鲜花</span>
+          </div>
+          <FlowerSelect
+            v-model="localConfig.club.clubShare.shareFlowerIds"
+            :game-id="2"
+            placeholder="请选择要分享的鲜花"
+          />
+        </div>
+      </template>
 
       <!-- 视频捐献/建设 -->
       <div class="apple-cell">
@@ -336,6 +453,27 @@ const localConfig = ref({})
 const syncLocalConfig = (newConfig) => {
   localConfig.value = JSON.parse(JSON.stringify(newConfig))
   if (!localConfig.value.race.flowerIds) localConfig.value.race.flowerIds = []
+  const clubPlant = localConfig.value.club?.clubPlant
+  if (clubPlant) {
+    if (clubPlant.plantMode == null) clubPlant.plantMode = 0
+    if (!Array.isArray(clubPlant.flowerIds)) clubPlant.flowerIds = []
+    if (clubPlant.priorityMode == null) clubPlant.priorityMode = 0
+  }
+  if (localConfig.value.club && !localConfig.value.club.clubShare) {
+    localConfig.value.club.clubShare = {
+      autoTake: 0,
+      takeFlowerIds: [],
+      autoShare: 0,
+      shareFlowerIds: [],
+    }
+  }
+  const clubShare = localConfig.value.club?.clubShare
+  if (clubShare) {
+    if (clubShare.autoTake == null) clubShare.autoTake = 0
+    if (!Array.isArray(clubShare.takeFlowerIds)) clubShare.takeFlowerIds = []
+    if (clubShare.autoShare == null) clubShare.autoShare = 0
+    if (!Array.isArray(clubShare.shareFlowerIds)) clubShare.shareFlowerIds = []
+  }
 }
 syncLocalConfig(props.config)
 
@@ -371,6 +509,14 @@ const dsDonateOptions = [
   { text: '关闭', value: 0 },
   { text: '金币建设', value: 2 },
   { text: '钻石建设', value: 3 },
+]
+const plantModeOptions = [
+  { text: '品质模式', value: 0 },
+  { text: '自选模式', value: 1 },
+]
+const plantPriorityOptions = [
+  { text: '等级较低', value: 0 },
+  { text: '数量较少', value: 1 },
 ]
 const acceptTypeOptions = [
   { text: '自己升级的任务', value: 2 },

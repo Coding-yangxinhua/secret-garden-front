@@ -4,7 +4,9 @@
     :show="modelValue"
     @update:show="$emit('update:modelValue', $event)"
     round
-    position="bottom"
+    :position="position"
+    :style="popupStyle"
+    :class="popupClass"
     :overlay-class="'modern-sheet-overlay'"
     :close-on-click-overlay="true"
     :teleport="'body'"
@@ -14,15 +16,18 @@
     @touchmove="onDragMove"
     @touchend="onDragEnd($event, () => $emit('update:modelValue', false))"
   >
-    <div class="modern-sheet">
+    <div class="modern-sheet" :class="{ 'modern-sheet-fill': fill }">
       <!-- 拖拽指示器 -->
-      <div class="modern-sheet-affordance">
+      <div v-if="position === 'bottom'" class="modern-sheet-affordance">
         <div class="modern-sheet-drag-indicator"></div>
       </div>
 
       <!-- 头部 -->
       <div class="modern-sheet-header">
         <span class="modern-sheet-title">{{ title }}</span>
+        <div class="modern-sheet-header-actions">
+          <slot name="header-actions" />
+        </div>
         <button class="modern-sheet-close" @click="$emit('update:modelValue', false)">
           <van-icon name="close" size="14" />
         </button>
@@ -35,31 +40,40 @@
 </template>
 
 <script setup>
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 
 const props = defineProps({
   /** v-model 绑定显示/隐藏 */
   modelValue: { type: Boolean, default: false },
   /** 标题文字 */
   title: { type: String, default: '' },
+  position: { type: String, default: 'bottom' },
+  popupStyle: { type: Object, default: () => ({}) },
+  popupClass: { type: String, default: '' },
+  fill: { type: Boolean, default: false },
+  swipeToClose: { type: Boolean, default: true },
 })
 
-const emit = defineEmits(['update:modelValue', 'closed'])
+defineEmits(['update:modelValue', 'closed'])
 
 // ---------- 下滑关闭手势 ----------
 const DRAG_THRESHOLD = 80
 const dragStartY = ref(0)
 const dragOffsetY = ref(0)
 const isDragging = ref(false)
+const canSwipeToClose = computed(() => props.swipeToClose && props.position === 'bottom')
 
 const onDragStart = (e) => {
+  if (!canSwipeToClose.value) return
+  const scrollContainer = e.target.closest?.('[data-sheet-scroll]')
+  if (scrollContainer && scrollContainer.scrollTop > 0) return
   dragStartY.value = e.touches[0].clientY
   dragOffsetY.value = 0
   isDragging.value = true
 }
 
 const onDragMove = (e) => {
-  if (!isDragging.value) return
+  if (!canSwipeToClose.value || !isDragging.value) return
   const currentY = e.touches[0].clientY
   const diff = currentY - dragStartY.value
   if (diff > 0) {
@@ -73,7 +87,7 @@ const onDragMove = (e) => {
 }
 
 const onDragEnd = (e, closeFn) => {
-  if (!isDragging.value) return
+  if (!canSwipeToClose.value || !isDragging.value) return
   isDragging.value = false
 
   const popupEl = e.currentTarget
@@ -119,6 +133,10 @@ const onDragEnd = (e, closeFn) => {
   display: none;
 }
 
+:deep(.van-popup--right.van-popup--round) {
+  border-radius: 22px 0 0 22px !important;
+}
+
 /* Sheet 容器 */
 .modern-sheet {
   --sheet-bg: rgba(250, 249, 251, 0.88);
@@ -126,6 +144,12 @@ const onDragEnd = (e, closeFn) => {
   backdrop-filter: blur(48px) saturate(1.6);
   -webkit-backdrop-filter: blur(48px) saturate(1.6);
   overflow: hidden;
+}
+
+.modern-sheet-fill {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
 }
 
 /* 拖拽指示器 */
@@ -156,6 +180,13 @@ const onDragEnd = (e, closeFn) => {
   font-weight: 600;
   color: #1d1d1f;
   letter-spacing: 0.2px;
+}
+
+.modern-sheet-header-actions {
+  display: flex;
+  align-items: center;
+  margin-left: auto;
+  margin-right: 6px;
 }
 
 .modern-sheet-close {

@@ -148,7 +148,7 @@
 </template>
 
 <script setup>
-import { ref, computed, watch } from 'vue'
+import { ref, watch } from 'vue'
 import request from '@/utils/request'
 import { showNotify } from 'vant'
 
@@ -174,6 +174,7 @@ const props = defineProps({
     type: [String, Number],
     default: '',
   },
+  manageAccess: { type: Boolean, default: false },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -254,7 +255,12 @@ const confirmFriend = async ({ selectedOptions }) => {
       try {
         const { data } = await request({
           method: 'get',
-          url: `/config/friendFlowers?userId=${props.currentUserId}&openId=${openId}`,
+          url: '/config/friendFlowers',
+          params: {
+            userId: props.currentUserId,
+            openId,
+            manageAccess: props.manageAccess || undefined,
+          },
         })
         editingSteal.value.maxExchangeCount = data.exchangeCount || 20
       } catch {

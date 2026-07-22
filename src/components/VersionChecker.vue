@@ -1,250 +1,384 @@
 <template>
-  <div v-if="showUpdateDialog" class="modal-overlay" @click="handleOverlayClick">
-    <div class="update-modal" @click.stop>
-      <div class="header-section">
-        <h2 class="title">
-          {{ updateInfo.title || '发现新版本' }}
-          <span class="version-in-title">v{{ updateInfo.version }}</span>
-        </h2>
-      </div>
-      
-      <!-- 滚动内容区域 -->
-      <div class="content-section">
-        <p v-if="updateInfo.desc" class="normal-paragraph">{{ updateInfo.desc }}</p>
-        
-        <ul class="features-list" v-if="updateInfo.futures && updateInfo.futures.length > 0">
-          <li v-for="(feature, index) in updateInfo.futures" :key="index" class="feature-item">
-            <span class="feature-bullet"></span>
-            <span class="feature-text">{{ feature }}</span>
-          </li>
-        </ul>
-      </div>
-      
-      <div class="action-section">
-        <button class="cancel-btn" @click="handleCancel">
-          好的
+  <div v-if="showUpdateDialog" class="announcement-overlay" @click="handleOverlayClick">
+    <section
+      class="announcement-sheet"
+      :class="{ 'announcement-sheet-required': updateInfo.forceRefresh }"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="announcement-title"
+      @click.stop
+    >
+      <div class="sheet-grabber" aria-hidden="true"></div>
+
+      <header class="announcement-header">
+        <div class="announcement-heading">
+          <span class="announcement-icon" aria-hidden="true">
+            <van-icon :name="updateInfo.forceRefresh ? 'replay' : 'volume-o'" size="18" />
+          </span>
+          <span class="announcement-eyebrow">
+            {{ updateInfo.forceRefresh ? '需要更新页面' : '系统公告' }}
+          </span>
+        </div>
+        <button
+          v-if="!updateInfo.forceRefresh"
+          class="announcement-close"
+          type="button"
+          aria-label="关闭公告"
+          @click="handleDismiss"
+        >
+          <van-icon name="cross" size="16" />
         </button>
-        <button class="confirm-btn" @click="handleConfirm">
-          立即更新
-        </button>
+      </header>
+
+      <div class="announcement-content">
+        <h2 id="announcement-title">{{ updateInfo.title || '新公告' }}</h2>
+        <p>{{ updateInfo.content }}</p>
       </div>
-    </div>
+
+      <footer class="announcement-footer">
+        <button
+          class="announcement-action"
+          type="button"
+          @click="updateInfo.forceRefresh ? handleRefresh() : handleDismiss()"
+        >
+          <span>{{ updateInfo.forceRefresh ? '刷新并应用更新' : '知道了' }}</span>
+          <van-icon v-if="updateInfo.forceRefresh" name="arrow" size="16" />
+        </button>
+      </footer>
+    </section>
   </div>
 </template>
 
 <script setup>
-import { onMounted, ref } from 'vue'
+import { onMounted, onUnmounted, ref, watch } from 'vue'
 import request from '@/utils/request'
 
-const showUpdateDialog = ref(false)
-const updateInfo = ref({
-  version: '',
-  title: '',
-  desc: '',
-  futures: []
+const props = defineProps({
+  systemUser: { type: Object, default: null },
+  ready: { type: Boolean, default: false },
 })
 
-// 解析版本号为数字数组用于比较
-const parseVersion = (version) => {
-  if (!version) return [0, 0, 0]
-  return version.split('.').map(Number).filter(num => !isNaN(num))
+const showUpdateDialog = ref(false)
+const checking = ref(false)
+const updateInfo = ref({ version: '0', title: '', content: '', forceRefresh: false })
+let checkTimer
+
+const getStorageKey = () => (props.systemUser?.id ? `announcement_version:${props.systemUser.id}` : '')
+const getPendingKey = () => {
+  const key = getStorageKey()
+  return key ? `${key}:pending-refresh` : ''
 }
-
-// 比较版本号
-const isVersionNewer = (serverVersion, currentVersion) => {
-  const serverParts = parseVersion(serverVersion)
-  const currentParts = parseVersion(currentVersion)
-  
-  for (let i = 0; i < Math.max(serverParts.length, currentParts.length); i++) {
-    const serverNum = i < serverParts.length ? serverParts[i] : 0
-    const currentNum = i < currentParts.length ? currentParts[i] : 0
-    if (serverNum > currentNum) return true
-    if (serverNum < currentNum) return false
-  }
-  return false
+const getCurrentVersion = () => {
+  const key = getStorageKey()
+  return key ? localStorage.getItem(key) || '0' : '0'
 }
-
-// 本地版本存储
-const getCurrentVersion = () => localStorage.getItem('system_version') || '0.0.0'
-const setStoredVersion = (version) => localStorage.setItem('system_version', version)
-
-// 检查更新
-const checkVersionUpdate = async () => {
+const setStoredVersion = (version) => {
+  const key = getStorageKey()
+  if (key) localStorage.setItem(key, String(version))
+}
+const isNewerVersion = (candidate, current) => {
   try {
-    const response = await request({ method: 'get', url: 'api/system/version' })
-    if(response.code === 200 && response.data) {
-      const serverVersion = response.data.version
-      if(isVersionNewer(serverVersion, getCurrentVersion())) {
+    return BigInt(String(candidate || 0)) > BigInt(String(current || 0))
+  } catch {
+    return false
+  }
+}
+
+const collectGameIds = () => {
+  const users = [props.systemUser?.currentUser, ...(props.systemUser?.otherUsers || [])]
+  return [...new Set(users.map((user) => Number(user?.gameId)).filter((id) => [1, 2, 3].includes(id)))]
+}
+
+const finishPendingRefresh = () => {
+  const pendingKey = getPendingKey()
+  const pendingVersion = pendingKey ? localStorage.getItem(pendingKey) : null
+  const query = new URLSearchParams(window.location.search)
+  if (!pendingVersion || query.get('_announcement') !== pendingVersion) return
+
+  setStoredVersion(pendingVersion)
+  localStorage.removeItem(pendingKey)
+  query.delete('_announcement')
+  const nextUrl = `${window.location.pathname}${query.toString() ? `?${query}` : ''}${window.location.hash}`
+  window.history.replaceState({}, '', nextUrl)
+}
+
+const checkVersionUpdate = async () => {
+  if (!props.ready || !props.systemUser?.id || checking.value || showUpdateDialog.value) return false
+  checking.value = true
+  finishPendingRefresh()
+  try {
+    const response = await request({
+      method: 'get',
+      url: '/system/announcement/latest',
+      params: { localVersion: getCurrentVersion(), gameIds: collectGameIds().join(',') },
+    })
+    if (response.code === 200 && response.data) {
+      const version = String(response.data.version || response.data.id || '0')
+      if (isNewerVersion(version, getCurrentVersion())) {
         updateInfo.value = {
-          version: response.data.version,
-          title: response.data.title || '发现新版本',
-          desc: response.data.desc || '本次更新内容如下',
-          futures: response.data.futures || []
+          version,
+          title: response.data.title || '新公告',
+          content: response.data.content || '',
+          forceRefresh: response.data.forceRefresh === 1,
         }
         showUpdateDialog.value = true
         return true
       }
     }
   } catch (error) {
-    console.error('检查版本更新失败:', error)
+    console.error('检查公告失败:', error)
+  } finally {
+    checking.value = false
   }
   return false
 }
 
-// 操作
-const handleConfirm = () => { setStoredVersion(updateInfo.value.version); location.reload() }
-const handleCancel = () => { setStoredVersion(updateInfo.value.version); showUpdateDialog.value = false }
+const handleDismiss = () => {
+  setStoredVersion(updateInfo.value.version)
+  showUpdateDialog.value = false
+}
+
+const handleRefresh = () => {
+  const pendingKey = getPendingKey()
+  if (!pendingKey) return
+  localStorage.setItem(pendingKey, String(updateInfo.value.version))
+  localStorage.removeItem('home_account_info_cache')
+  localStorage.removeItem('home_cache_user_id')
+  const url = new URL(window.location.href)
+  url.searchParams.set('_announcement', String(updateInfo.value.version))
+  window.location.replace(url.toString())
+}
+
 const handleOverlayClick = () => {}
+const checkWhenVisible = () => {
+  if (!document.hidden) checkVersionUpdate()
+}
 
 defineExpose({ checkVersionUpdate })
-onMounted(() => { checkVersionUpdate() })
+watch(() => [props.ready, props.systemUser?.id, collectGameIds().join(',')], checkVersionUpdate, { immediate: true })
+
+onMounted(() => {
+  checkTimer = window.setInterval(checkVersionUpdate, 60_000)
+  document.addEventListener('visibilitychange', checkWhenVisible)
+  window.addEventListener('focus', checkWhenVisible)
+})
+
+onUnmounted(() => {
+  window.clearInterval(checkTimer)
+  document.removeEventListener('visibilitychange', checkWhenVisible)
+  window.removeEventListener('focus', checkWhenVisible)
+})
 </script>
 
 <style scoped>
-.modal-overlay {
+.announcement-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  background: rgba(100, 100, 100, 0.4);
+  inset: 0;
+  z-index: 9999;
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 9999;
-  backdrop-filter: blur(5px);
+  padding: 24px;
+  background: rgba(20, 20, 24, 0.36);
+  backdrop-filter: blur(18px) saturate(1.15);
+  -webkit-backdrop-filter: blur(18px) saturate(1.15);
+  animation: announcement-overlay-in 220ms ease-out both;
 }
 
-/* 核心：缩小弹窗最大高度 + 紧凑尺寸 */
-.update-modal {
-  width: 85%;
-  max-width: 380px;
-  max-height: 60vh; /* 桌面端最大高度 */
-  background: #ffffff;
-  border-radius: 16px; /* 缩小圆角 */
-  overflow: hidden;
-  box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
-  animation: modalAppear 0.3s ease-out;
+.announcement-sheet {
+  width: min(100%, 440px);
+  max-height: min(680px, calc(100vh - 48px));
   display: flex;
   flex-direction: column;
+  overflow: hidden;
+  color: #1d1d1f;
+  background: rgba(250, 250, 252, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  border-radius: 24px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
+  animation: announcement-sheet-in 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-@keyframes modalAppear {
-  from { opacity: 0; transform: scale(0.8); }
-  to { opacity: 1; transform: scale(1); }
+.announcement-sheet-required {
+  border-color: rgba(236, 72, 153, 0.24);
 }
 
-/* 缩小头部内边距 */
-.header-section {
-  text-align: center;
-  padding: 12px 16px 8px;
-  background: #f8fafc;
-  border-radius: 16px 16px 0 0;
-  border-bottom: 1px solid #e2e8f0;
+@keyframes announcement-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-.title {
+@keyframes announcement-sheet-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.sheet-grabber {
+  display: none;
+  width: 36px;
+  height: 4px;
+  margin: 10px auto 0;
+  background: rgba(60, 60, 67, 0.18);
+  border-radius: 999px;
+}
+
+.announcement-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 22px 24px 10px;
+}
+
+.announcement-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.announcement-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  color: #ec4899;
+  background: rgba(236, 72, 153, 0.11);
+  border-radius: 11px;
+}
+
+.announcement-eyebrow {
+  color: rgba(60, 60, 67, 0.56);
+  font-size: 12px;
+  font-weight: 650;
+  letter-spacing: 0.02em;
+}
+
+.announcement-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  color: rgba(60, 60, 67, 0.64);
+  background: rgba(118, 118, 128, 0.12);
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  transition: transform 140ms ease-out, background-color 140ms ease-out;
+}
+
+.announcement-close:active {
+  background: rgba(118, 118, 128, 0.2);
+  transform: scale(0.92);
+}
+
+.announcement-content {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 24px 26px;
+  overflow-y: auto;
+}
+
+.announcement-content h2 {
   margin: 0;
-  font-size: 18px; /* 缩小标题字体 */
-  font-weight: 600;
-  color: #1e293b;
+  color: #1d1d1f;
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.22;
+  letter-spacing: -0.01em;
+}
+
+.announcement-content p {
+  margin: 16px 0 0;
+  color: rgba(60, 60, 67, 0.72);
+  font-size: 15px;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.announcement-footer {
+  padding: 14px 24px 24px;
+  background: rgba(245, 245, 247, 0.72);
+  border-top: 1px solid rgba(60, 60, 67, 0.08);
+}
+
+.announcement-action {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-}
-
-.version-in-title {
-  background: #e0f2fe;
-  color: #0369a1;
-  padding: 2px 8px;
-  border-radius: 12px;
-  font-size: 12px;
-}
-
-/* 核心：内容区域滚动 + 超小内边距 */
-.content-section {
-  padding: 8px 16px;
-  flex: 1;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-/* 精简滚动条 */
-.content-section::-webkit-scrollbar { width: 4px; }
-.content-section::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 2px; }
-.content-section::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 2px; }
-
-.normal-paragraph {
-  margin: 0 0 8px;
-  color: #64748b;
-  font-size: 14px; /* 缩小描述字体 */
-  line-height: 1.4;
-}
-
-.features-list {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-/* 缩小功能项间距和字体 */
-.feature-item {
-  color: #334155;
-  font-size: 13px;
-  line-height: 1.4;
-  margin: 6px 0;
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.feature-bullet {
-  width: 6px;
-  height: 6px;
-  background: #3b82f6;
-  border-radius: 50%;
-  flex-shrink: 0;
-  margin-top: 6px;
-}
-
-.feature-text { flex: 1; }
-
-/* 缩小按钮区域内边距 */
-.action-section {
-  display: flex;
-  padding: 8px 16px;
   gap: 8px;
-  background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
-}
-
-/* 缩小按钮尺寸 */
-.cancel-btn, .confirm-btn {
-  flex: 1;
-  padding: 6px 0;
-  border: none;
-  border-radius: 8px;
-  font-size: 14px;
-  font-weight: 500;
+  width: 100%;
+  min-height: 46px;
+  padding: 0 18px;
+  color: #fff;
+  background: #ec4899;
+  border: 0;
+  border-radius: 13px;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 650;
   cursor: pointer;
+  transition: transform 140ms ease-out, background-color 140ms ease-out;
 }
 
-.cancel-btn { background: #f1f5f9; color: #475569; }
-.confirm-btn { background: #3b82f6; color: white; }
+.announcement-action:active {
+  background: #db2777;
+  transform: scale(0.98);
+}
 
-/* 移动端极致紧凑 */
-@media (max-width: 480px) {
-  .update-modal {
-    width: 80%;
-    max-height: 65vh; /* 移动端高度更小 */
+@media (max-width: 767px) {
+  .announcement-overlay {
+    align-items: flex-end;
+    padding: 0;
   }
-  .title { font-size: 16px; flex-direction: column; gap: 4px; }
-  .header-section { padding: 10px 12px 6px; }
-  .content-section { padding: 6px 12px; }
-  .normal-paragraph { font-size: 13px; }
-  .feature-item { font-size: 12px; margin: 4px 0; }
-  .action-section { padding: 6px 12px; }
-  .cancel-btn, .confirm-btn { padding: 5px 0; font-size: 13px; }
+
+  .announcement-sheet {
+    width: 100%;
+    max-height: min(680px, 88dvh);
+    border-right: 0;
+    border-bottom: 0;
+    border-radius: 26px 26px 0 0;
+    animation-name: announcement-sheet-mobile-in;
+  }
+
+  .sheet-grabber {
+    display: block;
+  }
+
+  .announcement-header {
+    padding-top: 14px;
+  }
+}
+
+@keyframes announcement-sheet-mobile-in {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .announcement-overlay,
+  .announcement-sheet {
+    animation: none;
+  }
+
+  .announcement-close,
+  .announcement-action {
+    transition-duration: 0.01ms;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .announcement-overlay {
+    background: rgba(20, 20, 24, 0.58);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .announcement-sheet,
+  .announcement-footer {
+    background: #fff;
+  }
 }
 </style>
