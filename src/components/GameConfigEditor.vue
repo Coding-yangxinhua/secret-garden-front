@@ -122,6 +122,7 @@
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import flowerUtil from '@/utils/flowerUtil'
 import { filterVisibleGameIds } from '@/config/gameVisibility'
+import { MODULE_GAME_IDS } from '@/config/moduleAvailability'
 import SwipeModule from '@/components/SwipeModule.vue'
 
 const LoginConfig = defineAsyncComponent(() => import('@/components/LoginConfig.vue'))
@@ -226,18 +227,18 @@ const userAlts = computed({
 const handleConfigUpdate = (value) => updateConfig(value)
 
 const moduleDefs = [
-  { key: 'enable', label: '启用配置', gameId: [1, 2, 3] },
-  { key: 'plant', label: '自动种植', gameId: [1, 2, 3] },
-  { key: 'order', label: '订单管理', gameId: [1, 2, 3] },
-  { key: 'alt', label: '小号管理', gameId: [1] },
-  { key: 'stealFlower', label: '摸花管理', gameId: [1] },
-  { key: 'steal', label: '摸花/爬架管理', gameId: [2] },
-  { key: 'shop', label: '店铺管理', gameId: [1] },
-  { key: 'guild', label: '公会配置', gameId: [1, 2] },
-  { key: 'exchangeCode', label: '兑换码', gameId: [2] },
-  { key: 'activity', label: '活动配置', gameId: [2] },
-  { key: 'autoAd', label: '自动广告', gameId: [2, 3] },
-  { key: 'other', label: '其他配置', gameId: [1, 2] },
+  { key: 'enable', label: '启用配置', gameId: MODULE_GAME_IDS.enable },
+  { key: 'plant', label: '自动种植', gameId: MODULE_GAME_IDS.plant },
+  { key: 'order', label: '订单管理', gameId: MODULE_GAME_IDS.order },
+  { key: 'alt', label: '小号管理', gameId: MODULE_GAME_IDS.alt },
+  { key: 'stealFlower', label: '摸花管理', gameId: MODULE_GAME_IDS.stealFlower },
+  { key: 'steal', label: '摸花/爬架管理', gameId: MODULE_GAME_IDS.steal },
+  { key: 'shop', label: '店铺管理', gameId: MODULE_GAME_IDS.shop },
+  { key: 'guild', label: '公会配置', gameId: MODULE_GAME_IDS.guild },
+  { key: 'exchangeCode', label: '兑换码', gameId: MODULE_GAME_IDS.exchangeCode },
+  { key: 'activity', label: '活动配置', gameId: MODULE_GAME_IDS.activity },
+  { key: 'autoAd', label: '自动广告', gameId: MODULE_GAME_IDS.autoAd },
+  { key: 'other', label: '其他配置', gameId: MODULE_GAME_IDS.other },
 ]
 const visibleModules = computed(() =>
   moduleDefs.map((module) => ({ ...module, gameId: filterVisibleGameIds(module.gameId) })),

@@ -1,6 +1,6 @@
 <template>
   <section class="manage-module">
-    <ManageModuleHeader title="测试节点配置" description="维护测试节点相关配置。" />
+    <ManageModuleHeader title="测试分流" description="将指定游戏账号固定运行在测试节点，便于实际使用验证。" />
     <div class="manage-panel">
       <TestNodeConfig />
     </div>

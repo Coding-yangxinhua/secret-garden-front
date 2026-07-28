@@ -148,64 +148,128 @@
         </div>
       </div>
 
-      <!-- 公会鲜花分享 -->
+      <!-- 公会分享 -->
       <template v-if="currentUser.gameId == 2">
         <div class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">自动领取分享鲜花</div>
-            <div class="apple-cell-label">有领取次数时领取指定鲜花</div>
-          </div>
-          <div class="apple-cell-right">
-            <van-switch
-              :disabled="!localConfig"
-              v-model="localConfig.club.clubShare.autoTake"
-              size="22"
-            />
+            <div class="apple-cell-title">公会分享</div>
+            <div class="apple-cell-label">自动领取与分享公会鲜花</div>
           </div>
         </div>
 
-        <div
-          v-show="localConfig.club.clubShare.autoTake"
-          class="apple-flower-select-wrap apple-indent"
-        >
+        <div class="apple-sub-section apple-indent club-share-section">
           <div class="apple-sub-header">
             <van-icon name="flower-o" size="14" color="#86868B" />
-            <span>领取鲜花</span>
+            <span>鲜花领取与分享</span>
           </div>
-          <FlowerSelect
-            v-model="localConfig.club.clubShare.takeFlowerIds"
-            :game-id="2"
-            placeholder="请选择要领取的鲜花"
-          />
-        </div>
 
-        <div class="apple-cell">
-          <div class="apple-cell-left">
-            <div class="apple-cell-title">自动分享鲜花</div>
-            <div class="apple-cell-label">有空闲格子时分享指定鲜花</div>
+          <div class="apple-cell">
+            <div class="apple-cell-left">
+              <div class="apple-cell-title">自动领取鲜花</div>
+              <div class="apple-cell-label">有领取次数时按所选方式领取</div>
+            </div>
+            <div class="apple-cell-right">
+              <van-switch
+                :disabled="!localConfig"
+                v-model="localConfig.club.clubShare.autoTake"
+                size="22"
+              />
+            </div>
           </div>
-          <div class="apple-cell-right">
-            <van-switch
-              :disabled="!localConfig"
-              v-model="localConfig.club.clubShare.autoShare"
-              size="22"
+
+          <div v-show="localConfig.club.clubShare.autoTake" class="apple-sub-section">
+            <div class="apple-cell">
+              <div class="apple-cell-left">
+                <div class="apple-cell-title">领取方式</div>
+                <div class="apple-cell-label">按品质筛选，或只领取指定鲜花</div>
+              </div>
+              <div class="apple-cell-right">
+                <div class="apple-segment">
+                  <button
+                    v-for="opt in flowerSelectModeOptions"
+                    :key="opt.value"
+                    class="apple-segment-btn"
+                    :class="{ active: localConfig.club.clubShare.takeMode === opt.value }"
+                    @click="localConfig.club.clubShare.takeMode = opt.value"
+                  >
+                    {{ opt.text }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <QualityColorSelector
+              v-if="localConfig.club.clubShare.takeMode === 0"
+              v-model="localConfig.club.clubShare.takeColors"
+              title="领取品质"
             />
-          </div>
-        </div>
 
-        <div
-          v-show="localConfig.club.clubShare.autoShare"
-          class="apple-flower-select-wrap apple-indent"
-        >
-          <div class="apple-sub-header">
-            <van-icon name="flower-o" size="14" color="#86868B" />
-            <span>分享鲜花</span>
+            <div v-else class="apple-flower-select-wrap">
+              <div class="apple-sub-header">
+                <van-icon name="flower-o" size="14" color="#86868B" />
+                <span>指定领取鲜花</span>
+              </div>
+              <FlowerSelect
+                v-model="localConfig.club.clubShare.takeFlowerIds"
+                :game-id="2"
+                placeholder="请选择要领取的鲜花"
+              />
+            </div>
           </div>
-          <FlowerSelect
-            v-model="localConfig.club.clubShare.shareFlowerIds"
-            :game-id="2"
-            placeholder="请选择要分享的鲜花"
-          />
+
+          <div class="apple-cell">
+            <div class="apple-cell-left">
+              <div class="apple-cell-title">自动分享鲜花</div>
+              <div class="apple-cell-label">有空闲格子时优先分享库存较多的鲜花</div>
+            </div>
+            <div class="apple-cell-right">
+              <van-switch
+                :disabled="!localConfig"
+                v-model="localConfig.club.clubShare.autoShare"
+                size="22"
+              />
+            </div>
+          </div>
+
+          <div v-show="localConfig.club.clubShare.autoShare" class="apple-sub-section">
+            <div class="apple-cell">
+              <div class="apple-cell-left">
+                <div class="apple-cell-title">分享方式</div>
+                <div class="apple-cell-label">两种方式都按当前库存由多到少选择</div>
+              </div>
+              <div class="apple-cell-right">
+                <div class="apple-segment">
+                  <button
+                    v-for="opt in flowerSelectModeOptions"
+                    :key="opt.value"
+                    class="apple-segment-btn"
+                    :class="{ active: localConfig.club.clubShare.shareMode === opt.value }"
+                    @click="localConfig.club.clubShare.shareMode = opt.value"
+                  >
+                    {{ opt.text }}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <QualityColorSelector
+              v-if="localConfig.club.clubShare.shareMode === 0"
+              v-model="localConfig.club.clubShare.shareColors"
+              title="分享品质"
+            />
+
+            <div v-else class="apple-flower-select-wrap">
+              <div class="apple-sub-header">
+                <van-icon name="flower-o" size="14" color="#86868B" />
+                <span>指定分享鲜花</span>
+              </div>
+              <FlowerSelect
+                v-model="localConfig.club.clubShare.shareFlowerIds"
+                :game-id="2"
+                placeholder="请选择要分享的鲜花"
+              />
+            </div>
+          </div>
         </div>
       </template>
 
@@ -462,16 +526,24 @@ const syncLocalConfig = (newConfig) => {
   if (localConfig.value.club && !localConfig.value.club.clubShare) {
     localConfig.value.club.clubShare = {
       autoTake: 0,
+      takeMode: 1,
+      takeColors: [],
       takeFlowerIds: [],
       autoShare: 0,
+      shareMode: 1,
+      shareColors: [],
       shareFlowerIds: [],
     }
   }
   const clubShare = localConfig.value.club?.clubShare
   if (clubShare) {
     if (clubShare.autoTake == null) clubShare.autoTake = 0
+    if (clubShare.takeMode == null) clubShare.takeMode = 1
+    if (!Array.isArray(clubShare.takeColors)) clubShare.takeColors = []
     if (!Array.isArray(clubShare.takeFlowerIds)) clubShare.takeFlowerIds = []
     if (clubShare.autoShare == null) clubShare.autoShare = 0
+    if (clubShare.shareMode == null) clubShare.shareMode = 1
+    if (!Array.isArray(clubShare.shareColors)) clubShare.shareColors = []
     if (!Array.isArray(clubShare.shareFlowerIds)) clubShare.shareFlowerIds = []
   }
 }
@@ -513,6 +585,10 @@ const dsDonateOptions = [
 const plantModeOptions = [
   { text: '品质模式', value: 0 },
   { text: '自选模式', value: 1 },
+]
+const flowerSelectModeOptions = [
+  { text: '品质', value: 0 },
+  { text: '指定鲜花', value: 1 },
 ]
 const plantPriorityOptions = [
   { text: '等级较低', value: 0 },

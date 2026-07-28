@@ -11,6 +11,8 @@
       <div class="node-stat-tile"><span>CPU</span><strong>{{ stats.cpu }}</strong></div>
     </div>
 
+    <WorkerArtifactPanel :nodes="nodeList" :games="games" @published="refresh" />
+
     <div class="manage-panel">
       <div class="manage-toolbar">
         <button type="button" class="manage-btn manage-btn-ghost" @click="refresh">刷新</button>
@@ -29,6 +31,9 @@
           </div>
 
           <div class="node-state-row">
+            <span class="manage-badge" :class="node.routingRole === 'TEST' ? 'warning' : ''">
+              {{ node.routingRole === 'TEST' ? '测试节点' : '正式节点' }}
+            </span>
             <span class="manage-badge">{{ lifecycleLabel(node.lifecycleState) }}</span>
             <span class="manage-badge" :class="node.workerState === 'WORKER_RUNNING' ? 'success' : ''">
               {{ workerLabel(node.workerState) }}
@@ -36,23 +41,37 @@
             <span class="manage-badge" :class="configClass(node.configApplyStatus)">
               配置 {{ configLabel(node.configApplyStatus) }}
             </span>
+            <span class="manage-badge" :class="artifactClass(node.artifactApplyStatus)">
+              制品 {{ artifactLabel(node.artifactApplyStatus) }}
+            </span>
+            <span v-if="node.capacityWarning" class="manage-badge warning">
+              容量已达提醒阈值
+            </span>
           </div>
 
           <div class="node-metric-grid">
-            <div class="node-metric"><span>账号</span><strong>{{ node.userIds.length }}</strong></div>
+            <div class="node-metric">
+              <span>分配账号 / 提醒阈值</span>
+              <strong>{{ node.assignedCount }} / {{ node.softCapacity || '-' }}</strong>
+            </div>
             <div class="node-metric"><span>CPU</span><strong>{{ node.cpuCores || 0 }}</strong></div>
-            <div class="node-metric"><span>版本</span><strong>{{ node.workerVersion || '-' }}</strong></div>
+            <div class="node-metric"><span>制品版本</span><strong>{{ node.appliedArtifactVersion || 0 }}/{{ node.desiredArtifactVersion || 0 }}</strong></div>
           </div>
 
           <div class="node-card-meta">
             <span>{{ node.hostName || '-' }} · {{ node.hostAddress || '-' }}</span>
+            <span>Worker {{ node.workerVersion || '-' }} · {{ node.workerManaged ? 'Agent 管理' : '外部运行' }}</span>
             <span>配置 {{ node.appliedConfigVersion || 0 }}/{{ node.desiredConfigVersion || 0 }}</span>
             <span>最后在线 {{ formatTime(node.lastSeenAt) }}</span>
           </div>
 
           <div v-if="node.configApplyError" class="node-error">{{ node.configApplyError }}</div>
+          <div v-if="node.artifactApplyError" class="node-error">{{ node.artifactApplyError }}</div>
 
           <div class="node-card-actions">
+            <button type="button" class="manage-btn manage-btn-ghost" @click="changeRoutingRole(node)">
+              {{ node.routingRole === 'TEST' ? '转为正式节点' : '设为测试节点' }}
+            </button>
             <button type="button" class="manage-btn manage-btn-ghost" :disabled="!canConfigure(node)" @click="openConfig(node)">
               配置
             </button>
@@ -84,11 +103,9 @@
             <input v-model="form.supportedGameIds" type="checkbox" :value="game.id" />{{ game.name }}
           </label>
         </fieldset>
-        <label>最大账号数<input v-model.number="form.maxSessions" type="number" min="1" required /></label>
-        <label>启动并发<input v-model.number="form.maxStartConcurrency" type="number" min="1" required /></label>
-        <label>Worker 版本<input v-model.trim="form.targetWorkerVersion" required /></label>
-        <label>Worker 下载地址<input v-model.trim="form.workerDownloadUrl" type="url" required /></label>
-        <label>Worker SHA-256<input v-model.trim="form.workerSha256" minlength="64" maxlength="64" required /></label>
+        <label>容量提醒阈值<input v-model.number="form.maxSessions" type="number" min="1" required /></label>
+        <label>每秒启动速率<input v-model.number="form.maxStartsPerSecond" type="number" min="0.1" step="0.1" required /></label>
+        <label>Worker 控制端口<input v-model.number="form.workerControlPort" type="number" min="1" max="65535" required /></label>
         <label>JVM 参数<input v-model="form.workerJvmArgs" placeholder="-Xms512m -Xmx2g" /></label>
         <div class="node-config-actions">
           <button type="submit" class="manage-btn manage-btn-primary" :disabled="savingConfig">
@@ -102,11 +119,12 @@
 
 <script setup>
 import { computed, onMounted, reactive, ref } from 'vue'
-import { showNotify } from 'vant'
+import { showConfirmDialog, showNotify } from 'vant'
 import request from '@/utils/request'
 import ModernSheet from '@/components/ModernSheet.vue'
 import ManageEmptyState from '@/components/manage/ManageEmptyState.vue'
 import ManageModuleHeader from '@/components/manage/ManageModuleHeader.vue'
+import WorkerArtifactPanel from '@/components/manage/modules/WorkerArtifactPanel.vue'
 
 const games = [
   { id: 1, name: '秘密花园' },
@@ -118,9 +136,8 @@ const showConfig = ref(false)
 const savingConfig = ref(false)
 const editingNodeId = ref('')
 const form = reactive({
-  displayName: '', supportedGameIds: [], maxSessions: 60, maxStartConcurrency: 5,
-  nodeGroup: '', testNode: false, proxyPolicy: '', targetWorkerVersion: '',
-  workerDownloadUrl: '', workerSha256: '', workerJvmArgs: '',
+  displayName: '', supportedGameIds: [], maxSessions: 60, maxStartsPerSecond: 15,
+  nodeGroup: '', proxyPolicy: '', workerJvmArgs: '', workerControlPort: 4888,
 })
 
 const stats = computed(() => ({
@@ -140,10 +157,19 @@ const parseConfig = (node) => {
   if (!node.desiredConfigJson) return {}
   try { return JSON.parse(node.desiredConfigJson) } catch { return {} }
 }
-const processNodeData = (data) => (Array.isArray(data) ? data : []).map((node) => ({
-  ...node,
-  userIds: parseJsonArray(node.observedUserIds),
-})).sort((a, b) => (a.displayName || a.nodeId).localeCompare(b.displayName || b.nodeId))
+const processNodeData = (data) => (Array.isArray(data) ? data : []).map((node) => {
+  const userIds = parseJsonArray(node.observedUserIds)
+  const config = parseConfig(node)
+  const assignedCount = Number(node.assignedSessionCount ?? userIds.length)
+  const softCapacity = Number(config.maxSessions || 0)
+  return {
+    ...node,
+    userIds,
+    assignedCount,
+    softCapacity,
+    capacityWarning: softCapacity > 0 && assignedCount >= softCapacity,
+  }
+}).sort((a, b) => (a.displayName || a.nodeId).localeCompare(b.displayName || b.nodeId))
 
 const refresh = async () => {
   try {
@@ -161,10 +187,10 @@ const openConfig = (node) => {
     displayName: config.displayName || node.displayName || '',
     supportedGameIds: [...(config.supportedGameIds || [])],
     maxSessions: config.maxSessions || 60,
-    maxStartConcurrency: config.maxStartConcurrency || 5,
-    nodeGroup: config.nodeGroup || '', testNode: Boolean(config.testNode),
-    proxyPolicy: config.proxyPolicy || '', targetWorkerVersion: config.targetWorkerVersion || '',
-    workerDownloadUrl: config.workerDownloadUrl || '', workerSha256: config.workerSha256 || '',
+    maxStartsPerSecond: config.maxStartsPerSecond || 15,
+    workerControlPort: config.workerControlPort || 4888,
+    nodeGroup: config.nodeGroup || '',
+    proxyPolicy: config.proxyPolicy || '',
     workerJvmArgs: config.workerJvmArgs || '',
   })
   showConfig.value = true
@@ -201,6 +227,31 @@ const changeLifecycle = async (node, target) => {
   } catch (error) { showNotify({ type: 'danger', message: error.message || '节点操作失败' }) }
 }
 
+const changeRoutingRole = async (node) => {
+  const target = node.routingRole === 'TEST' ? 'NORMAL' : 'TEST'
+  const targetLabel = target === 'TEST' ? '测试节点' : '正式节点'
+  try {
+    await showConfirmDialog({
+      title: `设为${targetLabel}`,
+      message: node.assignedCount > 0
+        ? `该节点当前分配了 ${node.assignedCount} 个账号。用途变化后，不匹配的账号会通过安全迁移流程重新分配。`
+        : `确认将“${node.displayName || node.nodeId}”设为${targetLabel}？`,
+      confirmButtonText: '确认切换',
+    })
+    const res = await request({
+      url: `/manage/node/${encodeURIComponent(node.nodeId)}/routing-role`,
+      method: 'PUT',
+      params: { routingRole: target },
+    })
+    if (res.code !== 200) throw new Error(res.remark || '节点用途切换失败')
+    showNotify({ type: 'success', message: `已设为${targetLabel}` })
+    await refresh()
+  } catch (error) {
+    if (error === 'cancel' || error === 'close') return
+    showNotify({ type: 'danger', message: error.message || '节点用途切换失败' })
+  }
+}
+
 const canConfigure = (node) => ['UNCONFIGURED', 'DISABLED', 'MAINTENANCE'].includes(node.lifecycleState)
 const canActivate = (node) => ['DISABLED', 'MAINTENANCE'].includes(node.lifecycleState)
   && node.healthState === 'ONLINE' && node.configApplyStatus === 'APPLIED'
@@ -208,10 +259,12 @@ const canActivate = (node) => ['DISABLED', 'MAINTENANCE'].includes(node.lifecycl
 const canDisable = (node) => ['DRAINING', 'MAINTENANCE'].includes(node.lifecycleState)
 const healthClass = (state) => state === 'ONLINE' ? 'success' : state === 'SUSPECT' ? 'warning' : 'danger'
 const configClass = (state) => state === 'APPLIED' ? 'success' : state === 'REJECTED' ? 'danger' : 'warning'
+const artifactClass = (state) => state === 'APPLIED' ? 'success' : ['FAILED', 'ROLLED_BACK'].includes(state) ? 'danger' : 'warning'
 const healthLabel = (state) => ({ ONLINE: '在线', SUSPECT: '连接中断', OFFLINE: '离线', UNKNOWN: '未知' })[state] || state
 const lifecycleLabel = (state) => ({ UNCONFIGURED: '未配置', ACTIVE: '已启用', DRAINING: '排空中', DISABLED: '已停用', MAINTENANCE: '维护中', RETIRED: '已退役' })[state] || state
 const workerLabel = (state) => ({ WORKER_RUNNING: 'Worker 运行中', WORKER_STOPPED: 'Worker 已停止', WORKER_STARTING: 'Worker 启动中', WORKER_STOPPING: 'Worker 停止中', WORKER_RESTARTING: 'Worker 重启中', WORKER_FAILED: 'Worker 异常' })[state] || 'Worker 未知'
 const configLabel = (state) => ({ NOT_CONFIGURED: '未配置', PENDING: '待应用', APPLYING: '应用中', APPLIED: '已应用', REJECTED: '被拒绝' })[state] || state
+const artifactLabel = (state) => ({ NOT_CONFIGURED: '未配置', PENDING: '等待排空', DOWNLOADING: '更新中', APPLIED: '已应用', FAILED: '失败', ROLLED_BACK: '已回滚' })[state] || state
 const formatTime = (value) => value ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '-'
 
 onMounted(refresh)

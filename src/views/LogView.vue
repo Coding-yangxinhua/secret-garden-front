@@ -32,9 +32,10 @@
       </div>
 
       <!-- Tab 切换区域 -->
-      <div v-if="!manageAccess" class="tab-area">
+      <div class="tab-area">
         <div class="tab-switch">
           <button
+            v-if="!manageAccess"
             class="tab-btn"
             :class="{ active: activeTab === 'run' }"
             @click="switchTab('run')"
@@ -50,17 +51,32 @@
             <van-icon name="clock-o" size="15" />
             <span>时长日志</span>
           </button>
+          <button
+            class="tab-btn"
+            :class="{ active: activeTab === 'config' }"
+            @click="switchTab('config')"
+          >
+            <van-icon name="edit" size="15" />
+            <span>配置记录</span>
+          </button>
         </div>
       </div>
 
-      <!-- 日期选择区域（仅运行日志可见） -->
-      <div v-if="activeTab === 'run'" class="date-selection-area">
-        <div class="date-info">
-          <van-icon name="calendar-o" size="16" />
-          <span class="date-label">日期</span>
-        </div>
+      <!-- 运行日志筛选 -->
+      <div v-if="activeTab === 'run'" class="run-filter-area">
+        <button
+          type="button"
+          class="run-filter-trigger run-account-trigger"
+          :disabled="runAccountOptions.length <= 1"
+          @click="openRunAccountPicker"
+        >
+          <van-icon name="contact-o" size="15" />
+          <span>{{ selectedRunAccountName }}</span>
+          <van-icon v-if="runAccountOptions.length > 1" name="arrow-down" size="11" />
+        </button>
         <div class="date-popover-wrap">
-          <button class="date-trigger" type="button" @click.stop="toggleDatePopover">
+          <button class="run-filter-trigger date-trigger" type="button" @click.stop="toggleDatePopover">
+            <van-icon name="calendar-o" size="15" />
             <span>{{ selectedDateLabel }}</span>
             <van-icon name="arrow-down" size="13" class="date-trigger-icon" />
           </button>
@@ -106,36 +122,187 @@
         <div class="bottom-padding"></div>
       </div>
 
-      <!-- 时长日志列表（共用 logs 数据） -->
+      <!-- 时长分配与实际消耗 -->
       <div v-if="activeTab === 'time'" class="time-log-list-container">
-        <div v-if="logs.length === 0 && !timeLoading" class="empty-state">
-          <van-empty image="records" description="暂无时长变动记录" class="empty-content" />
+        <template v-if="timeDashboard">
+          <section class="time-hero-section">
+            <div class="time-summary-grid">
+              <div><span>未分配</span><strong>{{ formatDuration(timeDashboard.unallocatedSeconds) }}</strong></div>
+              <div><span>账号剩余</span><strong>{{ formatAccountRemaining() }}</strong></div>
+              <div><span>消耗总计</span><strong>{{ formatDuration(timeDashboard.rangeConsumedSeconds) }}</strong></div>
+            </div>
+            <div class="time-section-heading">
+              <div><h3>当前可用时长分布</h3><p>灰色为尚未分配的时长</p></div>
+              <strong>{{ formatDuration(totalAvailableSeconds) }}</strong>
+            </div>
+            <div class="allocation-bar" aria-label="当前可用时长分布">
+              <div
+                v-for="segment in allocationBarSegments"
+                :key="segment.key"
+                class="allocation-segment"
+                :style="segment.style"
+                :title="`${segment.name}：${formatDuration(segment.seconds)}`"
+              ></div>
+            </div>
+            <div class="allocation-legend">
+              <div v-for="segment in allocationSegments" :key="`legend-${segment.key}`" class="allocation-legend-item">
+                <span class="legend-dot" :style="{ background: segment.color }"></span>
+                <span class="legend-name">{{ segment.name }}</span>
+                <strong>{{ formatDuration(segment.seconds) }}</strong>
+              </div>
+            </div>
+          </section>
+
+          <section class="time-chart-section">
+            <div class="time-section-heading">
+              <div><h3>{{ usageConsumptionLabel }}</h3><p>选择日期查看当天消耗和运行明细</p></div>
+              <button type="button" class="daily-date-filter" @click="openUsageDatePicker">
+                <van-icon name="calendar-o" size="15" />
+                <span>{{ usageDate }}</span>
+              </button>
+            </div>
+            <div v-if="selectedDayHasData" class="daily-chart">
+              <div
+                v-for="day in timeDashboard.daily"
+                :key="day.date"
+                class="daily-chart-row"
+              >
+                <span class="daily-track">
+                  <span
+                    v-for="segment in dailySegments(day)"
+                    :key="`${day.date}-${segment.userId}`"
+                    class="daily-segment"
+                    :style="segment.style"
+                  ></span>
+                </span>
+                <strong>{{ formatDuration(day.totalSeconds) }}</strong>
+              </div>
+            </div>
+            <div v-else class="time-empty">暂无数据</div>
+          </section>
+
+          <section class="time-chart-section timeline-section">
+            <div class="time-section-heading timeline-heading">
+              <div><h3>使用明细</h3><p>每段均为实际运行记录，空闲时间已折叠</p></div>
+            </div>
+            <div v-if="timelineAccounts.length" class="account-timelines">
+              <div v-for="account in timelineAccounts" :key="account.userId" class="account-timeline-row">
+                <div class="timeline-account-name">
+                  <button
+                    v-if="timelineAccountOptions.length > 1"
+                    type="button"
+                    class="timeline-account-selector"
+                    @click="openTimelineAccountPicker"
+                  >
+                    <span class="timeline-account-dot" :style="{ background: accountColor(account.userId) }"></span>
+                    <span>{{ account.accountName }}</span>
+                    <van-icon name="arrow-down" size="10" />
+                  </button>
+                  <span v-else class="timeline-account-label">
+                    <span class="timeline-account-dot" :style="{ background: accountColor(account.userId) }"></span>
+                    <span>{{ account.accountName }}</span>
+                  </span>
+                  <strong>{{ formatDuration(account.dayConsumedSeconds) }}</strong>
+                </div>
+                <div class="timeline-visual">
+                  <div class="timeline-scroll-viewport">
+                    <div
+                      class="timeline-scroll-content"
+                      :style="{ '--timeline-min-width': `${account.timelineMinWidth}px` }"
+                    >
+                      <div class="timeline-track">
+                        <template v-for="item in account.timelineItems" :key="item.key">
+                          <span
+                            v-if="item.type === 'idle'"
+                            class="timeline-idle"
+                            :style="{ width: `${item.width}px` }"
+                            :title="`空闲 ${formatTimelineDuration(item.seconds)}`"
+                          ></span>
+                          <button
+                            v-else
+                            type="button"
+                            class="timeline-period"
+                            :class="{ live: item.period.open }"
+                            :style="timelinePeriodStyle(item.period, account.userId)"
+                            :title="timelinePeriodTitle(item.period)"
+                            :aria-label="timelinePeriodTitle(item.period)"
+                          >{{ formatTimelineDuration(item.period.billedSeconds) }}</button>
+                        </template>
+                      </div>
+                      <div class="timeline-range">
+                        <template v-for="item in account.timelineItems" :key="`range-${item.key}`">
+                          <span
+                            v-if="item.type === 'idle'"
+                            class="timeline-range-idle"
+                            :style="{ width: `${item.width}px` }"
+                          ></span>
+                          <span
+                            v-else
+                            class="timeline-range-item"
+                            :style="{ flexGrow: Math.max(1, item.period.billedSeconds || 0) }"
+                          >
+                            <span>{{ formatClock(item.period.startedAt) }}</span>
+                            <span>{{ item.period.open ? '当前' : formatClock(item.period.endedAt) }}</span>
+                          </span>
+                        </template>
+                      </div>
+                    </div>
+                  </div>
+                  <div v-if="account.timelineScrollable" class="timeline-scroll-hint">
+                    <span aria-hidden="true">←</span>
+                    <span>左右滑动查看全部时段</span>
+                    <span aria-hidden="true">→</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div v-else class="time-empty">暂无数据</div>
+          </section>
+        </template>
+        <div v-else-if="!timeLoading" class="empty-state">
+          <div class="time-empty">暂无数据</div>
+        </div>
+        <div class="bottom-padding"></div>
+      </div>
+
+      <!-- 配置修改记录 -->
+      <div v-if="activeTab === 'config'" class="config-log-list-container">
+        <div v-if="logs.length === 0 && !configLoading" class="empty-state">
+          <van-empty
+            image="records"
+            :description="keyword ? '未找到相关配置记录' : '暂无配置修改记录'"
+            class="empty-content"
+          />
         </div>
         <div v-else class="log-list">
-          <div
-            v-for="item in logs"
-            :key="item.id"
-            class="log-item time-log-item"
-            :style="{ '--log-accent': getTypeColor(item.changeType) }"
-          >
-            <div class="log-date">
-              <van-icon name="clock-o" size="14" />
-              <span class="log-time">{{ formatTime(item.gmtCreate) }}</span>
-              <span
-                class="type-tag"
-                :style="{
-                  background: getTypeColor(item.changeType) + '20',
-                  color: getTypeColor(item.changeType),
-                }"
-              >
-                {{ getTypeName(item.changeType) }}
-              </span>
+          <div v-for="(item, index) in logs" :key="item.id" class="log-item config-log-item">
+            <div class="config-log-header">
+              <div class="log-date">
+                <van-icon name="clock-o" size="14" />
+                <span class="log-time">{{ formatTime(item.gmtCreate) }}</span>
+              </div>
+              <div class="config-log-actions">
+                <span class="change-count">{{ item.changeCount }} 项修改</span>
+                <button
+                  type="button"
+                  class="config-expand-btn"
+                  :aria-label="isConfigExpanded(item, index) ? '收起修改项' : '展开修改项'"
+                  :title="isConfigExpanded(item, index) ? '收起修改项' : '展开修改项'"
+                  @click="toggleConfigExpanded(item, index)"
+                >
+                  <van-icon :name="isConfigExpanded(item, index) ? 'arrow-up' : 'arrow-down'" size="15" />
+                </button>
+              </div>
             </div>
-            <div class="time-change-row">
-              <span class="source-desc">{{ item.sourceDesc }}</span>
-              <span class="hours" :class="item.hours > 0 ? 'positive' : 'negative'">
-                {{ item.hours > 0 ? '+' : '' }}{{ item.hours % 24 === 0 ? `${Math.floor(item.hours / 24)}天` : `${item.hours}小时` }}
-              </span>
+            <div class="config-actor">{{ formatActor(item) }}</div>
+            <div v-if="isConfigExpanded(item, index)" class="config-change-list">
+              <div v-for="change in item.changes" :key="change.path" class="config-change-row">
+                <div class="change-name">
+                  <span class="module-tag">{{ configChangeModule(change) }}</span>
+                  <span>{{ configChangeLabel(change) }}</span>
+                </div>
+                <div class="change-summary">{{ configChangeSummary(change) }}</div>
+              </div>
             </div>
           </div>
         </div>
@@ -144,7 +311,7 @@
 
       <!-- 加载提示 -->
       <van-loading
-        v-if="loading || timeLoading"
+        v-if="loading || timeLoading || configLoading"
         class="loading-indicator"
         color="#ff6767"
         size="24"
@@ -184,6 +351,37 @@
         </button>
       </div>
     </div>
+
+    <SingleSelectSheet
+      v-model="showRunAccountPicker"
+      :current-value="selectedRunUserId"
+      title="选择游戏账号"
+      :options="runAccountOptions"
+      @update:current-value="selectRunAccount"
+    />
+
+    <SingleSelectSheet
+      v-model="showTimelineAccountPicker"
+      v-model:current-value="selectedTimelineUserId"
+      title="选择游戏账号"
+      :options="timelineAccountOptions"
+    />
+
+    <ModernSheet v-model="showUsageDatePicker" title="选择日期">
+      <van-date-picker
+        v-model="usageDatePickerValue"
+        :min-date="minUsageDate"
+        :max-date="maxUsageDateObject"
+        :columns-type="['year', 'month', 'day']"
+        :formatter="formatUsageDatePickerOption"
+        :show-toolbar="true"
+        confirm-button-text="确定"
+        cancel-button-text="取消"
+        @confirm="onUsageDateConfirm"
+        class="modern-date-picker"
+      />
+      <div class="modern-sheet-safe-bottom"></div>
+    </ModernSheet>
   </div>
 </template>
 
@@ -193,6 +391,13 @@ import { useRouter, useRoute } from 'vue-router'
 import { showNotify } from 'vant'
 import request from '@/utils/request'
 import TagToColorUtil from '@/utils/ColorUtil'
+import ModernSheet from '@/components/ModernSheet.vue'
+import SingleSelectSheet from '@/components/SingleSelectSheet.vue'
+import {
+  configChangeLabel,
+  configChangeModule,
+  configChangeSummary,
+} from '@/utils/configAuditDisplay'
 
 const router = useRouter()
 const route = useRoute()
@@ -210,18 +415,35 @@ const initialPageSize = ref(10)
 const activeTab = ref('run')
 const isSearching = ref(false)
 const timeLoading = ref(false)
+const timeDashboard = ref(null)
+const usageDate = ref('')
+const usageDatePickerValue = ref([])
+const showUsageDatePicker = ref(false)
+const runAccounts = ref([])
+const selectedRunUserId = ref(String(route.query.userId || ''))
+const showRunAccountPicker = ref(false)
+const selectedTimelineUserId = ref('')
+const showTimelineAccountPicker = ref(false)
+const configLoading = ref(false)
 const showDatePopover = ref(false)
+const expandedConfigLogs = ref(new Set())
 
 const userId = ref(route.query.userId || '')
 const manageAccess = computed(() => route.query.manageAccess === 'true')
 const logTitle = computed(() =>
-  manageAccess.value && route.query.accountName ? `${route.query.accountName} · 运行日志` : '日志记录',
+  manageAccess.value && route.query.accountName ? `${route.query.accountName} · 日志记录` : '日志记录',
 )
 
 const totalPages = computed(() => Math.ceil(totalItems.value / currentPageSize.value))
 const selectedDateLabel = computed(
   () => dateOptions.value.find((option) => option.value === selectedDate.value)?.text || '选择日期',
 )
+const runAccountOptions = computed(() => runAccounts.value.map((account) => ({
+  text: account.accountName,
+  value: account.userId,
+})))
+const selectedRunAccountName = computed(() => runAccounts.value
+  .find((account) => account.userId === selectedRunUserId.value)?.accountName || route.query.accountName || '当前账号')
 
 // ---------- Tab 切换（重置页码并重新计算页大小） ----------
 const switchTab = (tab) => {
@@ -229,11 +451,19 @@ const switchTab = (tab) => {
   showDatePopover.value = false
   currentPage.value = 1
   currentPageSize.value = calculateDynamicPageSize()
-  if (tab === 'run') {
-    fetchLogs()
-  } else {
-    fetchTimeLogs()
-  }
+  logs.value = []
+  expandedConfigLogs.value = new Set()
+  totalItems.value = 0
+  fetchActiveTab()
+}
+
+const configLogKey = (item, index) => item.id ?? `${item.gmtCreate || 'config'}-${index}`
+const isConfigExpanded = (item, index) => expandedConfigLogs.value.has(configLogKey(item, index))
+const toggleConfigExpanded = (item, index) => {
+  const key = configLogKey(item, index)
+  const next = new Set(expandedConfigLogs.value)
+  next.has(key) ? next.delete(key) : next.add(key)
+  expandedConfigLogs.value = next
 }
 
 // ---------- 动态计算页面容量 ----------
@@ -245,7 +475,7 @@ const calculateDynamicPageSize = () => {
 
 // ---------- 运行日志接口（使用共享分页） ----------
 const fetchLogs = async () => {
-  if (!userId.value) {
+  if (!selectedRunUserId.value) {
     showNotify({ type: 'warning', message: '缺少用户ID' })
     return
   }
@@ -255,7 +485,7 @@ const fetchLogs = async () => {
       method: 'GET',
       url: '/log/list',
       params: {
-        userId: userId.value,
+        userId: selectedRunUserId.value,
         manageAccess: manageAccess.value || undefined,
         toDate: selectedDate.value,
         keyword: keyword.value.trim(),
@@ -279,14 +509,281 @@ const fetchLogs = async () => {
   }
 }
 
+const fetchRunAccounts = async () => {
+  if (manageAccess.value) return
+  try {
+    const response = await request({ url: '/user/bindAccounts', method: 'GET' })
+    if (response.code !== 200) return
+    runAccounts.value = (response.data || []).map((account) => ({
+      userId: String(account.id ?? account.userId),
+      accountName: account.nickName || account.userName || `账号 ${account.id ?? account.userId}`,
+    }))
+    const accountIds = runAccounts.value.map((account) => account.userId)
+    if (!accountIds.includes(selectedRunUserId.value)) {
+      selectedRunUserId.value = accountIds[0] || selectedRunUserId.value
+    }
+  } catch {
+    // 账号列表失败不阻断当前账号日志查询。
+  }
+}
+
 // ---------- 时长日志接口（后端分页，复用共享参数） ----------
 const fetchTimeLogs = async () => {
   timeLoading.value = true
   try {
-    const res = await request({
-      url: '/system/timeLog/page',
+    const today = formatDateForApi(new Date())
+    const requestedDate = usageDate.value || today
+    const response = await request({
+      url: '/system/timeLog/visualization',
       method: 'GET',
       params: {
+        date: requestedDate,
+        days: 1,
+      },
+    })
+    if (response.code !== 200) {
+      timeDashboard.value = null
+      showNotify({ type: 'danger', message: response.remark || '获取时长日志失败' })
+      return
+    }
+
+    const dashboard = normalizeTimeDashboard(response.data)
+    timeDashboard.value = dashboard
+    usageDate.value = dashboard.selectedDate
+    const accountIds = dashboard.accounts.map((account) => account.userId)
+    if (!accountIds.includes(selectedTimelineUserId.value)) {
+      const preferredId = String(userId.value || '')
+      selectedTimelineUserId.value = accountIds.includes(preferredId) ? preferredId : (accountIds[0] || '')
+    }
+    totalItems.value = 0
+  } catch {
+    timeDashboard.value = null
+    showNotify({ type: 'danger', message: '网络错误，请重试' })
+  } finally {
+    timeLoading.value = false
+  }
+}
+
+const ACCOUNT_COLORS = ['#ec4899', '#3b82f6', '#22a06b', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#64748b']
+const asNumber = (value) => value === null || value === undefined ? null : Number(value)
+const normalizeTimeDashboard = (data) => ({
+  ...data,
+  serverNow: asNumber(data.serverNow),
+  unallocatedSeconds: asNumber(data.unallocatedSeconds) || 0,
+  accountRemainingSeconds: asNumber(data.accountRemainingSeconds) || 0,
+  rangeConsumedSeconds: asNumber(data.rangeConsumedSeconds) || 0,
+  accounts: (data.accounts || []).map((account) => ({
+    ...account,
+    userId: String(account.userId),
+    remainingSeconds: asNumber(account.remainingSeconds),
+    rangeConsumedSeconds: asNumber(account.rangeConsumedSeconds) || 0,
+  })),
+  daily: (data.daily || []).map((day) => ({
+    ...day,
+    totalSeconds: asNumber(day.totalSeconds) || 0,
+    accountSeconds: Object.fromEntries(
+      Object.entries(day.accountSeconds || {}).map(([userId, seconds]) => [String(userId), asNumber(seconds) || 0]),
+    ),
+  })),
+  selectedDayPeriods: (data.selectedDayPeriods || []).map((period) => ({
+    ...period,
+    id: String(period.id),
+    userId: String(period.userId),
+    startedAt: asNumber(period.startedAt),
+    endedAt: asNumber(period.endedAt),
+    billedSeconds: asNumber(period.billedSeconds) || 0,
+  })),
+})
+const accountColor = (userId) => {
+  const hash = [...String(userId)].reduce((value, char) => ((value * 31) + char.charCodeAt(0)) >>> 0, 0)
+  return ACCOUNT_COLORS[hash % ACCOUNT_COLORS.length]
+}
+const maxUsageDate = computed(() => formatDateForApi(new Date()))
+const minUsageDate = new Date(2020, 0, 1)
+const maxUsageDateObject = computed(() => new Date())
+const usageConsumptionLabel = computed(() => usageDate.value === maxUsageDate.value ? '今日消耗' : `${usageDate.value} 消耗`)
+const selectedDayHasData = computed(() => (timeDashboard.value?.daily || [])
+  .some((day) => day.date === usageDate.value && day.totalSeconds > 0))
+const timelineAccountOptions = computed(() => (timeDashboard.value?.accounts || []).map((account) => ({
+  text: account.accountName,
+  value: account.userId,
+})))
+const totalAvailableSeconds = computed(() =>
+  (timeDashboard.value?.unallocatedSeconds || 0) + (timeDashboard.value?.accountRemainingSeconds || 0),
+)
+const allocationSegments = computed(() => {
+  if (!timeDashboard.value) return []
+  const total = Math.max(1, totalAvailableSeconds.value)
+  const segments = [
+    {
+      key: 'unallocated',
+      name: '未分配',
+      seconds: timeDashboard.value.unallocatedSeconds || 0,
+      color: '#d1d5db',
+    },
+    ...(timeDashboard.value.accounts || [])
+      .filter((account) => account.unlimited || account.remainingSeconds > 0)
+      .map((account) => ({
+        key: account.userId,
+        name: account.accountName,
+        seconds: account.unlimited ? null : (account.remainingSeconds || 0),
+        color: accountColor(account.userId),
+        unlimited: account.unlimited,
+      })),
+  ]
+  return segments.map((segment) => ({
+    ...segment,
+    style: { width: `${((segment.seconds || 0) / total) * 100}%`, background: segment.color },
+  }))
+})
+const allocationBarSegments = computed(() => allocationSegments.value.filter((segment) => !segment.unlimited))
+const maxDailySeconds = computed(() => Math.max(1, ...(timeDashboard.value?.daily || []).map((day) => day.totalSeconds || 0)))
+const dailySegments = (day) => Object.entries(day.accountSeconds || {}).map(([userId, seconds]) => ({
+  userId,
+  style: {
+    width: `${(seconds / maxDailySeconds.value) * 100}%`,
+    background: accountColor(userId),
+  },
+}))
+const timelineAccounts = computed(() => {
+  const periods = timeDashboard.value?.selectedDayPeriods || []
+  return (timeDashboard.value?.accounts || [])
+    .filter((account) => account.userId === selectedTimelineUserId.value)
+    .map((account) => {
+      const accountPeriods = periods
+        .filter((period) => period.userId === account.userId)
+        .sort((left, right) => left.startedAt - right.startedAt)
+      const timelinePeriods = accountPeriods.map((period) => ({
+        ...period,
+        key: `period-${period.id}`,
+        endedAt: period.endedAt || timeDashboard.value.serverNow,
+      }))
+      const timelineItems = buildTimelineItems(timelinePeriods)
+      const minWidth = timelineMinWidth(timelineItems)
+      return {
+        ...account,
+        periods: timelinePeriods,
+        timelineItems,
+        timelineMinWidth: minWidth,
+        timelineScrollable: minWidth > TIMELINE_SCROLL_THRESHOLD,
+        dayConsumedSeconds: accountPeriods.reduce((sum, period) => sum + (period.billedSeconds || 0), 0),
+        firstStartedAt: timelinePeriods[0]?.startedAt,
+        lastEndedAt: timelinePeriods[timelinePeriods.length - 1]?.endedAt,
+        lastOpen: timelinePeriods[timelinePeriods.length - 1]?.open,
+      }
+    })
+    .filter((account) => account.periods.length > 0)
+})
+const formatDuration = (seconds) => {
+  if (seconds === null || seconds === undefined) return '永久'
+  const safe = Math.max(0, Math.floor(seconds))
+  const days = Math.floor(safe / 86400)
+  const hours = Math.floor((safe % 86400) / 3600)
+  const minutes = Math.floor((safe % 3600) / 60)
+  if (days > 0) return `${days}天${hours ? `${hours}小时` : ''}`
+  if (hours > 0) return `${hours}小时${minutes ? `${minutes}分` : ''}`
+  return `${minutes}分钟`
+}
+const formatTimelineDuration = (seconds) => {
+  const safe = Math.max(0, Math.floor(seconds || 0))
+  if (safe < 60) return `${safe}秒`
+  if (safe < 3600) {
+    const minutes = Math.floor(safe / 60)
+    const remainSeconds = safe % 60
+    return remainSeconds > 0 ? `${minutes}分${remainSeconds}秒` : `${minutes}分钟`
+  }
+  return formatDuration(safe)
+}
+const formatAccountRemaining = () => {
+  const unlimitedCount = (timeDashboard.value?.accounts || []).filter((account) => account.unlimited).length
+  const finite = formatDuration(timeDashboard.value?.accountRemainingSeconds || 0)
+  return unlimitedCount > 0 ? `${unlimitedCount}个永久 · ${finite}` : finite
+}
+const compressedIdleWidth = (seconds) => Math.min(14, Math.max(4, 4 + Math.log10(Math.max(1, seconds / 60)) * 3))
+const TIMELINE_PERIOD_MIN_WIDTH = 88
+const TIMELINE_SCROLL_THRESHOLD = 560
+const buildTimelineItems = (periods) => {
+  const items = []
+  const dayStart = new Date(`${usageDate.value}T00:00:00+08:00`).getTime()
+  const dayEnd = dayStart + 86400000
+  const elapsedDayEnd = Math.min(dayEnd, timeDashboard.value.serverNow)
+  let previousEnd = dayStart
+  const addIdle = (key, start, end) => {
+    const idleSeconds = Math.max(0, Math.floor((end - start) / 1000))
+    if (idleSeconds > 0) {
+      items.push({
+        type: 'idle',
+        key,
+        seconds: idleSeconds,
+        width: compressedIdleWidth(idleSeconds),
+      })
+    }
+  }
+  periods.forEach((period) => {
+    addIdle(`idle-before-${period.key}`, previousEnd, period.startedAt)
+    items.push({ type: 'period', key: period.key, period })
+    previousEnd = Math.max(previousEnd, period.endedAt)
+  })
+  addIdle('idle-after-last', previousEnd, elapsedDayEnd)
+  return items
+}
+const timelineMinWidth = (items) => Math.ceil(items.reduce((width, item) => (
+  width + (item.type === 'period' ? TIMELINE_PERIOD_MIN_WIDTH : item.width)
+), Math.max(0, items.length - 1) * 2))
+const timelinePeriodStyle = (period, userId) => {
+  return {
+    flexGrow: Math.max(1, period.billedSeconds || 0),
+    background: accountColor(userId),
+  }
+}
+const formatClock = (timestamp) => {
+  if (!Number.isFinite(timestamp)) return '--:--'
+  return new Date(timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+}
+const timelinePeriodTitle = (period) => {
+  const end = period.open ? '当前' : formatTime(period.endedAt)
+  return `${formatTime(period.startedAt)} - ${end}，实际消耗 ${formatTimelineDuration(period.billedSeconds)}`
+}
+const selectUsageDate = async (date) => {
+  if (!date || date === usageDate.value) return
+  usageDate.value = date
+  await fetchTimeLogs()
+}
+const openUsageDatePicker = () => {
+  usageDatePickerValue.value = usageDate.value.split('-')
+  showUsageDatePicker.value = true
+}
+const formatUsageDatePickerOption = (type, option) => {
+  if (type === 'year') option.text = `${option.text}年`
+  if (type === 'month') option.text = `${option.text}月`
+  if (type === 'day') option.text = `${option.text}日`
+  return option
+}
+const onUsageDateConfirm = async ({ selectedValues }) => {
+  const date = selectedValues.join('-')
+  showUsageDatePicker.value = false
+  await selectUsageDate(date)
+}
+const openTimelineAccountPicker = () => {
+  if (timelineAccountOptions.value.length > 1) {
+    showTimelineAccountPicker.value = true
+  }
+}
+
+const fetchConfigLogs = async () => {
+  if (!userId.value) {
+    showNotify({ type: 'warning', message: '缺少用户ID' })
+    return
+  }
+  configLoading.value = true
+  try {
+    const res = await request({
+      url: '/log/config-change/page',
+      method: 'GET',
+      params: {
+        userId: userId.value,
+        manageAccess: manageAccess.value || undefined,
+        keyword: keyword.value.trim(),
         page: currentPage.value - 1,
         size: currentPageSize.value,
       },
@@ -294,25 +791,32 @@ const fetchTimeLogs = async () => {
     if (res.code === 200) {
       logs.value = res.data.records || []
       totalItems.value = res.data.total || 0
+      expandedConfigLogs.value = new Set()
     } else {
-      showNotify({ type: 'danger', message: res.remark || '获取时长日志失败' })
+      logs.value = []
+      totalItems.value = 0
+      showNotify({ type: 'danger', message: res.remark || '获取配置记录失败' })
     }
   } catch {
+    logs.value = []
+    totalItems.value = 0
     showNotify({ type: 'danger', message: '网络错误，请重试' })
   } finally {
-    timeLoading.value = false
+    configLoading.value = false
   }
+}
+
+const fetchActiveTab = () => {
+  if (activeTab.value === 'run') return fetchLogs()
+  if (activeTab.value === 'time') return fetchTimeLogs()
+  return fetchConfigLogs()
 }
 
 // ---------- 分页操作 ----------
 const handlePageChange = async (page) => {
   if (page < 1 || page > totalPages.value) return
   currentPage.value = page
-  if (activeTab.value === 'run') {
-    await fetchLogs()
-  } else {
-    await fetchTimeLogs()
-  }
+  await fetchActiveTab()
 }
 
 const handlePageInput = (event) => {
@@ -322,11 +826,7 @@ const handlePageInput = (event) => {
     if (isNaN(pageNum) || pageNum < 1) currentPage.value = 1
     else if (pageNum > totalPages.value) currentPage.value = totalPages.value
     else currentPage.value = pageNum
-    if (activeTab.value === 'run') {
-      fetchLogs()
-    } else {
-      fetchTimeLogs()
-    }
+    fetchActiveTab()
   }
 }
 
@@ -338,11 +838,7 @@ const handleResize = async () => {
       currentPageSize.value = newPageSize
       const maxPage = Math.ceil(totalItems.value / currentPageSize.value)
       if (currentPage.value > maxPage && maxPage > 0) currentPage.value = maxPage
-      if (activeTab.value === 'run') {
-        await fetchLogs()
-      } else {
-        await fetchTimeLogs()
-      }
+      await fetchActiveTab()
       window.scrollTo(0, 0)
     }
   }, 100)
@@ -388,17 +884,17 @@ const onSearch = async () => {
   if (isSearching.value) return
   currentPage.value = 1
   isSearching.value = true
-  try { await fetchLogs() } finally { isSearching.value = false }
+  try { await fetchActiveTab() } finally { isSearching.value = false }
 }
 const onClear = async () => {
   keyword.value = ''
   currentPage.value = 1
-  await fetchLogs()
+  await fetchActiveTab()
 }
 const onSearchCancel = () => {
   keyword.value = ''
   currentPage.value = 1
-  fetchLogs()
+  fetchActiveTab()
 }
 const toggleDatePopover = () => {
   showDatePopover.value = !showDatePopover.value
@@ -416,6 +912,16 @@ const onDateChange = async () => {
   currentPage.value = 1
   await fetchLogs()
 }
+const openRunAccountPicker = () => {
+  if (runAccountOptions.value.length > 1) showRunAccountPicker.value = true
+}
+const selectRunAccount = async (value) => {
+  if (!value || value === selectedRunUserId.value) return
+  selectedRunUserId.value = String(value)
+  currentPage.value = 1
+  logs.value = []
+  await fetchLogs()
+}
 const closeDatePopoverIfClickedOutside = (event) => {
   if (!event.target.closest('.date-popover-wrap')) {
     showDatePopover.value = false
@@ -423,16 +929,6 @@ const closeDatePopoverIfClickedOutside = (event) => {
 }
 
 // ---------- 时长日志辅助函数 ----------
-const typeMap = {
-  SYSTEM_ADD: { name: '系统增加', color: '#ec4899' },
-  COMPENSATE: { name: '维护补偿', color: '#faad14' },
-  GIFT: { name: '活动赠送', color: '#f472b6' },
-  EXCHANGE: { name: '兑换码', color: '#ff6767' },
-  ALLOT: { name: '时长分配', color: '#d48806' },
-  RECLAIM: { name: '时长回收', color: '#34c759' }
-}
-const getTypeName = (type) => typeMap[type]?.name || type
-const getTypeColor = (type) => typeMap[type]?.color || '#dcdcdc'
 const formatTime = (timeStr) => {
   if (!timeStr) return ''
   const d = new Date(timeStr)
@@ -445,6 +941,12 @@ const formatTime = (timeStr) => {
   return `${year}-${month}-${day} ${hours}:${minutes}:${seconds}`
 }
 
+const formatActor = (item) => {
+  if (item.actorType === 'MANAGE') return `管理员 ${item.actorName || '未知账号'} 修改`
+  if (item.actorType === 'IP_AUTH') return 'IP 认证修改'
+  return '本人修改'
+}
+
 // ---------- 生命周期 ----------
 onMounted(async () => {
   initialPageSize.value = calculateDynamicPageSize()
@@ -452,6 +954,8 @@ onMounted(async () => {
   window.addEventListener('resize', handleResize)
   document.addEventListener('click', closeDatePopoverIfClickedOutside)
   selectedDate.value = formatDateForApi(new Date())
+  usageDate.value = selectedDate.value
+  await fetchRunAccounts()
   await fetchLogs()
 })
 onBeforeUnmount(() => {
@@ -640,39 +1144,31 @@ onBeforeUnmount(() => {
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
-/* 日期选择区域 */
-.date-selection-area {
+/* 运行日志筛选 */
+.run-filter-area {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
   min-height: 42px;
-  padding: 6px 6px 6px 12px;
+  padding: 6px;
   margin-top: 10px;
   background: rgba(255, 255, 255, 0.54);
   border: 1px solid rgba(255, 255, 255, 0.58);
   border-radius: 14px;
 }
-.date-info {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  color: var(--log-brand);
-}
-.date-label {
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--log-secondary);
-}
 .date-popover-wrap {
   position: relative;
+  flex: 1 1 0;
+  min-width: 0;
   z-index: 320;
 }
-.date-trigger {
+.run-filter-trigger {
   display: inline-flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 8px;
-  min-width: 112px;
+  width: 100%;
+  min-width: 0;
   min-height: 34px;
   padding: 0 12px;
   background:
@@ -692,9 +1188,22 @@ onBeforeUnmount(() => {
     background 0.18s cubic-bezier(0.16, 1, 0.3, 1),
     box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
 }
-.date-trigger:active {
+.run-filter-trigger > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.run-filter-trigger:active {
   background: rgba(255, 255, 255, 0.86);
 }
+.run-filter-trigger:disabled {
+  cursor: default;
+}
+.run-account-trigger {
+  flex: 1 1 0;
+  color: var(--log-text);
+}
+.run-account-trigger > .van-icon:first-child,
 .date-trigger-icon {
   color: var(--log-brand);
 }
@@ -772,7 +1281,8 @@ onBeforeUnmount(() => {
 
 /* 日志列表容器 */
 .log-list-container,
-.time-log-list-container {
+.time-log-list-container,
+.config-log-list-container {
   padding: 6px 14px;
   flex: 1;
   display: flex;
@@ -824,6 +1334,95 @@ onBeforeUnmount(() => {
   background: var(--log-accent, var(--log-brand));
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--log-accent, var(--log-brand)) 14%, transparent);
 }
+.config-log-item::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 13px;
+  bottom: 13px;
+  width: 2px;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(180deg, #8b5cf6, rgba(236, 72, 153, 0.38));
+}
+.config-log-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.config-log-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.change-count {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(139, 92, 246, 0.1);
+  color: #7c3aed;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.config-expand-btn {
+  width: 28px;
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid rgba(139, 92, 246, 0.16);
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.64);
+  color: #7c3aed;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.config-expand-btn:active {
+  background: rgba(139, 92, 246, 0.12);
+}
+.config-actor {
+  color: var(--log-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.config-change-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.config-change-row {
+  padding: 8px 9px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.52);
+  border: 1px solid rgba(139, 92, 246, 0.08);
+}
+.change-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.change-name {
+  margin-bottom: 6px;
+  color: var(--log-text);
+  font-size: 12px;
+  font-weight: 650;
+}
+.module-tag {
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: rgba(236, 72, 153, 0.08);
+  color: var(--log-brand);
+  font-size: 10px;
+  white-space: nowrap;
+}
+.change-summary {
+  color: var(--log-secondary);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 1.5;
+  word-break: break-word;
+}
 .log-date {
   display: flex;
   align-items: center;
@@ -845,38 +1444,342 @@ onBeforeUnmount(() => {
   word-break: break-word;
 }
 
-/* 时长日志特有行 */
-.time-change-row {
+/* 时长可视化 */
+.time-log-list-container {
+  gap: 0;
+  overflow-y: auto;
+}
+.time-hero-section,
+.time-chart-section {
+  padding: 14px 2px;
+  border-bottom: 1px solid var(--log-separator);
+}
+.time-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 18px;
+}
+.time-summary-grid > div {
+  min-width: 0;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(60, 60, 67, 0.07);
+  border-radius: 8px;
+}
+.time-summary-grid span,
+.time-section-heading p {
+  display: block;
+  margin: 0;
+  color: var(--log-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.time-summary-grid strong {
+  display: block;
+  margin-top: 5px;
+  color: var(--log-text);
+  font-size: 14px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.time-section-heading {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding-left: 18px;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
 }
-.source-desc {
-  flex: 1;
+.time-section-heading h3 {
+  margin: 0 0 2px;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: 0;
+}
+.time-section-heading > strong {
+  color: var(--log-brand);
   font-size: 13px;
-  font-weight: 600;
-  color: var(--log-text);
+}
+.allocation-bar {
+  display: flex;
+  width: 100%;
+  height: 18px;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #ececf0;
+}
+.allocation-segment {
+  min-width: 0;
+  height: 100%;
+  border-right: 1px solid rgba(255, 255, 255, 0.72);
+}
+.allocation-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 14px;
+  margin-top: 12px;
+}
+.allocation-legend-item {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+.legend-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+.legend-name {
+  overflow: hidden;
+  color: var(--log-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.allocation-legend-item strong {
+  font-variant-numeric: tabular-nums;
+}
+.daily-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.daily-chart-row {
+  display: grid;
+  grid-template-columns: minmax(80px, 1fr) 68px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 32px;
+  padding: 3px 5px;
+  border: 1px solid rgba(236, 72, 153, 0.16);
+  border-radius: 6px;
+  background: rgba(236, 72, 153, 0.06);
+  color: var(--log-secondary);
+  text-align: left;
+}
+.daily-chart-row strong {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.daily-chart-row strong { text-align: right; }
+.daily-track {
+  display: flex;
+  height: 12px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(60, 60, 67, 0.06);
+}
+.daily-segment { height: 100%; }
+.daily-date-filter {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid rgba(236, 72, 153, 0.18);
+  border-radius: 9px;
+  color: var(--log-brand);
+  background: rgba(236, 72, 153, 0.07);
+  font-size: 11px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  gap: 6px;
+  cursor: pointer;
+  box-shadow: 0 1px 2px rgba(236, 72, 153, 0.06);
+  font-family: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+.daily-date-filter:active {
+  background: rgba(236, 72, 153, 0.14);
+  transform: scale(0.98);
+}
+.modern-date-picker {
+  padding: 0 14px 8px;
+  background: transparent;
+}
+.modern-date-picker :deep(.van-picker__toolbar) {
+  height: 44px;
+  background: transparent;
+}
+.modern-date-picker :deep(.van-picker__cancel) {
+  color: var(--log-secondary);
+}
+.modern-date-picker :deep(.van-picker__confirm) {
+  color: var(--log-brand);
+  font-weight: 650;
+}
+.modern-date-picker :deep(.van-picker-column__item) {
+  color: #1d1d1f;
+  font-weight: 550;
+}
+.timeline-section {
+  padding-top: 4px;
+  border-bottom: 0;
+}
+.timeline-heading > div { flex: 1; }
+.timeline-account-dot {
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.1);
+}
+.account-timelines {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.account-timeline-row {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+.timeline-account-name {
+  min-width: 0;
+}
+.timeline-account-name strong {
+  display: block;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.hours {
-  min-height: 26px;
-  padding: 4px 8px;
-  border-radius: 999px;
-  font-size: 12px;
-  font-weight: 700;
+.timeline-account-selector,
+.timeline-account-label {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 100%;
+  gap: 5px;
+  color: var(--log-text);
+  font-size: 11px;
+  font-weight: 650;
+}
+.timeline-account-selector {
+  padding: 2px 4px 2px 2px;
+  border: 0;
+  border-radius: 5px;
+  background: transparent;
+  font-family: inherit;
+  cursor: pointer;
+}
+.timeline-account-selector:active {
+  background: rgba(139, 92, 246, 0.08);
+}
+.timeline-account-selector > span:not(.timeline-account-dot),
+.timeline-account-label > span:not(.timeline-account-dot) {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
-  flex-shrink: 0;
-  background: rgba(255, 255, 255, 0.68);
+}
+.timeline-account-name strong { margin-top: 2px; color: var(--log-muted); font-size: 9px; }
+.timeline-visual {
+  min-width: 0;
+}
+.timeline-scroll-viewport {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding-bottom: 2px;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.timeline-scroll-viewport::-webkit-scrollbar {
+  display: none;
+  width: 0;
+  height: 0;
+}
+.timeline-scroll-content {
+  width: max(100%, var(--timeline-min-width));
+}
+.timeline-track {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(60, 60, 67, 0.05);
+}
+.timeline-range {
+  display: flex;
+  gap: 2px;
+  margin-top: 3px;
+  color: var(--log-muted);
+  font-size: 9px;
   font-variant-numeric: tabular-nums;
 }
-.hours.positive {
-  color: #248a3d;
+.timeline-range-idle {
+  flex: 0 1 auto;
+  min-width: 3px;
 }
-.hours.negative {
-  color: var(--log-coral);
+.timeline-range-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  flex-basis: 0;
+  flex-shrink: 1;
+  min-width: 88px;
+}
+.timeline-range-item > span {
+  white-space: nowrap;
+}
+.timeline-idle {
+  flex: 0 1 auto;
+  min-width: 3px;
+  height: 8px;
+  border-right: 1px solid rgba(60, 60, 67, 0.2);
+  border-left: 1px solid rgba(60, 60, 67, 0.2);
+  background: repeating-linear-gradient(90deg, transparent 0 2px, rgba(60, 60, 67, 0.12) 2px 3px);
+}
+.timeline-period {
+  flex-basis: 0;
+  flex-shrink: 1;
+  height: 16px;
+  min-width: 88px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  overflow: hidden;
+  color: #ffffff;
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 16px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  scroll-snap-align: start;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+}
+.timeline-period.live {
+  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.18) 0 4px, transparent 4px 8px) !important;
+}
+.timeline-scroll-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  margin: 4px 0 0 auto;
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: var(--log-secondary);
+  background: rgba(139, 92, 246, 0.07);
+  font-size: 9px;
+  line-height: 1.5;
+  gap: 5px;
+  user-select: none;
+}
+.time-empty {
+  padding: 20px 0 22px;
+  color: var(--log-muted);
+  font-size: 12px;
+  text-align: center;
 }
 
 /* 类型标签 */
@@ -997,14 +1900,40 @@ onBeforeUnmount(() => {
 }
 
 /* 移动端适配 */
+@media (max-width: 600px) {
+  .account-timeline-row {
+    grid-template-columns: minmax(0, 1fr);
+    align-items: stretch;
+    gap: 6px;
+  }
+  .timeline-account-name {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 0 2px;
+  }
+  .timeline-account-name strong {
+    display: inline;
+  }
+  .timeline-account-name strong {
+    flex: 0 0 auto;
+    margin-top: 0;
+  }
+  .timeline-scroll-hint {
+    margin-right: auto;
+  }
+}
+
 @media (max-width: 375px) {
   .top-nav { padding: 8px 12px; }
   .page-title { font-size: 16px; }
   .controls-panel { margin: 10px 12px 7px; padding: 9px; }
   .tab-btn { font-size: 12px; padding: 0 6px; }
-  .date-selection-area { padding: 6px 6px 6px 10px; }
+  .run-filter-area { padding: 6px; }
   .log-list-container,
-  .time-log-list-container { padding: 5px 12px; }
+  .time-log-list-container,
+  .config-log-list-container { padding: 5px 12px; }
   .log-item { padding: 11px 12px 12px; }
   .log-content { font-size: 13px; }
   .pagination-btn { padding: 5px 9px; font-size: 12px; min-width: 54px; }

@@ -1,18 +1,23 @@
 <template>
   <div class="config-card shop-config-card apple-card">
     <div class="apple-card-header">
-      <cute-icon name="shop" size="20" color="#ff6767" />
-      <span class="apple-card-title">店铺管理</span>
+      <div class="shop-title-wrap">
+        <cute-icon name="shop" size="20" color="#ff6767" />
+        <div>
+          <div class="apple-card-title">店铺管理</div>
+          <div class="shop-card-subtitle">管理鲜花上架与好友购买规则</div>
+        </div>
+      </div>
     </div>
 
-    <!-- ===== 自动上架 ===== -->
-    <div class="apple-card-content">
-      <div class="apple-cell">
-        <div class="apple-cell-left">
-          <div class="apple-cell-title">自动上架</div>
-          <div class="apple-cell-label">上架鲜花到商店进行售卖</div>
-        </div>
-        <div class="apple-cell-right">
+    <div class="trade-sections">
+      <!-- ===== 自动上架 ===== -->
+      <section class="trade-section trade-section--sell" :class="{ 'is-active': localConfig.autoTradeOut }">
+        <div class="trade-section-head">
+          <div class="trade-section-copy">
+            <div class="trade-section-title">自动上架</div>
+            <div class="trade-section-desc">使用免费次数自动补充空闲摊位</div>
+          </div>
           <van-switch
             :modelValue="localConfig.autoTradeOut"
             @update:modelValue="
@@ -24,111 +29,124 @@
             size="22"
           />
         </div>
-      </div>
 
-      <div v-show="localConfig.autoTradeOut" class="sub-list-section">
-        <div class="apple-sub-header">
-          <van-icon name="cash-o" size="14" color="#86868B" />
-          <span>上架设置</span>
-        </div>
+        <Transition name="section-reveal">
+          <div v-show="localConfig.autoTradeOut" class="trade-section-body">
+            <div class="trade-section-toolbar">
+              <span>上架规则</span>
+              <span class="trade-rule-count">{{ localConfig.trade.outs.length }} 条</span>
+            </div>
 
-        <div
-          v-if="!localConfig.trade.outs || localConfig.trade.outs.length === 0"
-          class="apple-empty"
-        >
-          <div class="apple-empty-icon">
-            <van-icon name="shop-o" size="40" color="#C7C7CC" />
+            <div v-if="localConfig.trade.outs.length === 0" class="trade-empty">
+              <van-icon name="shop-o" />
+              <div>
+                <strong>还没有上架规则</strong>
+                <span>添加后会按规则选择库存鲜花</span>
+              </div>
+            </div>
+
+            <div class="trade-rule-list">
+              <article
+                v-for="(out, index) in localConfig.trade.outs"
+                :key="`out-${index}`"
+                class="trade-rule-card"
+              >
+                <div class="trade-rule-head">
+                  <div class="trade-rule-identity">
+                    <span class="trade-rule-index">{{ index + 1 }}</span>
+                    <div>
+                      <strong>{{ out.seedName || '未选择鲜花' }}</strong>
+                      <span>上架规则</span>
+                    </div>
+                  </div>
+                  <div class="trade-rule-actions">
+                    <span class="trade-rule-enabled">{{ out.enable ? '已启用' : '已停用' }}</span>
+                    <van-switch
+                      :modelValue="out.enable"
+                      @update:modelValue="
+                        (v) => {
+                          out.enable = v
+                          updateConfig()
+                        }
+                      "
+                      size="20"
+                    />
+                    <button class="trade-delete-btn" :aria-label="`删除上架规则 ${index + 1}`" @click="deleteTradeOut(index)">
+                      <van-icon name="delete-o" size="17" />
+                    </button>
+                  </div>
+                </div>
+
+                <div class="trade-rule-grid">
+                  <div class="trade-field trade-field--selector">
+                    <div class="trade-field-label">上架鲜花</div>
+                    <button class="trade-selector" @click="editOutFlower(out)">
+                      <span>{{ out.seedName || '选择鲜花' }}</span>
+                      <van-icon name="arrow" size="14" />
+                    </button>
+                  </div>
+
+                  <div class="trade-field">
+                    <div class="trade-field-label">价格</div>
+                    <div class="trade-control-surface">
+                      <custom-array-stepper
+                        :options="getTradePriceOptions(out)"
+                        :default-value="getTradePriceOptions(out)[1] || 0"
+                        v-model="out.price"
+                        size="small"
+                        @change="updateConfig"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="trade-field">
+                    <div class="trade-field-label">数量</div>
+                    <div class="trade-control-surface">
+                      <van-stepper
+                        v-model="out.count"
+                        :min="-1"
+                        :step="1"
+                        integer
+                        size="small"
+                        @change="updateConfig"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="trade-field trade-field--password">
+                    <div class="trade-field-label">摊位密码</div>
+                    <van-field
+                      v-model="out.password"
+                      type="number"
+                      inputmode="numeric"
+                      maxlength="4"
+                      placeholder="不设置"
+                      clearable
+                      class="trade-password-field"
+                      @blur="updateConfig"
+                    />
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <button class="trade-add-btn" @click="addTradeOut">
+              <span class="trade-add-icon"><van-icon name="plus" /></span>
+              <span>添加上架规则</span>
+            </button>
           </div>
-          <div class="apple-empty-text">暂无上架配置</div>
-          <div class="apple-empty-desc">点击下方按钮添加上架配置</div>
-        </div>
+        </Transition>
+      </section>
 
-        <div
-          v-for="(out, index) in localConfig.trade.outs"
-          :key="`out-${index}`"
-          class="config-row"
-        >
-          <div class="config-field-item flower-field">
-            <div class="config-field-label">上架鲜花</div>
-            <div class="config-field-value clickable" @click="editOutFlower(out)">
-              <span class="value-text">{{ out.seedName || '未选择' }}</span>
-              <van-icon name="arrow" size="14" class="arrow-icon" />
+      <!-- ===== 自动购买 ===== -->
+      <section class="trade-section trade-section--buy" :class="{ 'is-active': localConfig.autoTradeIn }">
+        <div class="trade-section-head">
+          <div class="trade-section-copy">
+            <div class="trade-section-title">自动购买</div>
+            <div class="trade-section-desc">
+              {{ restrictedTargetPolicy ? '仅从本人或已授权账号购买' : '按规则从好友商店购买鲜花' }}
             </div>
           </div>
-
-          <div class="config-field-item price-field">
-            <div class="config-field-label">价格</div>
-            <custom-array-stepper
-              :options="getTradePriceOptions(out)"
-              :default-value="getTradePriceOptions(out)[1] || 0"
-              v-model="out.price"
-              class="config-stepper"
-            />
-          </div>
-
-          <div class="config-field-item small-count-field">
-            <div class="config-field-label">数量</div>
-            <van-stepper
-              v-model="out.count"
-              :min="-1"
-              :step="1"
-              integer
-              size="small"
-              class="config-stepper"
-              @change="updateConfig"
-            />
-          </div>
-
-          <div class="config-field-item pwd-field">
-            <div class="config-field-label">密码</div>
-            <van-field
-              v-model="out.password"
-              type="number"
-              inputmode="numeric"
-              maxlength="4"
-              placeholder="四位"
-              clearable
-              style="padding: 0"
-            />
-          </div>
-
-          <div class="config-field-item switch-field">
-            <div class="config-field-label">启用</div>
-            <van-switch
-              :modelValue="out.enable"
-              @update:modelValue="
-                (v) => {
-                  out.enable = v
-                  updateConfig()
-                }
-              "
-              size="20"
-            />
-          </div>
-
-          <button class="apple-delete-btn" @click="deleteTradeOut(index)">
-            <van-icon name="delete-o" size="16" color="#FF3B30" />
-          </button>
-        </div>
-
-        <button class="apple-add-btn" @click="addTradeOut">
-          <van-icon name="add-o" size="16" />
-          <span>添加上架配置</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- ===== 自动购买 ===== -->
-    <div
-      class="apple-card-content"
-      style="border-top: 0.5px solid rgba(60, 60, 67, 0.08); margin-top: 8px; padding-top: 16px"
-    >
-      <div class="apple-cell">
-        <div class="apple-cell-left">
-          <div class="apple-cell-title">自动购买</div>
-          <div class="apple-cell-label">从好友商店购买鲜花</div>
-        </div>
-        <div class="apple-cell-right">
           <van-switch
             :modelValue="localConfig.autoTradeIn"
             @update:modelValue="
@@ -140,111 +158,130 @@
             size="22"
           />
         </div>
-      </div>
 
-      <div v-show="localConfig.autoTradeIn" class="sub-list-section">
-        <div class="apple-sub-header">
-          <van-icon name="paid" size="14" color="#86868B" />
-          <span>购买设置</span>
-        </div>
-
-        <div
-          v-if="!localConfig.trade.ins || localConfig.trade.ins.length === 0"
-          class="apple-empty"
-        >
-          <div class="apple-empty-icon">
-            <van-icon name="cart-o" size="40" color="#C7C7CC" />
-          </div>
-          <div class="apple-empty-text">暂无购买配置</div>
-          <div class="apple-empty-desc">点击下方按钮添加购买配置</div>
-        </div>
-
-        <div v-for="(inc, index) in localConfig.trade.ins" :key="`in-${index}`" class="config-row">
-          <div class="config-field-item mid-field">
-            <div class="config-field-label">目标好友</div>
-            <div class="config-field-value clickable" @click="editInFriend(inc)">
-              <span class="value-text">{{ inc.townName || '未选择' }}</span>
-              <van-icon name="arrow" size="14" class="arrow-icon" />
+        <Transition name="section-reveal">
+          <div v-show="localConfig.autoTradeIn" class="trade-section-body">
+            <div class="trade-section-toolbar">
+              <div>
+                <span>购买规则</span>
+                <span class="trade-rule-count">{{ localConfig.trade.ins.length }} 条</span>
+              </div>
             </div>
-          </div>
 
-          <div class="config-field-item mid-field">
-            <div class="config-field-label">目标鲜花</div>
-            <div class="config-field-value clickable" @click="editInFlower(inc)">
-              <span class="value-text">{{ inc.seedName || '未选择' }}</span>
-              <van-icon name="arrow" size="14" class="arrow-icon" />
+            <div v-if="localConfig.trade.ins.length === 0" class="trade-empty">
+              <van-icon name="cart-o" />
+              <div>
+                <strong>还没有购买规则</strong>
+                <span>{{ restrictedTargetPolicy ? '先选择本人账号，或邀请好友授权' : '添加好友与鲜花购买条件' }}</span>
+              </div>
             </div>
+
+            <div class="trade-rule-list">
+              <article
+                v-for="(inc, index) in localConfig.trade.ins"
+                :key="`in-${index}`"
+                class="trade-rule-card"
+              >
+                <div class="trade-rule-head">
+                  <div class="trade-rule-identity">
+                    <span class="trade-rule-index">{{ index + 1 }}</span>
+                    <div>
+                      <strong>{{ inc.townName || '未选择账号' }}</strong>
+                      <span>{{ inc.seedName || '未选择鲜花' }}</span>
+                    </div>
+                  </div>
+                  <div class="trade-rule-actions">
+                    <span class="trade-rule-enabled">{{ inc.enable ? '已启用' : '已停用' }}</span>
+                    <van-switch
+                      :modelValue="inc.enable"
+                      @update:modelValue="
+                        (v) => {
+                          inc.enable = v
+                          updateConfig()
+                        }
+                      "
+                      size="20"
+                    />
+                    <button class="trade-delete-btn" :aria-label="`删除购买规则 ${index + 1}`" @click="deleteTradeIn(index)">
+                      <van-icon name="delete-o" size="17" />
+                    </button>
+                  </div>
+                </div>
+
+                <div class="trade-rule-grid">
+                  <div class="trade-field trade-field--selector">
+                    <div class="trade-field-label">购买账号</div>
+                    <button class="trade-selector" @click="editInFriend(inc)">
+                      <span>{{ inc.townName || '选择账号' }}</span>
+                      <van-icon name="arrow" size="14" />
+                    </button>
+                  </div>
+
+                  <div class="trade-field trade-field--selector">
+                    <div class="trade-field-label">目标鲜花</div>
+                    <button class="trade-selector" @click="editInFlower(inc)">
+                      <span>{{ inc.seedName || '选择鲜花' }}</span>
+                      <van-icon name="arrow" size="14" />
+                    </button>
+                  </div>
+
+                  <div class="trade-field">
+                    <div class="trade-field-label">最高价格</div>
+                    <div class="trade-control-surface">
+                      <custom-array-stepper
+                        :options="getTradePriceOptions(inc)"
+                        :default-value="getTradePriceOptions(inc)[1] || 0"
+                        :inputDisabled="true"
+                        v-model="inc.price"
+                        size="small"
+                        @change="updateConfig"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="trade-field">
+                    <div class="trade-field-label">每日上限</div>
+                    <div class="trade-control-surface">
+                      <van-stepper
+                        v-model="inc.count"
+                        :min="-1"
+                        :step="100"
+                        integer
+                        size="small"
+                        @change="updateConfig"
+                      />
+                    </div>
+                  </div>
+
+                  <div class="trade-field trade-field--password">
+                    <div class="trade-field-label">摊位密码</div>
+                    <van-field
+                      v-model="inc.password"
+                      type="number"
+                      inputmode="numeric"
+                      maxlength="4"
+                      placeholder="不限制"
+                      clearable
+                      class="trade-password-field"
+                      @blur="updateConfig"
+                    />
+                  </div>
+                </div>
+              </article>
+            </div>
+
+            <button class="trade-add-btn" @click="addTradeIn">
+              <span class="trade-add-icon"><van-icon name="plus" /></span>
+              <span>添加购买规则</span>
+            </button>
           </div>
-
-          <div class="config-field-item price-field">
-            <div class="config-field-label">价格</div>
-            <custom-array-stepper
-              :options="getTradePriceOptions(inc)"
-              :default-value="getTradePriceOptions(inc)[1] || 0"
-              :inputDisabled="true"
-              v-model="inc.price"
-              class="config-stepper"
-            />
-          </div>
-
-          <div class="config-field-item count-field">
-            <div class="config-field-label">每日</div>
-            <van-stepper
-              v-model="inc.count"
-              :min="-1"
-              :step="100"
-              integer
-              size="small"
-              class="config-stepper"
-              @change="updateConfig"
-            />
-          </div>
-
-          <div class="config-field-item pwd-field">
-            <div class="config-field-label">密码</div>
-            <van-field
-              v-model="inc.password"
-              type="number"
-              inputmode="numeric"
-              maxlength="4"
-              placeholder="四位"
-              clearable
-              style="padding: 0"
-            />
-          </div>
-
-          <div class="config-field-item switch-field">
-            <div class="config-field-label">启用</div>
-            <van-switch
-              :modelValue="inc.enable"
-              @update:modelValue="
-                (v) => {
-                  inc.enable = v
-                  updateConfig()
-                }
-              "
-              size="20"
-            />
-          </div>
-
-          <button class="apple-delete-btn" @click="deleteTradeIn(index)">
-            <van-icon name="delete-o" size="16" color="#FF3B30" />
-          </button>
-        </div>
-
-        <button class="apple-add-btn" @click="addTradeIn">
-          <van-icon name="add-o" size="16" />
-          <span>添加购买配置</span>
-        </button>
-      </div>
+        </Transition>
+      </section>
     </div>
 
     <!-- 鲜花选择器弹出层 -->
-    <van-popup v-model:show="showFlowerPicker" round position="bottom" class="custom-popup">
-      <div class="popup-header">
-        <span class="popup-title">选择鲜花</span>
-        <van-icon name="cross" class="close-icon" @click="showFlowerPicker = false" />
-      </div>
+    <ModernSheet v-model="showFlowerPicker" title="选择鲜花" :popup-style="{ maxHeight: '82vh' }">
+      <div class="trade-picker-sheet" data-sheet-scroll>
       <van-field
         placeholder="搜索花种名称..."
         right-icon="search"
@@ -261,38 +298,151 @@
         cancel-button-text="取消"
         confirm-button-text="确认"
       />
-    </van-popup>
+      </div>
+    </ModernSheet>
 
     <!-- 好友选择器弹出层 -->
-    <van-popup v-model:show="showFriendPicker" round position="bottom" class="custom-popup">
-      <div class="popup-header">
-        <span class="popup-title">选择好友</span>
-        <van-icon name="cross" class="close-icon" @click="showFriendPicker = false" />
-      </div>
-      <van-field
-        placeholder="搜索好友名称..."
+    <ModernSheet v-model="showFriendPicker" :title="restrictedTargetPolicy ? '选择交易账号' : '选择好友'" :popup-style="{ maxHeight: '82vh' }">
+      <div class="trade-picker-sheet" data-sheet-scroll>
+        <van-field
+          :placeholder="restrictedTargetPolicy ? '搜索已授权账号...' : '搜索好友名称...'"
         right-icon="search"
         clearable
         v-model="searchFriend"
-        @update:model-value="filterFriend"
-        class="search-field"
-      />
-      <van-picker
-        :columns="filteredFriends"
+          @update:model-value="filterFriend"
+          class="search-field"
+        />
+        <div v-if="tradeTargetsLoading" class="trade-picker-state">
+          <van-loading size="22" color="#007aff" />
+          <strong>正在加载交易账号</strong>
+          <span>请稍候</span>
+        </div>
+        <div v-else-if="restrictedTargetPolicy && tradeTargetsError" class="trade-picker-state">
+          <van-icon name="warning-o" class="trade-picker-state-icon" />
+          <strong>交易账号加载失败</strong>
+          <span>{{ tradeTargetsError }}</span>
+          <button class="trade-picker-action" @click="loadTradeTargets">重新加载</button>
+        </div>
+        <div v-else-if="restrictedTargetPolicy && filteredFriends.length === 0" class="trade-picker-state">
+          <van-icon name="friends-o" class="trade-picker-state-icon" />
+          <strong>暂无可用交易账号</strong>
+          <span>你可以邀请好友开放他名下的游戏账号</span>
+          <button class="trade-picker-action" @click="openTradeInviteSheet">
+            邀请好友开放账号
+          </button>
+        </div>
+        <div v-else-if="restrictedTargetPolicy" class="trade-account-picker">
+          <section v-if="ownTradeTargets.length" class="trade-account-group">
+            <h4>我的账号</h4>
+            <button
+              v-for="option in ownTradeTargets"
+              :key="option.value"
+              class="trade-account-option"
+              @click="selectTradeTarget(option)"
+            >
+              <span>{{ option.text }}</span>
+              <van-icon name="arrow" />
+            </button>
+          </section>
+          <section v-if="authorizedTradeTargets.length" class="trade-account-group">
+            <h4>好友已授权</h4>
+            <button
+              v-for="option in authorizedTradeTargets"
+              :key="option.value"
+              class="trade-account-option"
+              @click="selectTradeTarget(option)"
+            >
+              <span>{{ option.text }}</span>
+              <van-icon name="arrow" />
+            </button>
+          </section>
+          <button class="trade-invite-entry" @click="openTradeInviteSheet">
+            <span>
+              <strong>邀请好友开放交易账号</strong>
+              <small>好友授权后，可从他的摊位自动购买</small>
+            </span>
+            <van-icon name="arrow" />
+          </button>
+        </div>
+        <van-picker
+          v-else
+          :columns="filteredFriends"
         @confirm="confirmFriend"
         class="custom-picker"
         show-toolbar
         cancel-button-text="取消"
         confirm-button-text="确认"
       />
-    </van-popup>
+      </div>
+    </ModernSheet>
+
+    <ModernSheet
+      v-model="showTradeInviteSheet"
+      title="邀请好友开放交易账号"
+      :popup-style="{ maxHeight: '88vh' }"
+    >
+      <div class="trade-invite-sheet" data-sheet-scroll>
+        <template v-if="!inviteResult">
+          <p class="trade-invite-intro">
+            好友打开邀请后，可以选择他名下的游戏账号，允许你账号下符合条件的同游戏账号从这些摊位自动购买。
+          </p>
+
+          <div class="trade-permission-list">
+            <div><van-icon name="success" /><span>仅允许自动购买摊位商品</span></div>
+            <div><van-icon name="success" /><span>不会共享登录信息</span></div>
+            <div><van-icon name="success" /><span>不能修改对方配置</span></div>
+            <div><van-icon name="success" /><span>对方可以随时取消授权</span></div>
+          </div>
+
+          <div class="trade-current-account">
+            <small>邀请来源账号</small>
+            <strong>{{ currentBuyerName }}</strong>
+            <span>{{ currentGameName }}</span>
+          </div>
+          <p class="trade-invite-scope">授权给当前登录账号整体；实际购买账号仍须是对方的游戏好友。</p>
+
+          <div v-if="inviteError" class="trade-invite-error">{{ inviteError }}</div>
+          <button class="trade-primary-action" :disabled="inviteCreating" @click="createTradeInvite">
+            <van-loading v-if="inviteCreating" size="18" color="#fff" />
+            <span>{{ inviteCreating ? '正在生成…' : '生成邀请链接' }}</span>
+          </button>
+        </template>
+
+        <template v-else>
+          <div class="trade-invite-success">
+            <van-icon name="checked" />
+            <strong>邀请链接已生成</strong>
+            <span>请将链接发送给好友</span>
+          </div>
+
+          <div class="trade-invite-result">
+            <small>有效期至 {{ formattedInviteExpiry }}</small>
+            <p>{{ inviteUrl }}</p>
+          </div>
+
+          <button class="trade-primary-action" @click="shareInviteLink">
+            分享到微信
+          </button>
+          <button
+            class="trade-secondary-action"
+            :class="{ 'is-copied': inviteCopied }"
+            @click="copyInviteLink"
+          >
+            {{ inviteCopied ? '已复制 ✓' : '复制邀请链接' }}
+          </button>
+          <p class="trade-invite-next">好友完成后，回到“购买账号”中重新打开选择器即可选择。</p>
+        </template>
+      </div>
+    </ModernSheet>
   </div>
 </template>
 
 <script setup>
-import { ref, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { showNotify } from 'vant'
 import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
+import ModernSheet from '@/components/ModernSheet.vue'
+import request from '@/utils/request'
 
 const props = defineProps({
   modelValue: {
@@ -307,14 +457,47 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:modelValue'])
+const restrictedTargetPolicy = computed(() => Number(props.currentUser?.gameId) !== 1)
+const tradeTargets = ref([])
+const tradeTargetsLoading = ref(false)
+const tradeTargetsError = ref('')
+
+const loadTradeTargets = async () => {
+  if (!restrictedTargetPolicy.value || !props.currentUser?.id) return
+  tradeTargetsLoading.value = true
+  tradeTargetsError.value = ''
+  try {
+    const res = await request({
+      url: '/market/trade/targets',
+      method: 'GET',
+      params: { buyerUserId: props.currentUser.id },
+    })
+    tradeTargets.value = res.code === 200 ? res.data || [] : []
+  } catch {
+    tradeTargets.value = []
+    tradeTargetsError.value = '请检查服务是否已更新，然后重试'
+  } finally {
+    tradeTargetsLoading.value = false
+  }
+}
+
+watch(() => [props.currentUser?.id, props.currentUser?.gameId], loadTradeTargets, { immediate: true })
 
 // ==================== 本地配置 ====================
-const localConfig = ref(JSON.parse(JSON.stringify(props.modelValue)))
+const normalizeConfig = (value) => {
+  const normalized = JSON.parse(JSON.stringify(value || {}))
+  if (!normalized.trade) normalized.trade = {}
+  if (!Array.isArray(normalized.trade.outs)) normalized.trade.outs = []
+  if (!Array.isArray(normalized.trade.ins)) normalized.trade.ins = []
+  return normalized
+}
+
+const localConfig = ref(normalizeConfig(props.modelValue))
 
 watch(
   () => props.modelValue,
   (val) => {
-    localConfig.value = JSON.parse(JSON.stringify(val))
+    localConfig.value = normalizeConfig(val)
   },
   { deep: true },
 )
@@ -386,6 +569,12 @@ const editInFlower = (inc) => openFlowerPicker(inc)
 const showFriendPicker = ref(false)
 const searchFriend = ref('')
 const filteredFriends = ref([])
+const ownTradeTargets = computed(() =>
+  filteredFriends.value.filter((option) => option.target?.accessType === 'OWN'),
+)
+const authorizedTradeTargets = computed(() =>
+  filteredFriends.value.filter((option) => option.target?.accessType === 'AUTHORIZED'),
+)
 
 watch(
   () => props.friends,
@@ -395,7 +584,28 @@ watch(
   { immediate: true, deep: true },
 )
 
+watch([tradeTargets, restrictedTargetPolicy], () => {
+  if (!restrictedTargetPolicy.value) return
+  filteredFriends.value = tradeTargets.value.map((target) => ({
+    value: String(target.userId),
+    text: target.nickName,
+    target,
+  }))
+}, { immediate: true, deep: true })
+
 const filterFriend = () => {
+  if (restrictedTargetPolicy.value) {
+    const keyword = searchFriend.value.toLowerCase()
+    const options = tradeTargets.value.map((target) => ({
+      value: String(target.userId),
+      text: target.nickName,
+      target,
+    }))
+    filteredFriends.value = keyword
+      ? options.filter((option) => option.text?.toLowerCase().includes(keyword))
+      : options
+    return
+  }
   const base = [{ value: '-1', text: '所有人' }, ...(props.friends || [])]
   if (!searchFriend.value) {
     filteredFriends.value = base
@@ -405,21 +615,34 @@ const filterFriend = () => {
   filteredFriends.value = base.filter((f) => f.text?.toLowerCase().includes(kw))
 }
 
-const editInFriend = (inc) => {
+const editInFriend = async (inc) => {
   editingItem.value = inc
   showFriendPicker.value = true
   searchFriend.value = ''
+  if (restrictedTargetPolicy.value) await loadTradeTargets()
   filterFriend()
 }
 
-const confirmFriend = ({ selectedOptions }) => {
+const applySelectedFriend = (selectedOption) => {
   if (editingItem.value) {
-    editingItem.value.userId = selectedOptions[0].value
-    editingItem.value.townName = selectedOptions[0].text
+    const target = selectedOption.target
+    if (restrictedTargetPolicy.value && target) {
+      editingItem.value.targetUserId = target.userId
+      editingItem.value.targetOpenId = target.openId
+      editingItem.value.targetName = target.nickName
+      editingItem.value.accessType = target.accessType
+      editingItem.value.grantId = target.grantId || null
+      editingItem.value.grantVersion = target.grantVersion || null
+    }
+    editingItem.value.userId = selectedOption.value
+    editingItem.value.townName = selectedOption.text
     updateConfig()
   }
   showFriendPicker.value = false
 }
+
+const confirmFriend = ({ selectedOptions }) => applySelectedFriend(selectedOptions[0])
+const selectTradeTarget = (option) => applySelectedFriend(option)
 
 // ==================== 列表操作 ====================
 const ensureTrade = () => {
@@ -459,7 +682,105 @@ const addTradeIn = () => {
     enable: true,
     password: '',
   })
+  if (restrictedTargetPolicy.value) {
+    const added = localConfig.value.trade.ins[localConfig.value.trade.ins.length - 1]
+    added.userId = null
+    added.townName = ''
+    added.targetUserId = null
+    added.targetOpenId = null
+    added.targetName = ''
+    added.accessType = null
+    added.grantId = null
+    added.grantVersion = null
+  }
   updateConfig()
+}
+
+const showTradeInviteSheet = ref(false)
+const inviteCreating = ref(false)
+const inviteResult = ref(null)
+const inviteUrl = ref('')
+const inviteCopied = ref(false)
+const inviteError = ref('')
+const shareSupported = typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+const currentBuyerName = computed(() =>
+  props.currentUser?.nickName || props.currentUser?.userName || '当前游戏账号',
+)
+const currentGameName = computed(() =>
+  ({ 1: '秘密花园', 2: '深海花园', 3: '我的花园世界' })[Number(props.currentUser?.gameId)] || '游戏账号',
+)
+const formattedInviteExpiry = computed(() => {
+  if (!inviteResult.value?.expiresAt) return '—'
+  const date = new Date(inviteResult.value.expiresAt)
+  if (Number.isNaN(date.getTime())) return '—'
+  return new Intl.DateTimeFormat('zh-CN', {
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date)
+})
+
+const openTradeInviteSheet = () => {
+  showFriendPicker.value = false
+  inviteResult.value = null
+  inviteUrl.value = ''
+  inviteCopied.value = false
+  inviteError.value = ''
+  showTradeInviteSheet.value = true
+}
+
+const createTradeInvite = async () => {
+  if (!props.currentUser?.id) return
+  inviteCreating.value = true
+  inviteError.value = ''
+  try {
+    const res = await request({
+      url: '/market/trade/invite',
+      method: 'POST',
+      data: { buyerUserId: props.currentUser.id },
+    })
+    if (res.code !== 200 || !res.data?.token) throw new Error(res.remark || '创建邀请失败')
+    inviteResult.value = res.data
+    inviteUrl.value = `${window.location.origin}/trade/authorize?token=${encodeURIComponent(res.data.token)}`
+  } catch (error) {
+    inviteError.value = error.message || '创建邀请失败，请稍后重试'
+  } finally {
+    inviteCreating.value = false
+  }
+}
+
+const copyInviteLink = async () => {
+  try {
+    await navigator.clipboard.writeText(inviteUrl.value)
+    inviteCopied.value = true
+    return true
+  } catch {
+    showNotify({ type: 'danger', message: '复制失败，请长按链接复制', duration: 2200 })
+    return false
+  }
+}
+
+const shareInviteLink = async () => {
+  if (!shareSupported) {
+    if (await copyInviteLink()) {
+      showNotify({ type: 'primary', message: '链接已复制，请打开微信发送给好友', duration: 2600 })
+    }
+    return
+  }
+  try {
+    await navigator.share({
+      title: '开放交易账号',
+      text: `${currentBuyerName.value} 邀请你开放游戏账号用于自动购买摊位商品`,
+      url: inviteUrl.value,
+    })
+  } catch (error) {
+    if (error?.name === 'AbortError') return
+    if (await copyInviteLink()) {
+      showNotify({ type: 'primary', message: '链接已复制，请打开微信发送给好友', duration: 2600 })
+    }
+  }
 }
 
 const deleteTradeIn = (index) => {
@@ -472,136 +793,849 @@ const deleteTradeIn = (index) => {
 <style scoped>
 .shop-config-card {
   margin-bottom: 16px;
+  overflow: hidden;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Helvetica Neue', sans-serif;
 }
+
 .shop-config-card .apple-card-header {
-  padding: 16px 16px 0;
+  padding: 18px 18px 10px;
 }
-.shop-config-card .apple-card-content {
-  padding: 4px 16px 12px;
-}
-.sub-list-section {
-  margin-top: 12px;
-}
-.config-row {
+
+.shop-title-wrap {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  padding: 12px 0;
-  border-bottom: 1px solid #f5f5f5;
-  gap: 8px;
+  gap: 10px;
 }
-.config-row:last-child {
-  border-bottom: none;
-}
-.config-field-item {
-  display: flex;
-  flex-direction: column;
-}
-.mid-field {
-  flex: 1.2;
-  min-width: 90px;
-}
-.flower-field {
-  flex: 1.2;
-  min-width: 90px;
-}
-.price-field {
-  flex: 1;
-  min-width: 80px;
-}
-.count-field {
-  flex: 1;
-  min-width: 80px;
-}
-.small-count-field {
-  flex: 0.8;
-  min-width: 70px;
-}
-.pwd-field {
-  flex: 0.9;
-  min-width: 70px;
-}
-.switch-field {
-  flex: 0.5;
-  min-width: 50px;
-}
-.config-field-label {
+
+.shop-card-subtitle {
+  margin-top: 2px;
+  color: #8e8e93;
   font-size: 12px;
-  color: #8c8c8c;
-  margin-bottom: 4px;
+  line-height: 1.4;
 }
-.config-field-value {
+
+.trade-sections {
+  display: grid;
+  gap: 12px;
+  padding: 6px 14px 14px;
+}
+
+.trade-section {
+  overflow: hidden;
+  border: 1px solid rgba(60, 60, 67, 0.07);
+  border-radius: 18px;
+  background: rgba(118, 118, 128, 0.055);
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.trade-section.is-active {
+  border-color: rgba(0, 122, 255, 0.12);
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 8px 24px rgba(37, 45, 70, 0.055);
+}
+
+.trade-section-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-height: 72px;
+  padding: 11px 15px;
+}
+
+.trade-section-copy {
+  min-width: 0;
+}
+
+.trade-section-title {
+  color: #1d1d1f;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+}
+
+.trade-section-desc {
+  overflow: hidden;
+  margin-top: 4px;
+  color: #8e8e93;
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trade-section-body {
+  padding: 0 12px 12px;
+  border-top: 1px solid rgba(60, 60, 67, 0.07);
+}
+
+.trade-section-toolbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 14px;
-  font-weight: 500;
-  color: #1f2937;
+  gap: 8px;
+  min-height: 48px;
+  padding: 7px 2px;
+  color: #6e6e73;
+  font-size: 12px;
+  font-weight: 600;
 }
-.clickable {
-  cursor: pointer;
-  transition: color 0.2s ease;
+
+.trade-section-toolbar > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
 }
-.clickable:active {
-  color: #1890ff;
+
+.trade-rule-count {
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  color: #8e8e93;
+  background: rgba(118, 118, 128, 0.1);
+  font-size: 11px;
+  font-weight: 550;
 }
-.value-text {
+
+.trade-empty {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 68px;
+  margin-bottom: 9px;
+  padding: 10px 12px;
+  border: 1px dashed rgba(60, 60, 67, 0.13);
+  border-radius: 14px;
+  color: #a0a0a6;
+  background: rgba(118, 118, 128, 0.035);
+}
+
+.trade-empty > .van-icon {
+  flex: 0 0 auto;
+  font-size: 25px;
+}
+
+.trade-empty div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+
+.trade-empty strong {
+  color: #6e6e73;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.trade-empty span {
+  color: #9a9aa0;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.trade-rule-list {
+  display: grid;
+  gap: 10px;
+}
+
+.trade-rule-card {
+  padding: 12px;
+  border: 1px solid rgba(60, 60, 67, 0.07);
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.86);
+  box-shadow: 0 4px 14px rgba(37, 45, 70, 0.045);
+}
+
+.trade-rule-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 38px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid rgba(60, 60, 67, 0.065);
+}
+
+.trade-rule-identity,
+.trade-rule-actions {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.trade-rule-identity {
+  gap: 9px;
+}
+
+.trade-rule-identity > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 2px;
+}
+
+.trade-rule-identity strong,
+.trade-rule-identity span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 70px;
 }
-.arrow-icon {
-  color: #cccccc;
-  flex-shrink: 0;
-  margin-left: 4px;
+
+.trade-rule-identity strong {
+  color: #1d1d1f;
+  font-size: 13px;
+  font-weight: 650;
 }
-.config-stepper {
-  width: 80px;
+
+.trade-rule-identity span {
+  color: #8e8e93;
+  font-size: 10px;
 }
-.apple-delete-btn {
-  background: none;
-  border: none;
-  padding: 6px;
+
+.trade-rule-index {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: #007aff !important;
+  background: rgba(0, 122, 255, 0.09);
+  font-size: 12px !important;
+  font-weight: 700 !important;
+}
+
+.trade-rule-actions {
+  flex: 0 0 auto;
+  gap: 7px;
+}
+
+.trade-rule-enabled {
+  color: #8e8e93;
+  font-size: 10px;
+}
+
+.trade-delete-btn {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  margin: -5px -7px -5px 0;
+  border: 0;
+  border-radius: 12px;
+  color: #ff3b30;
+  background: transparent;
   cursor: pointer;
-  border-radius: 6px;
-  transition: background-color 0.2s ease;
-  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
 }
-.apple-delete-btn:active {
-  background-color: rgba(255, 59, 48, 0.1);
+
+.trade-rule-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 11px;
 }
-.custom-popup {
-  border-radius: 20px 20px 0 0;
-  padding: 0;
-  overflow: hidden;
+
+.trade-field {
+  min-width: 0;
 }
-.popup-header {
-  padding: 16px 20px;
-  background-color: #fff;
-  border-bottom: 1px solid #f5f5f5;
+
+.trade-field--selector {
+  grid-column: 1 / -1;
+}
+
+.trade-field-label {
+  margin: 0 3px 6px;
+  color: #8e8e93;
+  font-size: 11px;
+  font-weight: 550;
+  line-height: 1.25;
+}
+
+.trade-selector,
+.trade-control-surface,
+.trade-password-field {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: rgba(118, 118, 128, 0.075);
+}
+
+.trade-selector {
   display: flex;
   align-items: center;
   justify-content: space-between;
-}
-.popup-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #1f2937;
-}
-.close-icon {
+  gap: 8px;
+  padding: 0 12px;
+  color: #1d1d1f;
+  font-size: 14px;
+  font-weight: 550;
+  text-align: left;
   cursor: pointer;
-  font-size: 20px;
-  color: #c7c7cc;
-  padding: 4px;
+  -webkit-tap-highlight-color: transparent;
 }
+
+.trade-selector span {
+  overflow: hidden;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trade-selector .van-icon {
+  flex: 0 0 auto;
+  color: #b0b0b6;
+}
+
+.trade-control-surface {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 7px;
+}
+
+.trade-control-surface :deep(.custom-stepper) {
+  width: 100%;
+  min-width: 0;
+}
+
+.trade-control-surface :deep(.van-stepper) {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+}
+
+.trade-control-surface :deep(.van-stepper__input) {
+  flex: 1;
+  width: 34px;
+  background: transparent;
+}
+
+.trade-control-surface :deep(.van-stepper__minus),
+.trade-control-surface :deep(.van-stepper__plus) {
+  border-radius: 8px;
+}
+
+.trade-password-field {
+  display: flex;
+  align-items: center;
+  padding: 0 11px;
+  --van-field-input-text-color: #1d1d1f;
+  --van-field-placeholder-text-color: #aeaeb2;
+  --van-field-clear-icon-color: #aeaeb2;
+  --van-field-background: transparent;
+}
+
+.trade-password-field :deep(.van-field__body) {
+  width: 100%;
+}
+
+.trade-add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  margin-top: 10px;
+  border: 0;
+  border-radius: 14px;
+  color: #007aff;
+  background: rgba(0, 122, 255, 0.08);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.trade-add-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  color: #fff;
+  background: #007aff;
+  font-size: 13px;
+}
+
+.trade-selector,
+.trade-add-btn,
+.trade-delete-btn {
+  transition:
+    transform 100ms ease-out,
+    background-color 140ms ease;
+}
+
+.trade-selector:active,
+.trade-add-btn:active,
+.trade-delete-btn:active {
+  transform: scale(0.97);
+}
+
+.trade-selector:active,
+.trade-add-btn:active {
+  background: rgba(0, 122, 255, 0.14);
+}
+
+.trade-delete-btn:active {
+  background: rgba(255, 59, 48, 0.1);
+}
+
+.section-reveal-enter-active,
+.section-reveal-leave-active {
+  transition:
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  transform-origin: top center;
+}
+
+.section-reveal-enter-from,
+.section-reveal-leave-to {
+  opacity: 0;
+  transform: translateY(-5px) scale(0.99);
+}
+
+.trade-picker-sheet {
+  max-height: calc(82vh - 58px);
+  overflow-y: auto;
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+}
+
 .search-field {
-  margin: 16px 20px;
-  --van-field-background-color: #f5f7fa;
-  --van-field-border-radius: 12px;
+  width: auto;
+  margin: 8px 16px 4px;
+  padding: 11px 13px;
+  border-radius: 13px;
+  background: rgba(118, 118, 128, 0.08);
 }
+
 .custom-picker {
   height: 300px;
-  padding: 0 20px 20px;
+  padding: 0 8px 10px;
+  background: transparent;
+}
+
+.trade-picker-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 250px;
+  padding: 22px 28px 32px;
+  text-align: center;
+}
+
+.trade-picker-state-icon {
+  margin-bottom: 12px;
+  color: #aeaeb2;
+  font-size: 30px;
+}
+
+.trade-picker-state strong {
+  margin-top: 12px;
+  color: #1d1d1f;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+.trade-picker-state span {
+  margin-top: 6px;
+  color: #8e8e93;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.trade-picker-action {
+  min-width: 112px;
+  min-height: 40px;
+  margin-top: 18px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  color: #007aff;
+  background: rgba(0, 122, 255, 0.09);
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.trade-account-picker {
+  display: grid;
+  gap: 18px;
+  padding: 8px 16px max(20px, env(safe-area-inset-bottom));
+}
+
+.trade-account-group {
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.trade-account-group h4 {
+  margin: 0;
+  padding: 10px 13px 7px;
+  color: #8e8e93;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.trade-account-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 0 13px;
+  border: 0;
+  border-top: 1px solid rgba(60, 60, 67, 0.07);
+  color: #1d1d1f;
+  background: transparent;
+  font-size: 14px;
+  font-weight: 550;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trade-account-option .van-icon,
+.trade-invite-entry > .van-icon {
+  flex: 0 0 auto;
+  color: #c7c7cc;
+}
+
+.trade-invite-entry {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 10px 13px;
+  border: 0;
+  border-radius: 14px;
+  color: #007aff;
+  background: rgba(0, 122, 255, 0.08);
+  text-align: left;
+  cursor: pointer;
+}
+
+.trade-invite-entry > span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 3px;
+}
+
+.trade-invite-entry strong {
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.trade-invite-entry small {
+  color: #6e9fd4;
+  font-size: 11px;
+  line-height: 1.35;
+}
+
+.trade-invite-sheet {
+  max-height: calc(88vh - 58px);
+  overflow-y: auto;
+  padding: 4px 18px max(20px, env(safe-area-inset-bottom));
+  -webkit-overflow-scrolling: touch;
+}
+
+.trade-invite-intro {
+  margin: 4px 2px 16px;
+  color: #6e6e73;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.trade-permission-list {
+  display: grid;
+  gap: 1px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: rgba(118, 118, 128, 0.08);
+}
+
+.trade-permission-list > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 43px;
+  padding: 0 13px;
+  color: #3a3a3c;
+  background: rgba(255, 255, 255, 0.68);
+  font-size: 13px;
+}
+
+.trade-permission-list .van-icon {
+  color: #34c759;
+  font-size: 16px;
+}
+
+.trade-current-account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 12px;
+  margin-top: 16px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: rgba(118, 118, 128, 0.08);
+}
+
+.trade-current-account small {
+  grid-column: 1 / -1;
+  color: #8e8e93;
+  font-size: 11px;
+}
+
+.trade-current-account strong {
+  overflow: hidden;
+  color: #1d1d1f;
+  font-size: 14px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trade-current-account span {
+  color: #8e8e93;
+  font-size: 12px;
+}
+
+.trade-invite-scope {
+  margin: 8px 3px 0;
+  color: #8e8e93;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.trade-invite-error {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  color: #c9342c;
+  background: rgba(255, 59, 48, 0.08);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.trade-primary-action,
+.trade-secondary-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 14px;
+  font-size: 14px;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.trade-primary-action {
+  margin-top: 18px;
+  color: #fff;
+  background: #007aff;
+}
+
+.trade-primary-action:disabled {
+  cursor: default;
+  opacity: 0.62;
+}
+
+.trade-secondary-action {
+  margin-top: 10px;
+  color: #007aff;
+  background: rgba(0, 122, 255, 0.09);
+}
+
+.trade-secondary-action.is-copied {
+  color: #248a3d;
+  background: rgba(52, 199, 89, 0.1);
+}
+
+.trade-invite-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 10px 0 18px;
+  text-align: center;
+}
+
+.trade-invite-success > .van-icon {
+  color: #34c759;
+  font-size: 34px;
+}
+
+.trade-invite-success strong {
+  margin-top: 10px;
+  color: #1d1d1f;
+  font-size: 17px;
+  font-weight: 650;
+}
+
+.trade-invite-success span {
+  margin-top: 4px;
+  color: #8e8e93;
+  font-size: 12px;
+}
+
+.trade-invite-result {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: rgba(118, 118, 128, 0.08);
+}
+
+.trade-invite-result small {
+  color: #6e6e73;
+  font-size: 11px;
+}
+
+.trade-invite-result p {
+  overflow-wrap: anywhere;
+  margin: 8px 0 0;
+  color: #1d1d1f;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.trade-invite-next {
+  margin: 14px 4px 0;
+  color: #8e8e93;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+.trade-account-option,
+.trade-invite-entry,
+.trade-primary-action,
+.trade-secondary-action {
+  transition:
+    transform 100ms ease-out,
+    background-color 140ms ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.trade-account-option:active,
+.trade-invite-entry:active,
+.trade-primary-action:active,
+.trade-secondary-action:active {
+  transform: scale(0.98);
+}
+
+@media (min-width: 680px) {
+  .trade-rule-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .trade-field--selector {
+    grid-column: span 2;
+  }
+}
+
+@media (max-width: 430px) {
+  .shop-config-card .apple-card-header {
+    padding: 16px 14px 8px;
+  }
+
+  .trade-sections {
+    gap: 10px;
+    padding: 5px 10px 12px;
+  }
+
+  .trade-section {
+    border-radius: 17px;
+  }
+
+  .trade-section-head {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+    min-height: 68px;
+    padding: 10px 13px;
+  }
+
+  .trade-section-body {
+    padding: 0 9px 10px;
+  }
+
+  .trade-rule-card {
+    padding: 11px;
+  }
+
+  .trade-rule-enabled {
+    display: none;
+  }
+
+  .trade-delete-btn {
+    width: 38px;
+    height: 38px;
+    margin-right: -7px;
+  }
+
+  .trade-rule-grid {
+    gap: 9px;
+  }
+
+  .trade-field--selector,
+  .trade-field--password {
+    grid-column: 1 / -1;
+  }
+
+}
+
+@media (max-width: 350px) {
+  .trade-section-desc {
+    max-width: 180px;
+  }
+
+  .trade-rule-head {
+    align-items: flex-start;
+  }
+
+  .trade-rule-actions {
+    gap: 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trade-section,
+  .trade-selector,
+  .trade-add-btn,
+  .trade-delete-btn,
+  .trade-account-option,
+  .trade-invite-entry,
+  .trade-primary-action,
+  .trade-secondary-action,
+  .section-reveal-enter-active,
+  .section-reveal-leave-active {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .trade-section.is-active,
+  .trade-rule-card {
+    background: #fff;
+  }
 }
 </style>

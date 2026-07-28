@@ -182,15 +182,24 @@
 
           <!-- 邀请码输入框 -->
           <div class="input-group">
-            <label class="input-label">邀请码</label>
-            <div class="input-wrapper">
+            <label class="input-label">
+              {{ invitedFromLink ? '好友邀请' : '邀请码' }}
+              <span v-if="invitedFromLink" class="invite-source-badge">已自动填写</span>
+            </label>
+            <div class="input-wrapper" :class="{ 'invite-readonly': invitedFromLink }">
               <cute-icon name="plane" size="18" color="#f8a1d1" style="margin-right: 5px" />
               <input
                 v-model="registerForm.inviteCode"
                 type="text"
                 placeholder="可以不填哦"
                 class="form-input"
+                :readonly="invitedFromLink"
+                maxlength="12"
+                @input="normalizeInviteCode"
               />
+            </div>
+            <div v-if="invitedFromLink" class="invite-source-hint">
+              注册后将自动加入邀请人的群，并解锁对应邀请活动资格
             </div>
             <div v-if="registerErrors.inviteCode" class="error-message">
               {{ registerErrors.inviteCode }}
@@ -370,6 +379,9 @@ const userStore = useUserStore()
 const router = useRouter()
 const route = useRoute()
 
+const initialInviteCode = String(route.query.inviteCode || '').trim().toUpperCase()
+const invitedFromLink = computed(() => Boolean(initialInviteCode))
+
 const isRegistering = ref(false)
 const showPassword = ref(false)
 const isLoading = ref(false)
@@ -379,12 +391,6 @@ const registrationResult = reactive({
   username: '',
   password: '',
 })
-
-// 获取URL中的邀请码参数
-const getInviteCodeFromUrl = () => {
-  const urlParams = new URLSearchParams(window.location.search)
-  return urlParams.get('inviteCode') || ''
-}
 
 // 登录表单数据
 const loginForm = reactive({
@@ -398,7 +404,7 @@ const registerForm = reactive({
   userName: '',
   password: '',
   confirmPassword: '',
-  inviteCode: getInviteCodeFromUrl(), // 从URL获取邀请码
+  inviteCode: initialInviteCode,
   code: '',
   agreed: false,
 })
@@ -476,12 +482,6 @@ const saveRememberedCredentials = () => {
   }
 }
 
-// 清除记住的登录信息
-const clearRememberedCredentials = () => {
-  localStorage.removeItem('rememberedLogin')
-  localStorage.removeItem('rememberedAccount')
-}
-
 // 生成验证码
 const generateCaptcha = () => {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -506,6 +506,12 @@ const switchToRegister = () => {
   isRegistering.value = true
   // 清空注册错误信息
   Object.keys(registerErrors).forEach((key) => (registerErrors[key] = ''))
+}
+
+const normalizeInviteCode = () => {
+  registerForm.inviteCode = String(registerForm.inviteCode || '')
+    .trim()
+    .toUpperCase()
 }
 
 // 切换密码可见性
@@ -635,7 +641,7 @@ const onLoginSubmit = async () => {
       // 登录失败，显示错误信息
       showNotify({ type: 'danger', message: remark })
     }
-  } catch (error) {
+  } catch {
     showNotify({ type: 'danger', message: '登录失败，请稍后再试' })
   } finally {
     isLoading.value = false
@@ -668,7 +674,7 @@ const onRegisterSubmit = async () => {
       // 注册失败，显示错误信息
       showNotify({ type: 'danger', message: remark })
     }
-  } catch (error) {
+  } catch {
     showNotify({ type: 'danger', message: '注册失败，请稍后再试！' })
   } finally {
     isLoading.value = false
@@ -744,6 +750,9 @@ const closeForgotDialog = () => {
 onMounted(() => {
   generateCaptcha()
   loadRememberedCredentials()
+  if (invitedFromLink.value || route.query.mode === 'register') {
+    switchToRegister()
+  }
 })
 </script>
 
@@ -2710,5 +2719,34 @@ onMounted(() => {
 
 .forgot-sheet-content .close-btn {
   width: 100%;
+}
+
+.invite-source-badge {
+  display: inline-flex;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(255, 103, 143, 0.1);
+  color: #e95f91;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.input-wrapper.invite-readonly {
+  background: #fff7fa;
+  border-color: rgba(233, 95, 145, 0.18);
+}
+
+.invite-readonly .form-input {
+  color: #b33e6c;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.invite-source-hint {
+  margin: 6px 4px 0;
+  color: rgba(60, 60, 67, 0.58);
+  font-size: 12px;
+  line-height: 1.45;
 }
 </style>

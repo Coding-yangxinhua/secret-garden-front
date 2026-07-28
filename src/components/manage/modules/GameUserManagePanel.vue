@@ -132,7 +132,7 @@
           <button
             type="button"
             class="manage-btn manage-btn-danger"
-            :disabled="operating || currentUser.runStatus === 0"
+            :disabled="operating || currentUser.runStatus === 0 || currentUser.runStatus === 3"
             @click="changeRunState('stop')"
           >
             停止
@@ -186,10 +186,10 @@ const currentUser = computed(() => accountInfo.value?.systemUser?.currentUser ||
 const resultDescription = computed(() => (users.value.length ? `共 ${users.value.length} 个账号` : ''))
 const gameLabel = (gameId) =>
   ({ 1: '秘密花园', 2: '深海花园', 3: '我的花园世界' })[Number(gameId)] || `游戏 ${gameId}`
-const statusLabel = (status) => ({ 0: '未运行', 1: '运行中', 2: '等待中' })[Number(status)] || '未知'
+const statusLabel = (status) => ({ 0: '未运行', 1: '运行中', 2: '等待中', 3: '停止中' })[Number(status)] || '未知'
 const statusClass = (status) => {
   if (Number(status) === 1) return 'success'
-  if (Number(status) === 2) return 'warning'
+  if ([2, 3].includes(Number(status))) return 'warning'
   return ''
 }
 
@@ -268,9 +268,10 @@ const saveConfig = async () => {
   if (!accountInfo.value || !selectedUserId.value) return
   saving.value = true
   try {
-    const data = Object.fromEntries(
-      Object.entries(accountInfo.value).filter(([key]) => key !== 'flowers'),
-    )
+    const data = {
+      config: accountInfo.value.config,
+      userAlts: accountInfo.value.userAlts || [],
+    }
     const res = await request({
       url: '/config/update',
       method: 'POST',
@@ -278,7 +279,7 @@ const saveConfig = async () => {
       data,
     })
     if (isSuccessCode(res.code)) {
-      showNotify({ type: 'success', message: '配置已保存' })
+      showNotify({ type: 'success', message: responseMessage(res, '配置已保存') })
       await loadSelectedConfig()
     } else {
       showNotify({ type: 'danger', message: responseMessage(res, '保存失败') })

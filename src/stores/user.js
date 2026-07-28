@@ -24,6 +24,12 @@ export const useUserStore = defineStore('user', {
       localStorage.setItem('userInfo', JSON.stringify(this.userInfo))
     },
 
+    updateToken(token) {
+      if (!this.userInfo || !token) return
+      this.userInfo = { ...this.userInfo, token }
+      localStorage.setItem('userInfo', JSON.stringify(this.userInfo))
+    },
+
     clearUserInfo() {
       this.userInfo = null
       localStorage.removeItem('userInfo')

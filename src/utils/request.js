@@ -21,14 +21,15 @@ const getCurrentPath = () => {
   return `${pathname}${search}${hash}`
 }
 
-const handleAuthExpired = async (message = '登录已过期，请重新登录') => {
+const handleAuthExpired = async (message = '登录已过期，请重新登录', { silent = false } = {}) => {
   if (isHandlingAuthExpired) return
   isHandlingAuthExpired = true
 
   const userStore = useUserStore()
-  userStore.markSessionExpired()
+  const hadToken = userStore.isLogin
+  if (hadToken) userStore.markSessionExpired()
 
-  showNotify({ type: 'warning', message, duration: 2500 })
+  if (!silent) showNotify({ type: 'warning', message, duration: 2500 })
 
   if (router.currentRoute.value.name !== 'login') {
     await router.replace({
@@ -62,10 +63,13 @@ service.interceptors.response.use(
       return { code: 204, data: null }
     }
 
+    const refreshedToken = response.headers?.['x-refreshed-token']
+    if (refreshedToken) useUserStore().updateToken(refreshedToken)
+
     const res = response.data
 
     if (isAuthExpiredCode(res?.code)) {
-      handleAuthExpired(res?.remark || res?.message)
+      handleAuthExpired(res?.remark || res?.message, { silent: !useUserStore().isLogin })
     }
 
     return res
@@ -75,7 +79,9 @@ service.interceptors.response.use(
     const data = error.response?.data
 
     if (status === 401 || isAuthExpiredCode(data?.code)) {
-      handleAuthExpired(data?.remark || data?.message)
+      error.isAuthError = true
+      const hadAuthorization = Boolean(error.config?.headers?.Authorization)
+      handleAuthExpired(data?.remark || data?.message, { silent: !hadAuthorization })
     }
 
     return Promise.reject(error)

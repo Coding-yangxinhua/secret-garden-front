@@ -3,13 +3,6 @@
     <div class="apple-card-header">
       <cute-icon name="calendar-clock" size="20" color="#007AFF" />
       <span class="apple-card-title">启用配置</span>
-      <van-count-down
-        v-if="nextRunTime > 0"
-        :time="nextRunTime"
-        @finish="$emit('getConfig')"
-        format="HH:mm:ss"
-        class="apple-countdown"
-      />
     </div>
 
     <div class="apple-card-content">
@@ -23,6 +16,18 @@
                 ? '开启后每次登录会自动开始挂机'
                 : '开启后被挤号后会定时自动启动'
             }}
+          </div>
+          <div v-if="isWaitingRelogin" class="relogin-countdown-row">
+            <span>自动上号倒计时</span>
+            <van-count-down
+              v-if="reloginRemainMs > 0"
+              :key="reloginPlanKey"
+              :time="reloginRemainMs"
+              @finish="$emit('getConfig')"
+              format="HH:mm:ss"
+              class="apple-countdown"
+            />
+            <span v-else class="apple-countdown">即将启动</span>
           </div>
         </div>
         <div class="apple-cell-right">
@@ -310,7 +315,7 @@
 </template>
 
 <script setup>
-import { ref, watch, toRaw, onMounted, onUnmounted, reactive } from 'vue'
+import { computed, ref, watch, toRaw, onMounted, onUnmounted, reactive } from 'vue'
 import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
 import TimePickerSheet from '@/components/TimePickerSheet.vue'
 
@@ -338,6 +343,18 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:login', 'getConfig'])
+
+const isWaitingRelogin = computed(
+  () => props.currentUser?.sessionState?.displayState === 'WAITING_RELOGIN',
+)
+
+const reloginPlanKey = computed(() => props.currentUser?.sessionState?.plannedAt || 'relogin')
+
+const reloginRemainMs = computed(() => {
+  const plannedAt = Number(props.currentUser?.sessionState?.plannedAt)
+  if (plannedAt > 0) return Math.max(plannedAt - Date.now(), 0)
+  return Math.max(Number(props.nextRunTime) || 0, 0)
+})
 
 // ---------- 实时倒计时状态 ----------
 const localScheduled = reactive({
@@ -542,11 +559,22 @@ const deleteTimeSlot = (index) => {
 /* 倒计时文字 */
 .apple-countdown {
   font-size: 12px;
-  font-weight: 500;
-  color: #86868b;
+  font-weight: 600;
+  color: #ff9500;
   font-family: -apple-system, 'SF Pro Text', 'PingFang SC', sans-serif;
   font-variant-numeric: tabular-nums;
-  letter-spacing: -0.1px;
+  letter-spacing: 0;
+}
+
+.relogin-countdown-row {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  margin-top: 5px;
+  color: #ff9500;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
 }
 
 /* CustomArrayStepper 宽度限制（与 PlantConfig 一致） */

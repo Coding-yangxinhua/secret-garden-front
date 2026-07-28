@@ -15,7 +15,8 @@ import {
   CellGroup,
   Checkbox,
   CheckboxGroup,
-  Dialog,
+  CountDown,
+  DatePicker,
   DropdownItem,
   DropdownMenu,
   Empty,
@@ -24,7 +25,6 @@ import {
   Icon,
   Lazyload,
   Loading,
-  Notify,
   NumberKeyboard,
   Picker,
   Popup,
@@ -49,6 +49,8 @@ import 'vant/es/cell/style'
 import 'vant/es/cell-group/style'
 import 'vant/es/checkbox/style'
 import 'vant/es/checkbox-group/style'
+import 'vant/es/count-down/style'
+import 'vant/es/date-picker/style'
 import 'vant/es/dialog/style'
 import 'vant/es/dropdown-item/style'
 import 'vant/es/dropdown-menu/style'
@@ -87,6 +89,8 @@ app.use(Cell)
 app.use(CellGroup)
 app.use(Checkbox)
 app.use(CheckboxGroup)
+app.use(CountDown)
+app.use(DatePicker)
 app.use(DropdownItem)
 app.use(DropdownMenu)
 app.use(Empty)

@@ -3,6 +3,17 @@
     <!-- 【新增】顶部标题区域 -->
     <div class="top-title-bar">
       <h1 class="app-title">莳花小助手</h1>
+      <button
+        class="message-center-button"
+        type="button"
+        :aria-label="messageUnreadCount > 0 ? `消息中心，${messageUnreadCount} 条未读` : '消息中心'"
+        @click="emit('open-messages')"
+      >
+        <cute-icon name="envelope" size="19" color="#2a3554" />
+        <span v-if="messageUnreadCount > 0" class="message-unread-badge">
+          {{ messageUnreadCount > 99 ? '99+' : messageUnreadCount }}
+        </span>
+      </button>
     </div>
 
     <div class="status-grid" :class="{ 'has-user-card': otherUsers?.length > 1 }">
@@ -228,15 +239,16 @@ const safeParseDate = (dateStr) => {
     const time = new Date(standardStr).getTime()
     // 兜底：解析失败返回0，避免NaN
     return isNaN(time) ? 0 : time
-  } catch (e) {
+  } catch {
     return 0
   }
 }
 
 const props = defineProps({
   systemUser: { type: Object, required: true },
+  messageUnreadCount: { type: Number, default: 0 },
 })
-const emit = defineEmits(['update:currentUser', 'allot-success'])
+const emit = defineEmits(['update:currentUser', 'allot-success', 'open-messages'])
 
 // 响应式数据
 const showUserDropdown = ref(false)
@@ -493,8 +505,14 @@ const runningStatusIconMap = {
   refreshNeed: 'login',
   stopped: 'pause',
   running: 'play',
-  waiting: 'flower',
+  waiting: 'calendar-clock',
   unknown: 'more',
+}
+
+const displayRunStatus = (status) => {
+  if (status === 2) return 1
+  if (status === 3) return 0
+  return status
 }
 
 // 运行状态
@@ -516,26 +534,27 @@ const runningStatusDesc = computed(() => {
       bgColor: 'rgba(255,77,79,0.1)',
       borderColor: 'rgba(255,77,79,0.2)',
     }
-  if (u.runStatus === 0)
+  if (u.sessionState?.displayState === 'WAITING_RELOGIN')
+    return {
+      icon: runningStatusIconMap.waiting,
+      text: '等待中',
+      color: '#ff9500',
+      bgColor: 'rgba(255,149,0,0.1)',
+      borderColor: 'rgba(255,149,0,0.2)',
+    }
+  const status = displayRunStatus(u.runStatus)
+  if (status === 0)
     return {
       icon: runningStatusIconMap.stopped,
-      text: '未启用',
+      text: '已暂停',
       color: '#8c8c8c',
       bgColor: 'rgba(140,140,140,0.1)',
       borderColor: 'rgba(140,140,140,0.2)',
     }
-  if (u.runStatus === 1)
+  if (status === 1)
     return {
       icon: runningStatusIconMap.running,
-      text: '运行中',
-      color: '#52c41a',
-      bgColor: 'rgba(82,196,26,0.1)',
-      borderColor: 'rgba(82,196,26,0.2)',
-    }
-  if (u.runStatus === 2)
-    return {
-      icon: runningStatusIconMap.waiting,
-      text: '等待中',
+      text: '已启用',
       color: '#52c41a',
       bgColor: 'rgba(82,196,26,0.1)',
       borderColor: 'rgba(82,196,26,0.2)',
@@ -552,17 +571,19 @@ const runningStatusDesc = computed(() => {
 const getUserStatusText = (u) => {
   if (!u) return ''
   if (u.refreshNeed === 1) return '需登录'
-  if (u.runStatus === 0) return '未运行'
-  if (u.runStatus === 1) return '运行中'
-  if (u.runStatus === 2) return '等待中'
+  if (u.sessionState?.displayState === 'WAITING_RELOGIN') return '等待中'
+  const status = displayRunStatus(u.runStatus)
+  if (status === 0) return '已暂停'
+  if (status === 1) return '已启用'
   return '未知'
 }
 const getUserStatusClass = (u) => {
   if (!u) return ''
   if (u.refreshNeed === 1) return 'status-need-login'
-  if (u.runStatus === 0) return 'status-stopped'
-  if (u.runStatus === 1) return 'status-running'
-  if (u.runStatus === 2) return 'status-waiting'
+  if (u.sessionState?.displayState === 'WAITING_RELOGIN') return 'status-waiting'
+  const status = displayRunStatus(u.runStatus)
+  if (status === 0) return 'status-stopped'
+  if (status === 1) return 'status-running'
   return 'status-unknown'
 }
 
@@ -682,27 +703,6 @@ const toggleUserDropdown = () => {
   showUserDropdown.value = !showUserDropdown.value
 }
 
-// 手动输入天数校验
-const handleDaysInput = (e) => {
-  let val = parseInt(e.target.value)
-  if (isNaN(val)) val = 0
-
-  const minVal = isVipExpired.value
-    ? 0
-    : currentSubscribeType.value === '可暂停'
-      ? -(currentUserRemainDays.value - 1)
-      : 0
-  const maxVal = isVipExpired.value
-    ? autoAllocationType.value === 'pauseable'
-      ? realAvailableTimes.value.pauseableDays
-      : realAvailableTimes.value.nonPauseableDays
-    : currentSubscribeType.value === '可暂停'
-      ? realAvailableTimes.value.pauseableDays
-      : realAvailableTimes.value.nonPauseableDays
-
-  allocationPauseDays.value = Math.max(minVal, Math.min(maxVal, val))
-}
-
 const selectUser = (id) => {
   currentUserValue.value = id
   emit('update:currentUser', id)
@@ -758,7 +758,7 @@ const confirmAllocation = async () => {
     } else {
       showNotify({ type: 'fail', message: '分配时间失败！' })
     }
-  } catch (err) {
+  } catch {
     showNotify({ type: 'fail', message: '分配时间失败！' })
   }
 }
@@ -833,6 +833,7 @@ defineExpose({
 
 /* 🔥 超窄版顶部标题（移动端极致省空间） */
 .top-title-bar {
+  position: relative;
   display: flex;
   justify-content: center;
   align-items: center;
@@ -841,6 +842,53 @@ defineExpose({
   background: transparent;
   border-bottom: none;
   margin: 0 0 6px 0;
+}
+
+.message-center-button {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  display: inline-flex;
+  width: 34px;
+  height: 34px;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 11px;
+  color: #2a3554;
+  background: transparent;
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition:
+    background-color 140ms ease,
+    transform 100ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.message-center-button:active {
+  background: rgba(118, 118, 128, 0.1);
+  transform: translateY(-50%) scale(0.94);
+}
+
+.message-unread-badge {
+  position: absolute;
+  top: 1px;
+  right: 0;
+  display: inline-flex;
+  min-width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border: 2px solid rgba(255, 255, 255, 0.95);
+  border-radius: 999px;
+  color: #fff;
+  background: #ff3b30;
+  box-sizing: border-box;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 .app-title {
@@ -1045,6 +1093,7 @@ defineExpose({
   color: #248a3d;
   border: 1px solid rgba(52, 199, 89, 0.18);
 }
+
 .user-status-badge.status-waiting {
   background: rgba(250, 173, 20, 0.12);
   color: #b7791f;
@@ -1473,6 +1522,12 @@ defineExpose({
   }
   .user-status-badge {
     padding: 3px 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .message-center-button {
+    transition-duration: 0.01ms;
   }
 }
 </style>

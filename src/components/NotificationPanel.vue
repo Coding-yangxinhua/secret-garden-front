@@ -1,7 +1,7 @@
 <template>
   <ModernSheet
     :model-value="modelValue"
-    title="站内信"
+    title="消息中心"
     :position="isMobile ? 'bottom' : 'right'"
     :popup-style="popupStyle"
     popup-class="notification-popup"
@@ -11,7 +11,7 @@
   >
     <template #header-actions>
       <button
-        v-if="unreadCount > 0"
+        v-if="activeTab === 'station' && unreadCount > 0"
         class="read-all-button"
         type="button"
         :disabled="markingAllRead"
@@ -22,7 +22,32 @@
       </button>
     </template>
 
-    <section class="notification-shell" aria-label="站内信">
+    <div class="message-tabs" role="tablist" aria-label="消息分类">
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'station'"
+        :class="{ active: activeTab === 'station' }"
+        @click="activeTab = 'station'"
+      >
+        站内信
+        <span v-if="unreadCount > 0" class="tab-badge">{{ formatBadge(unreadCount) }}</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        :aria-selected="activeTab === 'feedback'"
+        :class="{ active: activeTab === 'feedback' }"
+        @click="activeTab = 'feedback'"
+      >
+        反馈与回复
+        <span v-if="feedbackUnreadCount > 0" class="tab-badge">
+          {{ formatBadge(feedbackUnreadCount) }}
+        </span>
+      </button>
+    </div>
+
+    <section v-if="activeTab === 'station'" class="notification-shell" aria-label="站内信">
       <div ref="listRef" class="notification-scroll" data-sheet-scroll @scroll="handleScroll">
         <div v-if="loading" class="notification-skeleton" aria-label="正在加载站内信">
           <div v-for="index in 5" :key="index" class="skeleton-row">
@@ -95,6 +120,8 @@
         </div>
       </div>
     </section>
+
+    <FeedbackReplyList v-else @read-all="emit('update:feedbackUnreadCount', 0)" />
   </ModernSheet>
 </template>
 
@@ -104,13 +131,19 @@ import { showNotify } from 'vant'
 import request from '@/utils/request'
 import CuteIcon from './CuteIcon.vue'
 import ModernSheet from './ModernSheet.vue'
+import FeedbackReplyList from './FeedbackReplyList.vue'
 
 const props = defineProps({
   modelValue: { type: Boolean, default: false },
   unreadCount: { type: Number, default: 0 },
+  feedbackUnreadCount: { type: Number, default: 0 },
 })
 
-const emit = defineEmits(['update:modelValue', 'update:unreadCount'])
+const emit = defineEmits([
+  'update:modelValue',
+  'update:unreadCount',
+  'update:feedbackUnreadCount',
+])
 
 const PAGE_SIZE = 20
 const notifications = ref([])
@@ -120,6 +153,7 @@ const loading = ref(false)
 const loadingMore = ref(false)
 const loadError = ref(false)
 const markingAllRead = ref(false)
+const activeTab = ref('station')
 const expandedId = ref(null)
 const listRef = ref(null)
 const previewRefs = new Map()
@@ -132,6 +166,7 @@ const popupStyle = computed(() =>
   isMobile.value ? { height: '82dvh', maxHeight: '760px' } : { width: '440px', height: '100%' },
 )
 const hasMore = computed(() => currentPage.value < totalPages.value)
+const formatBadge = (count) => (count > 99 ? '99+' : count)
 
 const updateViewportWidth = () => {
   viewportWidth.value = window.innerWidth
@@ -197,7 +232,7 @@ const fetchPage = async (page, append) => {
   const res = await request({
     url: '/system/notification/page',
     method: 'GET',
-    params: { page, size: PAGE_SIZE },
+    params: { page, size: PAGE_SIZE, category: 'STATION' },
   })
   if (res.code !== 200) throw new Error(res.remark || '站内信加载失败')
 
@@ -276,7 +311,11 @@ const markAllRead = async () => {
   if (markingAllRead.value) return
   markingAllRead.value = true
   try {
-    const res = await request({ url: '/system/notification/readAll', method: 'POST' })
+    const res = await request({
+      url: '/system/notification/readAll',
+      method: 'POST',
+      params: { category: 'STATION' },
+    })
     if (res.code !== 200) throw new Error(res.remark || '操作失败')
     notifications.value.forEach((item) => {
       item.isRead = 1
@@ -315,7 +354,10 @@ const formatTime = (value) => {
 watch(
   () => props.modelValue,
   (visible) => {
-    if (visible) loadFirstPage()
+    if (visible) {
+      activeTab.value = 'station'
+      loadFirstPage()
+    }
   },
 )
 
@@ -344,6 +386,62 @@ onUpdated(observePreviews)
   min-height: 0;
   color: #1d1d1f;
   background: #f7f7f9;
+}
+
+.message-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px;
+  margin: 0 12px 10px;
+  padding: 3px;
+  border-radius: 10px;
+  background: rgba(118, 118, 128, 0.12);
+}
+
+.message-tabs button {
+  position: relative;
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 0;
+  border-radius: 8px;
+  color: rgba(60, 60, 67, 0.68);
+  background: transparent;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease,
+    box-shadow 160ms ease,
+    transform 100ms ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.message-tabs button.active {
+  color: #1d1d1f;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.message-tabs button:active { transform: scale(0.98); }
+
+.tab-badge {
+  display: inline-flex;
+  min-width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border-radius: 999px;
+  color: #fff;
+  background: #ff3b30;
+  font-size: 9px;
+  line-height: 1;
 }
 
 .read-all-button,
@@ -659,6 +757,7 @@ onUpdated(observePreviews)
 
 @media (prefers-reduced-motion: reduce) {
   .read-all-button,
+  .message-tabs button,
   .notification-item,
   .disclosure-icon,
   .retry-button {

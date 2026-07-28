@@ -93,8 +93,8 @@ const moduleDefinitions = [
   },
   {
     key: 'testNode',
-    label: '测试节点配置',
-    description: '测试节点相关参数维护',
+    label: '测试分流',
+    description: '将测试账号固定分配到测试节点',
     icon: 'desktop-o',
     component: markRaw(TestNodeManagePanel),
     permission: [2],

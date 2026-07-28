@@ -55,6 +55,7 @@ import { ref, computed, onMounted, onUnmounted } from 'vue'
 import CuteIcon from './CuteIcon.vue'
 import ModernSheet from './ModernSheet.vue'
 import { filterVisibleGameIds } from '@/config/gameVisibility'
+import { MODULE_GAME_IDS } from '@/config/moduleAvailability'
 
 const STORAGE_KEY = 'currentSelectedModule'
 const SIZE = 44
@@ -233,7 +234,9 @@ onMounted(() => {
       fabX.value = saved.x
       fabY.value = saved.y
     }
-  } catch {}
+  } catch {
+    localStorage.removeItem(STORAGE_POS)
+  }
   snapToEdge(fabX.value, fabY.value, true)
   window.addEventListener('resize', handleResize)
 })
@@ -242,18 +245,18 @@ onUnmounted(() => {
 })
 
 const moduleDefs = [
-  { key: 'enable', label: '启用配置', icon: 'calendar-clock', color: '#5b8def', gameId: [1, 2, 3] },
-  { key: 'plant', label: '自动种植', icon: 'breed', color: '#5fcb8a', gameId: [1, 2, 3] },
-  { key: 'order', label: '订单管理', icon: 'order', color: '#f5a623', gameId: [1, 2, 3] },
-  { key: 'alt', label: '小号管理', icon: 'users', color: '#fc7b6b', gameId: [1] },
-  { key: 'stealFlower', label: '摸花管理', icon: 'flower', color: '#a29bfe', gameId: [1] },
-  { key: 'steal', label: '摸花/爬架', icon: 'flower', color: '#a29bfe', gameId: [2] },
-  { key: 'shop', label: '店铺管理', icon: 'shop', color: '#4ecdc4', gameId: [1] },
-  { key: 'guild', label: '公会配置', icon: 'bank', color: '#f0932b', gameId: [1, 2] },
-  { key: 'exchangeCode', label: '兑换码', icon: 'gift-voucher', color: '#eb4d4b', gameId: [2] },
-  { key: 'activity', label: '活动配置', icon: 'calendar-heart', color: '#6c5ce7', gameId: [2] },
-  { key: 'autoAd', label: '自动广告', icon: 'ad-slash', color: '#00cec9', gameId: [2, 3] },
-  { key: 'other', label: '其他配置', icon: 'settings', color: '#636e72', gameId: [1, 2] },
+  { key: 'enable', label: '启用配置', icon: 'calendar-clock', color: '#5b8def', gameId: MODULE_GAME_IDS.enable },
+  { key: 'plant', label: '自动种植', icon: 'breed', color: '#5fcb8a', gameId: MODULE_GAME_IDS.plant },
+  { key: 'order', label: '订单管理', icon: 'order', color: '#f5a623', gameId: MODULE_GAME_IDS.order },
+  { key: 'alt', label: '小号管理', icon: 'users', color: '#fc7b6b', gameId: MODULE_GAME_IDS.alt },
+  { key: 'stealFlower', label: '摸花管理', icon: 'flower', color: '#a29bfe', gameId: MODULE_GAME_IDS.stealFlower },
+  { key: 'steal', label: '摸花/爬架', icon: 'flower', color: '#a29bfe', gameId: MODULE_GAME_IDS.steal },
+  { key: 'shop', label: '店铺管理', icon: 'shop', color: '#4ecdc4', gameId: MODULE_GAME_IDS.shop },
+  { key: 'guild', label: '公会配置', icon: 'bank', color: '#f0932b', gameId: MODULE_GAME_IDS.guild },
+  { key: 'exchangeCode', label: '兑换码', icon: 'gift-voucher', color: '#eb4d4b', gameId: MODULE_GAME_IDS.exchangeCode },
+  { key: 'activity', label: '活动配置', icon: 'calendar-heart', color: '#6c5ce7', gameId: MODULE_GAME_IDS.activity },
+  { key: 'autoAd', label: '自动广告', icon: 'ad-slash', color: '#00cec9', gameId: MODULE_GAME_IDS.autoAd },
+  { key: 'other', label: '其他配置', icon: 'settings', color: '#636e72', gameId: MODULE_GAME_IDS.other },
 ]
 
 const allModuleDefs = computed(() =>

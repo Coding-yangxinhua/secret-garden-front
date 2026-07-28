@@ -251,11 +251,13 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
-import { showToast, showNotify } from 'vant'
+import { useRoute } from 'vue-router'
+import { showNotify } from 'vant'
 import request from '@/utils/request'
 
 // ================= 状态控制 =================
 const showHistory = ref(false)
+const route = useRoute()
 
 // ================= 提交表单 =================
 const submitForm = reactive({
@@ -446,6 +448,7 @@ const resolveFeatureName = (key) => {
 
 // ================= 生命周期 =================
 onMounted(() => {
+  showHistory.value = route.query.view === 'history' || Boolean(route.query.feedbackId)
   fetchFeedbackList()
   fetchFeatureKeys()
 })

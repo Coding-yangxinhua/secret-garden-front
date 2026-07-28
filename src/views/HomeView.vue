@@ -25,8 +25,10 @@
           ref="userStatusCardRef"
           class="user-status-card"
           :system-user="systemUser"
+          :message-unread-count="totalMessageUnreadCount"
           @update:current-user="handleUserChange"
-          @allot-success="() => getConfig(true)"
+          @allot-success="getConfig"
+          @open-messages="openMessageCenter"
         />
       </div>
 
@@ -45,7 +47,7 @@
                 :current-user="currentUser"
                 :next-run-time="nextRunTime"
                 :schedule-time-info="accountInfo.scheduleTimeInfo"
-                @get-config="getConfig"
+                @get-config="getRuntimeState"
                 :key="currentUser?.id"
               />
             </template>
@@ -190,6 +192,11 @@
       @go-to-security="goToSecurity"
       @logout="logout"
     />
+    <NotificationPanel
+      v-model="showMessageCenter"
+      v-model:unread-count="stationUnreadCount"
+      v-model:feedback-unread-count="feedbackUnreadCount"
+    />
   </main>
 </template>
 
@@ -204,8 +211,10 @@ import { useUserStore } from '@/stores/user'
 import BottomNav from '@/components/BottomNav.vue'
 import SwipeModule from '@/components/SwipeModule.vue'
 import SetupGuide from '@/components/SetupGuide.vue'
-import { isEqual, cloneDeep } from 'lodash-es'
+import NotificationPanel from '@/components/NotificationPanel.vue'
 import { filterVisibleGameIds, isGameVisible } from '@/config/gameVisibility'
+import { MODULE_GAME_IDS } from '@/config/moduleAvailability'
+import { isEqual } from 'lodash-es'
 
 // 异步加载组件（按需加载，减少首屏 JS 体积）
 const VersionChecker = defineAsyncComponent(() => import('@/components/VersionChecker.vue'))
@@ -262,13 +271,34 @@ const accountInfo = ref({ config: {} })
 const nextRunTime = ref(0)
 const friends = ref([])
 
-// 配置比较
-const areConfigsEqual = (obj1, obj2) => isEqual(obj1, obj2)
+// 最近一次由服务端确认的可编辑配置快照。
+const savedConfigSnapshot = ref(null)
+const showMessageCenter = ref(false)
+const stationUnreadCount = ref(0)
+const feedbackUnreadCount = ref(0)
+const totalMessageUnreadCount = computed(
+  () => stationUnreadCount.value + feedbackUnreadCount.value,
+)
 
-// 修改跟踪
-const initialConfigState = ref(null)
-const hasUnsavedChanges = ref(false)
-const lastUserId = ref(null)
+const fetchMessageUnreadSummary = async () => {
+  if (!systemUser.value?.id) return
+  try {
+    const res = await request({ url: '/system/notification/unreadSummary', method: 'GET' })
+    if (res.code !== 200 || !res.data) return
+    stationUnreadCount.value = Number(res.data.stationUnread || 0)
+    feedbackUnreadCount.value = Number(res.data.feedbackUnread || 0)
+  } catch {
+    // 消息角标属于辅助信息，网络恢复后会在下次进入首页时重新同步。
+  }
+}
+
+const openMessageCenter = () => {
+  if (!systemUser.value?.id) {
+    router.push({ name: 'login' })
+    return
+  }
+  showMessageCenter.value = true
+}
 
 // 数据就绪状态：接口返回数据后设为 true
 const isDataReady = ref(false)
@@ -492,7 +522,6 @@ const plantConfig = computed({
   },
   set(val) {
     Object.assign(config.value, val)
-    hasUnsavedChanges.value = true
   },
 })
 
@@ -503,7 +532,6 @@ const orderConfig = computed({
   },
   set(val) {
     Object.assign(config.value, val)
-    hasUnsavedChanges.value = true
   },
 })
 
@@ -514,7 +542,6 @@ const stealFlowerConfig = computed({
   },
   set(val) {
     Object.assign(config.value, val)
-    hasUnsavedChanges.value = true
   },
 })
 
@@ -525,24 +552,23 @@ const shopConfig = computed({
   },
   set(val) {
     Object.assign(config.value, val)
-    hasUnsavedChanges.value = true
   },
 })
 
 // 所有可滑动模块定义（供 SwipeModule 组件使用）
 const allSwipeModules = [
-  { key: 'enable', label: '启用配置', gameId: [1, 2, 3] },
-  { key: 'plant', label: '自动种植', gameId: [1, 2, 3] },
-  { key: 'order', label: '订单管理', gameId: [1, 2, 3] },
-  { key: 'alt', label: '小号管理', gameId: [1] },
-  { key: 'stealFlower', label: '摸花管理', gameId: [1] },
-  { key: 'steal', label: '摸花/爬架管理', gameId: [2] },
-  { key: 'shop', label: '店铺管理', gameId: [1] },
-  { key: 'guild', label: '公会配置', gameId: [1, 2] },
-  { key: 'exchangeCode', label: '兑换码', gameId: [2] },
-  { key: 'activity', label: '活动配置', gameId: [2] },
-  { key: 'autoAd', label: '自动广告', gameId: [2, 3] },
-  { key: 'other', label: '其他配置', gameId: [1, 2] },
+  { key: 'enable', label: '启用配置', gameId: MODULE_GAME_IDS.enable },
+  { key: 'plant', label: '自动种植', gameId: MODULE_GAME_IDS.plant },
+  { key: 'order', label: '订单管理', gameId: MODULE_GAME_IDS.order },
+  { key: 'alt', label: '小号管理', gameId: MODULE_GAME_IDS.alt },
+  { key: 'stealFlower', label: '摸花管理', gameId: MODULE_GAME_IDS.stealFlower },
+  { key: 'steal', label: '摸花/爬架管理', gameId: MODULE_GAME_IDS.steal },
+  { key: 'shop', label: '店铺管理', gameId: MODULE_GAME_IDS.shop },
+  { key: 'guild', label: '公会配置', gameId: MODULE_GAME_IDS.guild },
+  { key: 'exchangeCode', label: '兑换码', gameId: MODULE_GAME_IDS.exchangeCode },
+  { key: 'activity', label: '活动配置', gameId: MODULE_GAME_IDS.activity },
+  { key: 'autoAd', label: '自动广告', gameId: MODULE_GAME_IDS.autoAd },
+  { key: 'other', label: '其他配置', gameId: MODULE_GAME_IDS.other },
 ]
 
 const visibleSwipeModules = computed(() =>
@@ -552,10 +578,16 @@ const visibleSwipeModules = computed(() =>
   })),
 )
 
-// 运行状态
+const normalizeUserRunStatus = (status) => {
+  if (status === 2) return 1
+  if (status === 3) return 0
+  return status
+}
+
+// 用户侧只展示已提交的目标状态，内部收敛状态由管理后台诊断。
 const runningStatus = computed(() => {
   if (currentUser.value.refreshNeed == 1) return -1
-  return currentUser.value.runStatus
+  return normalizeUserRunStatus(currentUser.value.runStatus)
 })
 
 // ===== 缓存读写 =====
@@ -564,7 +596,7 @@ function cacheAccountInfo(data) {
   try {
     localStorage.setItem(ACCOUNT_INFO_CACHE_KEY, JSON.stringify(data))
     localStorage.setItem(CACHE_USER_ID_KEY, currentUserId.value)
-  } catch (e) {
+  } catch {
     // localStorage 满或不可用时静默失败
   }
 }
@@ -582,7 +614,7 @@ function restoreFromCache() {
           accountInfo.value = parsed
           return true
         }
-      } catch (e) {
+      } catch {
         // 缓存损坏则忽略
       }
     }
@@ -600,11 +632,10 @@ function clearCurrentUserSelection() {
   currentUserId.value = ''
   localStorage.removeItem(getCurrentUserIdStorageKey())
   localStorage.removeItem(CURRENT_USER_ID_KEY)
-  lastUserId.value = null
   clearAccountInfoCache()
 }
 
-const switchFromHiddenGameIfNeeded = async (data, force) => {
+const switchFromHiddenGameIfNeeded = async (data) => {
   const current = data?.systemUser?.currentUser
   if (!current || isGameVisible(current.gameId)) return false
 
@@ -617,14 +648,12 @@ const switchFromHiddenGameIfNeeded = async (data, force) => {
   currentUserId.value = nextUser.id
   persistCurrentUserId(currentUserId.value)
   clearAccountInfoCache()
-  await getConfig(force)
+  await getConfig()
   return true
 }
 
-// 获取配置
-const getConfig = async (force = false) => {
-  // 如果有未保存的修改且不是强制刷新，则只更新 systemUser 部分（用户状态），不覆盖 config
-  const skipConfig = hasUnsavedChanges.value && !force
+// 获取可编辑配置快照。只在首次加载、账号切换和明确需要完整刷新的操作后调用。
+const getConfig = async () => {
   let url = '/config/get'
   if (currentUserId.value) url += `?userId=${currentUserId.value}`
   try {
@@ -643,37 +672,15 @@ const getConfig = async (force = false) => {
       showNotify({ type: 'warning', message: '请先登陆游戏！' })
       return
     }
-    if (await switchFromHiddenGameIfNeeded(data, force)) return
-    if (skipConfig) {
-      // 只更新 systemUser 部分（runStatus、refreshNeed 等用户状态），保留用户正在修改的 config
-      const oldConfig = accountInfo.value?.config
-      accountInfo.value = {
-        ...(accountInfo.value || {}),
-        ...data,
-        config: oldConfig || data.config,
-      }
-      // 不重置 hasUnsavedChanges 和 initialConfigState，保留用户未保存的修改
-    } else {
-      if (lastUserId.value == null) {
-        accountInfo.value = { ...data }
-      } else {
-        accountInfo.value = {
-          ...accountInfo.value,
-          ...data,
-          config: accountInfo.value.config || data.config,
-        }
-      }
-      lastUserId.value = currentUserId.value
-
-      // 初始化基准状态
-      initialConfigState.value = cloneDeep(config.value)
-      hasUnsavedChanges.value = false
-    }
+    if (await switchFromHiddenGameIfNeeded(data)) return
+    accountInfo.value = { ...data }
+    savedConfigSnapshot.value = editableConfigSnapshot(accountInfo.value)
     friends.value = (currentUser.value.gameUser.friends || []).map((item) => ({
       value: item.userId,
       text: item.townName,
     }))
-    nextRunTime.value = currentUser.value.nextRunTime
+    nextRunTime.value =
+      currentUser.value.sessionState?.plannedRemainMs ?? currentUser.value.nextRunTime ?? 0
 
     // 首次无用户时自动选第一个
     if (!currentUserId.value && accountInfo.value.systemUser?.otherUsers?.length) {
@@ -686,13 +693,58 @@ const getConfig = async (force = false) => {
 
     // 标记数据已就绪（可能有缓存提前标记过，但以接口返回为准）
     isDataReady.value = true
-  } catch {
+  } catch (error) {
+    if (error?.isAuthError) return
     showNotify({ type: 'danger', message: '网络错误，无法获取配置' })
   }
 }
 
+const mergeRuntimeUser = (runtimeUser) => {
+  const rawSystemUser = accountInfo.value?.systemUser
+  if (!rawSystemUser || !runtimeUser) return
+  const users = [rawSystemUser.currentUser, ...(rawSystemUser.otherUsers || [])]
+  users
+    .filter((item) => String(item?.id) === String(runtimeUser.id))
+    .forEach((user) => {
+      const { subscribe, ...runtimeFields } = runtimeUser
+      Object.assign(user, runtimeFields)
+      if (subscribe) user.subscribe = subscribe
+    })
+}
+
+// 运行态轮询只合并服务状态，绝不替换用户正在编辑的 config/userAlts。
+const getRuntimeState = async () => {
+  if (!currentUserId.value || document.hidden) return
+  let url = '/config/runtime-state'
+  url += `?userId=${currentUserId.value}`
+  try {
+    const { data, code } = await request({ method: 'get', url })
+    if (code !== 200 || !data) return
+    ;(data.users || []).forEach(mergeRuntimeUser)
+    accountInfo.value.scheduleTimeInfo = data.scheduleTimeInfo
+    nextRunTime.value =
+      currentUser.value.sessionState?.plannedRemainMs ?? currentUser.value.nextRunTime ?? 0
+    cacheAccountInfo(accountInfo.value)
+  } catch {
+    // 后台轮询失败不打断用户编辑；下一轮会继续从服务端运行态收敛。
+  }
+}
+
 // 保存配置
-const saveConfig = async () => {
+const editableConfigSnapshot = (source = accountInfo.value) => {
+  const alts = (source?.userAlts || [])
+    .map(({ userName, openId, type }) => ({ userName, openId, type }))
+    .sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)))
+  return JSON.parse(JSON.stringify({ config: source?.config || null, userAlts: alts }))
+}
+
+const hasUnsavedChanges = computed(() =>
+  savedConfigSnapshot.value == null
+    ? true
+    : !isEqual(editableConfigSnapshot(), savedConfigSnapshot.value),
+)
+
+const saveConfig = async ({ silent = false } = {}) => {
   if (!accountInfo.value) return
   let url = '/config/update'
   if (currentUserId.value) url += `?userId=${currentUserId.value}`
@@ -705,43 +757,87 @@ const saveConfig = async () => {
   })
 
   try {
-    const { flowers, ...newData } = accountInfo.value || {}
-    const { code, remark } = await request({ method: 'post', url, data: newData })
+    const payload = {
+      config: accountInfo.value.config,
+      userAlts: accountInfo.value.userAlts || [],
+    }
+    const { code, remark, data } = await request({ method: 'post', url, data: payload })
     if (code === 200) {
-      showNotify({ type: 'success', message: '保存成功' })
-      initialConfigState.value = cloneDeep(config.value)
-      hasUnsavedChanges.value = false
+      if (!silent) {
+        showNotify({ type: 'success', message: data?.message || remark || '保存成功' })
+      }
       await getConfig()
+      return true
     } else {
       showNotify({ type: 'danger', message: remark || '保存失败' })
     }
   } finally {
     saveToast.value?.close()
   }
+  return false
+}
+
+const userById = (userId) => [currentUser.value, ...(systemUser.value.otherUsers || [])]
+  .find((user) => String(user?.id) === String(userId))
+
+const applyRunStatus = (userId, runStatus) => {
+  const user = userById(userId)
+  if (!user) return
+  user.runStatus = runStatus
+  user.nextRunTime = 0
+  if (user.sessionState) {
+    user.sessionState = {
+      ...user.sessionState,
+      desiredState: runStatus === 0 ? 'STOP' : 'RUN',
+      displayState: runStatus === 0 ? 'PAUSED' : 'ENABLED',
+      plannedAction: null,
+      plannedAt: null,
+      plannedRemainMs: 0,
+    }
+  }
+  if (
+    runStatus === 0 &&
+    user.subscribe?.pauseEnable === 1 &&
+    !(Number(user.subscribe.pauseTime) > 0)
+  ) {
+    // STOP intent has already paused billing synchronously on the backend.
+    // Freeze the local countdown immediately instead of waiting for a refresh.
+    user.subscribe.pauseTime = Date.now()
+  }
+  cacheAccountInfo(accountInfo.value)
+}
+
+let billingRefreshToken = 0
+
+const billingDisplayMatches = (enabled) => {
+  const subscribe = currentUser.value?.subscribe
+  if (!subscribe || subscribe.pauseEnable !== 1) return true
+  const paused = Number(subscribe.pauseTime) > 0
+  return enabled ? !paused : paused
+}
+
+const refreshBillingDisplay = async (userId, enabled, token) => {
+  const delays = [500, 1000, 1500, 2000, 3000, 5000, 8000, 10000]
+  for (const delay of delays) {
+    await new Promise((resolve) => setTimeout(resolve, delay))
+    if (token !== billingRefreshToken || String(currentUserId.value) !== String(userId)) return
+    await getRuntimeState()
+    if (billingDisplayMatches(enabled)) return
+  }
 }
 
 // 启动/停止
 const triggerRobot = async (isBatch = false) => {
   if (!accountInfo.value) return
-  let baseUrl = '/config/'
+  const refreshToken = ++billingRefreshToken
   const currentStatus = runningStatus.value
+  let desiredState
   if (currentStatus == 0) {
-    if (hasUnsavedChanges.value) await saveConfig()
-    baseUrl += 'run'
+    if (hasUnsavedChanges.value && !(await saveConfig({ silent: true }))) return
+    desiredState = 'RUN'
   } else if (currentStatus == 1 || currentStatus == 2) {
-    baseUrl += 'stop'
+    desiredState = 'STOP'
   } else return
-
-  const targetUserIds = isBatch
-    ? (systemUser.value.otherUsers || [])
-        .filter((u) => (currentStatus == 0 ? u.runStatus === 0 : [1, 2].includes(u.runStatus)))
-        .map((u) => u.id)
-    : [currentUserId.value]
-
-  if (targetUserIds.length === 0) {
-    showNotify({ type: 'primary', message: '所有账号已处于目标状态' })
-    return
-  }
 
   saveToast.value = showLoadingToast({
     duration: 0,
@@ -750,34 +846,64 @@ const triggerRobot = async (isBatch = false) => {
     loadingType: 'spinner',
   })
 
-  let success = 0,
-    fail = 0
-  for (const uid of targetUserIds) {
-    try {
-      const { code } = await request({ method: 'get', url: `${baseUrl}?userId=${uid}` })
-      code === 200 ? success++ : fail++
-    } catch {
-      fail++
-    }
+  let accounts = []
+  try {
+    const { code, remark, data } = await request({
+      method: 'post',
+      url: '/config/session/intent',
+      data: {
+        desiredState,
+        allOwned: isBatch,
+        userIds: isBatch ? [] : [currentUserId.value],
+      },
+    })
+    if (code !== 200) throw new Error(remark || '操作失败')
+    accounts = data?.accounts || []
+  } catch (error) {
+    saveToast.value?.close()
+    const response = error.response?.data
+    showNotify({
+      type: 'danger',
+      message: response?.remark || error.message || '请求失败',
+    })
+    return
   }
-
-  showNotify({
-    type: success > 0 ? 'success' : 'danger',
-    message: `操作完成：成功${success}个，失败${fail}个`,
-  })
-  await getConfig()
   saveToast.value?.close()
+
+  const successfulAccounts = accounts.filter((account) => account.success)
+  const failedAccounts = accounts.filter((account) => !account.success)
+  successfulAccounts.forEach((account) => {
+    applyRunStatus(account.userId, desiredState === 'RUN' ? 1 : 0)
+  })
+  const success = successfulAccounts.length
+  const fail = failedAccounts.length
+  const failureMessages = failedAccounts.map((account) => {
+    const user = userById(account.userId)
+    return `${user?.nickName || user?.userName || account.userId}：${account.message || '操作失败'}`
+  })
+  const summary = `操作完成：成功${success}个，失败${fail}个`
+  showNotify({
+    type: fail === 0 ? 'success' : success > 0 ? 'warning' : 'danger',
+    message: failureMessages.length ? `${summary}；${failureMessages.slice(0, 2).join('；')}` : summary,
+  })
+  await getRuntimeState()
+  const currentUserWasUpdated = successfulAccounts.some(
+    (account) => String(account.userId) === String(currentUserId.value),
+  )
+  if (success > 0 && currentUserWasUpdated && !billingDisplayMatches(currentStatus == 0)) {
+    void refreshBillingDisplay(currentUserId.value, currentStatus == 0, refreshToken)
+  }
 }
 
 // 用户切换
 const handleUserChange = async (newUserId, restart = false) => {
+  billingRefreshToken++
   currentUserId.value = newUserId
   persistCurrentUserId(newUserId)
-  lastUserId.value = null
   // 切换用户，清除旧缓存；接口返回后会重新写入新缓存
   clearAccountInfoCache()
   isDataReady.value = false
-  await getConfig(true)
+  await getConfig()
   if (restart) await restartRobot()
 }
 
@@ -858,14 +984,28 @@ const handleUserAction = () => {
 const goToProfile = () => {}
 const goToSecurity = () => {}
 const logout = () => {
+  showMessageCenter.value = false
+  stationUnreadCount.value = 0
+  feedbackUnreadCount.value = 0
   userStore.clearUserInfo()
   clearCurrentUserSelection()
   clearAccountInfoCache()
   isDataReady.value = false
 }
+
+watch(
+  () => systemUser.value?.id,
+  (systemUserId) => {
+    if (systemUserId) void fetchMessageUnreadSummary()
+    else {
+      stationUnreadCount.value = 0
+      feedbackUnreadCount.value = 0
+    }
+  },
+  { immediate: true },
+)
 const handleConfigUpdate = (newConfig) => {
   Object.assign(accountInfo.value.config, newConfig)
-  hasUnsavedChanges.value = true
 }
 const handleExpandStateUpdate = (newStates) => {
   expandStates.value = { ...newStates }
@@ -894,20 +1034,20 @@ onMounted(() => {
   // 第二步：发起网络请求获取最新数据
   // 有缓存时 isDataReady 已为 true，但接口返回后会用最新数据覆盖
   getConfig()
-  // 轮询间隔改为 120 秒（原 20 秒太频繁），减轻服务器压力
-  const interval = setInterval(() => getConfig(), 20000)
+  // 常规后台刷新为 20 秒；启停后的计费状态由上面的短周期同步负责。
+  const interval = setInterval(() => {
+    if (!document.hidden) void getRuntimeState()
+  }, 20000)
   // 页面不可见时暂停轮询
   const handleVisibilityChange = () => {
-    if (document.hidden) {
-      // 页面隐藏时不做什么，自然等定时器触发
-      // 但如果返回时数据过期了，getConfig 会更新
-    }
+    if (!document.hidden) void getRuntimeState()
   }
   document.addEventListener('visibilitychange', handleVisibilityChange)
   window.addEventListener('beforeunload', () => clearInterval(interval))
 
   // 组件卸载时清除定时器，避免离开页面后仍在请求
   onUnmounted(() => {
+    billingRefreshToken++
     clearInterval(interval)
     document.removeEventListener('visibilitychange', handleVisibilityChange)
   })

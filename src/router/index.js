@@ -10,11 +10,13 @@ const router = createRouter({
     {
       path: '/',
       name: 'home',
+      meta: { requiresAuth: true },
       component: HomeView,
     },
     {
       path: '/log',
       name: 'log',
+      meta: { requiresAuth: true },
       component: LogView,
     },
     {
@@ -25,29 +27,56 @@ const router = createRouter({
     {
       path: '/manage',
       name: 'manage',
+      meta: { requiresAuth: true },
       component: ManageView,
     },
     {
       path: '/manage/feedback',
       name: 'manageFeedback',
+      meta: { requiresAuth: true },
       component: () => import('@/views/ManageFeedbackView.vue'),
     },
     {
       path: '/feedback',
       name: 'feedback',
+      meta: { requiresAuth: true },
       component: () => import('@/views/FeedbackView.vue'),
+    },
+    {
+      path: '/trade/authorize',
+      name: 'tradeAuthorize',
+      component: () => import('@/views/TradeAuthorizeView.vue'),
     },
     {
       path: '/profile',
       name: 'profile',
+      meta: { requiresAuth: true },
       component: () => import('@/views/ProfileView.vue'),
     },
     {
       path: '/test-node-config',
       name: 'testNodeConfig',
+      meta: { requiresAuth: true },
       component: () => import('@/components/TestNodeConfig.vue'),
     },
   ],
+})
+
+const readStoredToken = () => {
+  try {
+    const userInfo = JSON.parse(localStorage.getItem('userInfo') || 'null')
+    return userInfo?.token || ''
+  } catch {
+    return ''
+  }
+}
+
+router.beforeEach((to) => {
+  if (!to.meta.requiresAuth || readStoredToken()) return true
+  return {
+    name: 'login',
+    query: { redirect: to.fullPath },
+  }
 })
 
 export default router

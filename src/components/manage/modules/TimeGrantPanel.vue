@@ -48,14 +48,35 @@
     </div>
 
     <div class="manage-panel">
-      <ManageModuleHeader title="接收用户" description="可按昵称搜索，也可以勾选全服发放。">
+      <ManageModuleHeader title="接收用户" description="可按昵称选择指定用户，也可以按一个或多个游戏批量发放。">
         <template #actions>
           <label class="all-users-toggle">
             <input v-model="isAllUsers" type="checkbox" @change="onAllUsersChange(isAllUsers)" />
-            <span>所有人（全服）</span>
+            <span>按游戏批量发放</span>
           </label>
         </template>
       </ManageModuleHeader>
+
+      <div v-if="isAllUsers" class="grant-scope-panel">
+        <fieldset class="grant-game-scope">
+          <legend>发放游戏范围（可多选）</legend>
+          <label v-for="game in games" :key="game.id" class="game-check-item">
+            <input v-model="grantForm.gameIds" type="checkbox" :value="game.id" />
+            <span>{{ game.name }}</span>
+          </label>
+        </fieldset>
+        <button
+          type="button"
+          class="manage-btn entitlement-filter-btn"
+          :class="grantForm.subscribedOnly ? 'manage-btn-primary' : 'manage-btn-ghost'"
+          @click="grantForm.subscribedOnly = !grantForm.subscribedOnly"
+        >
+          {{ grantForm.subscribedOnly ? '✓ 仅购买用户' : '仅购买用户' }}
+        </button>
+        <p class="grant-scope-note">
+          游戏账号按赠送前仍有效的真实套餐筛选；系统账号按30天及以上办卡记录筛选。
+        </p>
+      </div>
 
       <template v-if="!isAllUsers">
         <div class="manage-search-row">
@@ -130,6 +151,8 @@ import ManageModuleHeader from '@/components/manage/ManageModuleHeader.vue'
 const grantForm = reactive({
   type: 0,
   ids: [],
+  gameIds: [],
+  subscribedOnly: false,
   hours: 1,
   changeType: 'COMPENSATE',
   sourceDesc: '',
@@ -139,6 +162,11 @@ const searchKeyword = ref('')
 const userOptions = ref([])
 const searching = ref(false)
 const grantLoading = ref(false)
+const games = [
+  { id: 1, name: '秘密花园' },
+  { id: 2, name: '深海花园' },
+  { id: 3, name: '我的花园世界' },
+]
 
 let searchTimer = null
 const debounceSearch = () => {
@@ -180,6 +208,8 @@ const onTypeChange = () => {
   userOptions.value = []
   searchKeyword.value = ''
   isAllUsers.value = false
+  grantForm.gameIds = []
+  grantForm.subscribedOnly = false
 }
 
 const onAllUsersChange = (checked) => {
@@ -187,6 +217,9 @@ const onAllUsersChange = (checked) => {
     grantForm.ids = []
     searchKeyword.value = ''
     userOptions.value = []
+  } else {
+    grantForm.gameIds = []
+    grantForm.subscribedOnly = false
   }
 }
 
@@ -225,6 +258,10 @@ const submitGrant = async () => {
     showNotify({ type: 'warning', message: '请选择用户，或勾选所有人' })
     return
   }
+  if (isAllUsers.value && grantForm.gameIds.length === 0) {
+    showNotify({ type: 'warning', message: '请至少选择一个发放游戏' })
+    return
+  }
 
   grantLoading.value = true
   try {
@@ -234,6 +271,8 @@ const submitGrant = async () => {
       changeType: grantForm.changeType,
       sourceDesc: grantForm.sourceDesc.trim(),
       ids: isAllUsers.value ? [] : grantForm.ids,
+      gameIds: isAllUsers.value ? grantForm.gameIds : [],
+      subscribedOnly: isAllUsers.value && grantForm.subscribedOnly,
     }
     const res = await request({
       url: '/manage/time/grant',
@@ -244,6 +283,8 @@ const submitGrant = async () => {
       showNotify({ type: 'success', message: '发放成功' })
       grantForm.ids = []
       isAllUsers.value = false
+      grantForm.gameIds = []
+      grantForm.subscribedOnly = false
       searchKeyword.value = ''
       userOptions.value = []
       grantForm.hours = 1
@@ -272,6 +313,51 @@ const submitGrant = async () => {
 
 .grant-user-list {
   margin-top: 12px;
+}
+
+.grant-scope-panel {
+  margin-bottom: 14px;
+  padding: 14px;
+  border: 1px solid var(--manage-border);
+  border-radius: 10px;
+  background: var(--manage-surface-soft, #f8fafc);
+}
+
+.grant-game-scope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 18px;
+  margin: 0 0 12px;
+  padding: 0;
+  border: 0;
+}
+
+.grant-game-scope legend {
+  width: 100%;
+  margin-bottom: 8px;
+  color: var(--manage-text);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.game-check-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--manage-text);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.entitlement-filter-btn {
+  min-height: 34px;
+}
+
+.grant-scope-note {
+  margin: 9px 0 0;
+  color: var(--manage-muted);
+  font-size: 12px;
+  line-height: 1.6;
 }
 
 .grant-user-item {

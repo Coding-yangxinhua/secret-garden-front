@@ -1,43 +1,42 @@
 <template>
   <div>
-    <!-- 模块指示器圆点 (iOS 17 小圆点) -->
-    <div class="swipe-indicator" v-if="moduleList.length > 1">
-      <span
-        v-for="(m, i) in moduleList"
-        :key="m.key"
+    <div v-if="moduleList.length > 1" class="swipe-indicator" aria-label="模块分页">
+      <button
+        v-for="(module, index) in moduleList"
+        :key="module.key"
+        type="button"
         class="swipe-dot"
-        :class="{ active: currentIndex === i }"
-        @click="swipeToModule(i)"
-      ></span>
+        :class="{ active: currentIndex === index }"
+        :aria-label="`切换到第 ${index + 1} 个模块`"
+        :aria-current="currentIndex === index ? 'page' : undefined"
+        @click="swipeToModule(index)"
+      ></button>
     </div>
 
-    <!-- 滑动容器 -->
     <div
-      class="swipe-area"
       ref="swipeAreaRef"
-      @touchstart="onSwipeTouchStart"
-      @touchmove="onSwipeTouchMove"
-      @touchend="onSwipeTouchEnd"
-      @touchcancel="onSwipeTouchEnd"
+      class="swipe-area"
+      :class="{ 'swipe-area-vertical': !isHorizontal }"
+      @pointerdown="onPointerDown"
+      @pointermove="onPointerMove"
+      @pointerup="onPointerEnd"
+      @pointercancel="onPointerCancel"
     >
       <div
-        class="swipe-track"
         ref="swipeTrackRef"
-        :class="{
-          'swipe-animating': isAnimating,
-          'swipe-track-vertical': !isHorizontal,
-        }"
+        class="swipe-track"
+        :class="{ 'swipe-track-vertical': !isHorizontal }"
         :style="trackStyle"
       >
         <div
-          v-for="(m, i) in moduleList"
-          :key="m.key"
+          v-for="module in moduleList"
+          :key="module.key"
+          :ref="(element) => setPageRef(element, module.key)"
           class="swipe-page"
           :class="{ 'swipe-page-vertical': !isHorizontal }"
-          :data-page-key="m.key"
-          :ref="(el) => setPageRef(el, m.key)"
+          :data-page-key="module.key"
         >
-          <slot :name="m.key" :module="m" />
+          <slot :name="module.key" :module="module" />
         </div>
       </div>
     </div>
@@ -45,95 +44,72 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, onUnmounted, watch, nextTick } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 
 const props = defineProps({
   modelValue: { type: String, default: 'enable' },
-  direction: { type: String, default: 'horizontal' }, // 'horizontal' | 'vertical'
+  direction: { type: String, default: 'horizontal' },
   gameId: { type: Number, default: 1 },
   moduleDefs: { type: Array, default: () => [] },
 })
 
 const emit = defineEmits(['update:modelValue', 'update:direction'])
 
-// ========== 核心状态 ==========
+const AXIS_THRESHOLD_PX = 10
+const DISTANCE_THRESHOLD_RATIO = 0.18
+const MIN_DISTANCE_THRESHOLD_PX = 42
+const VELOCITY_THRESHOLD_PX_MS = 0.12
+const VELOCITY_SAMPLE_INTERVAL_MS = 12
+const VELOCITY_SAMPLE_COUNT = 5
+const MOMENTUM_PROJECTION_MS = 220
+const SPRING_OMEGA = 14
+const INTERACTIVE_CONTROL_SELECTOR = [
+  'button',
+  'a[href]',
+  'input',
+  'textarea',
+  'select',
+  'label',
+  '[role="button"]',
+  '[role="switch"]',
+  '[contenteditable]:not([contenteditable="false"])',
+  '[data-swipe-ignore]',
+].join(',')
+
 const swipeAreaRef = ref(null)
 const swipeTrackRef = ref(null)
-const touchStartX = ref(0)
-const touchStartY = ref(0)
-const touchOffsetX = ref(0)
-const isSwiping = ref(false)
-const isHorizontalSwipe = ref(false)
 const isAnimating = ref(false)
+const pageRefMap = new Map()
 
-// --- iOS 风格滑动参数 ---
-const RUBBER_BAND_FACTOR = 0.25 // 弹性边界阻尼系数
-const SWIPE_THRESHOLD_RATIO = 0.18 // 滑动超过 18% 宽度即切换
-const VELOCITY_SAMPLE_RATE = 16 // 每 16ms 采一次样（60fps）
-const VELOCITY_THRESHOLD = 0.12 // 像素/毫秒阈值，极低即可触发
-const ANIM_DURATION_MS = 360 // 动画时长
-const ANIM_DURATION_SNAP_MS = 260 // 回弹动画时长
-
-// --- 速度/动量检测 ---
+let resizeObserver = null
+let heightFrame = 0
+let animationFrame = 0
+let animationToken = 0
+let presentationX = 0
+let activePointerId = null
+let tracking = false
+let axis = null
+let startX = 0
+let startY = 0
+let startPresentationX = 0
+let lastSampleX = 0
+let lastSampleTime = 0
 const velocitySamples = []
-const VELOCITY_SAMPLE_COUNT = 4 // 采样4个点平滑
-let lastMoveTime = 0
-// 垂直模式特有状态
-// 注：垂直模式下不做触摸切换干预，完全交由浏览器原生滚动
 
-// 计算顶部 sticky 元素的总高度（UserStatusCard + swipe-indicator 等）
-function getStickyTopOffset() {
-  let top = 0
-  const fixedCard = document.querySelector('.fixed-top-card')
-  if (fixedCard) top += fixedCard.offsetHeight || 0
-  const indicator = document.querySelector('.swipe-indicator')
-  if (indicator) top += indicator.offsetHeight || 0
-  // 加上一些额外间距
-  top += 8
-  return top
-}
-
-// 垂直模式滚动到目标模块，精确计算偏移，避开 sticky 顶部遮挡
-function scrollToModule(index) {
-  const pages = swipeAreaRef.value?.querySelectorAll('.swipe-page')
-  const target = pages?.[index]
-  if (!target) return
-  isAnimating.value = true
-
-  // 获取目标元素相对于文档顶部的偏移
-  const targetRect = target.getBoundingClientRect()
-  const scrollY = window.scrollY || window.pageYOffset
-  const stickyTop = getStickyTopOffset()
-
-  // 目标位置 = 文档中的绝对位置 - sticky 顶部高度
-  const targetPosition = targetRect.top + scrollY - stickyTop
-
-  window.scrollTo({
-    top: targetPosition,
-    behavior: 'smooth',
-  })
-
-  setTimeout(() => {
-    isAnimating.value = false
-  }, 400)
-}
-
-// ========== computed ==========
 const moduleList = computed(() => {
   if (!props.gameId) return []
-  return props.moduleDefs.filter((m) => m.gameId.includes(props.gameId))
+  return props.moduleDefs.filter((module) => module.gameId.includes(props.gameId))
 })
 
 const currentIndex = computed(() => {
-  const idx = moduleList.value.findIndex((m) => m.key === props.modelValue)
-  return idx >= 0 ? idx : 0
+  const index = moduleList.value.findIndex((module) => module.key === props.modelValue)
+  return index >= 0 ? index : 0
 })
 
 const isHorizontal = computed(() => props.direction === 'horizontal')
 
-// 垂直模式下 track 样式改变布局
 const trackStyle = computed(() => {
-  if (isHorizontal.value) return {}
+  if (isHorizontal.value) return undefined
   return {
     display: 'flex',
     flexDirection: 'column',
@@ -143,472 +119,362 @@ const trackStyle = computed(() => {
   }
 })
 
-// ========== 速度记录（iOS 风格加权采样） ==========
-function recordVelocity(dx, now) {
-  // 控制采样率，避免高频噪声
-  const dt = now - lastMoveTime
-  if (dt < VELOCITY_SAMPLE_RATE) return
-  const v = dt > 0 ? dx / dt : 0
-  velocitySamples.push(v)
-  if (velocitySamples.length > VELOCITY_SAMPLE_COUNT) {
-    velocitySamples.shift()
-  }
-  lastMoveTime = now
+const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+function getAreaWidth() {
+  return swipeAreaRef.value?.clientWidth || window.innerWidth
 }
 
-function calcVelocity() {
-  if (velocitySamples.length === 0) return 0
-  // 加权平均：越新的采样权重越大
-  let sum = 0
-  let totalWeight = 0
-  velocitySamples.forEach((v, i) => {
-    const w = (i + 1) / velocitySamples.length
-    sum += v * w
-    totalWeight += w
-  })
-  return totalWeight > 0 ? sum / totalWeight : 0
+function applyPresentationX(value) {
+  presentationX = value
+  if (swipeTrackRef.value) {
+    swipeTrackRef.value.style.transform = `translate3d(${value}px, 0, 0)`
+  }
 }
 
-// ========== 触摸事件（iOS 风格） ==========
-function onSwipeTouchStart(e) {
-  if (isAnimating.value) return
-  const touch = e.changedTouches?.[0] || e.touches?.[0] || e
-  touchStartX.value = touch.clientX
-  touchStartY.value = touch.clientY
-  touchOffsetX.value = 0
-  isSwiping.value = true
-  isHorizontalSwipe.value = false
-  velocitySamples.length = 0
-  lastMoveTime = performance.now()
-
-  // 取消 track 上的 transition，确保跟手时无延迟
-  const track = swipeTrackRef.value
-  if (track) track.style.transition = 'none'
+function cancelSpring() {
+  animationToken += 1
+  if (animationFrame) cancelAnimationFrame(animationFrame)
+  animationFrame = 0
+  isAnimating.value = false
 }
 
-function onSwipeTouchMove(e) {
-  if (!isSwiping.value || isAnimating.value) return
-
-  if (isHorizontal.value) {
-    handleHorizontalMove(e)
-  }
-  // 垂直模式：完全交由浏览器原生处理滚动，不做任何干预
-}
-
-function rubberBand(offset, limit) {
-  // iOS 风格的橡皮筋效果: y = (1 - (1 / (|x|/limit + 1))) * sign(x) * limit
-  const abs = Math.abs(offset)
-  if (abs <= limit) return offset
-  const sign = offset > 0 ? 1 : -1
-  return sign * (1 - 1 / (abs / limit + 1)) * limit * 1.2
-}
-
-function handleHorizontalMove(e) {
-  const touch = e.changedTouches?.[0] || e.touches?.[0] || e
-  const dx = touch.clientX - touchStartX.value
-  const dy = touch.clientY - touchStartY.value
-
-  // 方向锁定：用角度判断，更宽容斜滑
-  if (!isHorizontalSwipe.value) {
-    const absDx = Math.abs(dx)
-    const absDy = Math.abs(dy)
-    const total = absDx + absDy
-    if (total > 10) {
-      const angle = absDx / total
-      if (angle > 0.5) {
-        // 水平占主导 → 锁定水平
-        isHorizontalSwipe.value = true
-      } else {
-        // 垂直占主导 → 放弃触摸，让浏览器处理垂直滚动
-        isSwiping.value = false
-        touchOffsetX.value = 0
-        return
-      }
-    }
-  }
-  if (!isHorizontalSwipe.value) return
-
-  e.preventDefault()
-
-  const idx = currentIndex.value
-  const list = moduleList.value
-  const areaWidth = swipeAreaRef.value?.offsetWidth || window.innerWidth
-
-  // 计算原始偏移
-  let rawOffset = -idx * areaWidth + dx
-
-  // 首/末页边界做橡胶带弹性效果
-  if ((idx === 0 && dx > 0) || (idx === list.length - 1 && dx < 0)) {
-    const baseX = -idx * areaWidth
-    const overScroll = dx
-    const banded = rubberBand(overScroll, areaWidth * 0.25)
-    rawOffset = baseX + banded
+function springTo(targetX, initialVelocityPxMs = 0, onComplete) {
+  cancelSpring()
+  const fromX = presentationX
+  if (prefersReducedMotion() || Math.abs(targetX - fromX) < 0.5) {
+    applyPresentationX(targetX)
+    onComplete?.()
+    return
   }
 
-  touchOffsetX.value = dx
+  const token = ++animationToken
+  const startedAt = performance.now()
+  const delta = fromX - targetX
+  const initialVelocity = initialVelocityPxMs * 1000
+  const coefficient = initialVelocity + SPRING_OMEGA * delta
+  isAnimating.value = true
 
-  // 直接用 px 设置 transform，避免百分比计算精度问题
-  const track = swipeTrackRef.value
-  if (track) {
-    track.style.transform = `translateX(${rawOffset}px)`
-  }
+  const tick = (now) => {
+    if (token !== animationToken) return
+    const elapsed = Math.min((now - startedAt) / 1000, 0.9)
+    const decay = Math.exp(-SPRING_OMEGA * elapsed)
+    const value = targetX + (delta + coefficient * elapsed) * decay
+    const velocity = (initialVelocity - SPRING_OMEGA * coefficient * elapsed) * decay
+    applyPresentationX(value)
 
-  recordVelocity(dx, performance.now())
-}
-
-function onSwipeTouchEnd(e) {
-  if (!isSwiping.value) return
-  isSwiping.value = false
-
-  if (isHorizontal.value) {
-    handleHorizontalEnd()
-  }
-  // 垂直模式：不做任何切换判断，页面已由浏览器原生滚动到自然位置
-}
-
-function handleHorizontalEnd() {
-  const idx = currentIndex.value
-  const list = moduleList.value
-  const areaWidth = swipeAreaRef.value?.offsetWidth || window.innerWidth
-  const offset = touchOffsetX.value
-  const absOffset = Math.abs(offset)
-
-  const velocity = calcVelocity()
-  const absVelocity = Math.abs(velocity)
-
-  // 决定目标页面
-  let targetIndex = idx
-  let thresholdPassed = false
-
-  // 条件1：快速滑动（速度优先）
-  if (absVelocity > VELOCITY_THRESHOLD) {
-    if (velocity < 0 && idx < list.length - 1) {
-      targetIndex = idx + 1
-      thresholdPassed = true
-    } else if (velocity > 0 && idx > 0) {
-      targetIndex = idx - 1
-      thresholdPassed = true
-    }
-  }
-
-  // 条件2：超过阈值（距离优先）
-  if (!thresholdPassed) {
-    const threshold = Math.max(SWIPE_THRESHOLD_RATIO * areaWidth, 30)
-    if (absOffset > threshold) {
-      if (offset < 0 && idx < list.length - 1) {
-        targetIndex = idx + 1
-        thresholdPassed = true
-      } else if (offset > 0 && idx > 0) {
-        targetIndex = idx - 1
-        thresholdPassed = true
-      }
-    }
-  }
-
-  // 条件3：快速滑但偏移不够，强制翻页
-  if (!thresholdPassed && absVelocity > VELOCITY_THRESHOLD * 2) {
-    if (velocity < 0 && idx < list.length - 1) {
-      targetIndex = idx + 1
-      thresholdPassed = true
-    } else if (velocity > 0 && idx > 0) {
-      targetIndex = idx - 1
-      thresholdPassed = true
-    }
-  }
-
-  // 目标位置（px）
-  const targetOffsetPx = -targetIndex * areaWidth
-
-  isHorizontalSwipe.value = false
-  velocitySamples.length = 0
-
-  const track = swipeTrackRef.value
-  if (targetIndex !== idx) {
-    // 切换到新模块 — 先播放动画，再更新 modelValue
-    isAnimating.value = true
-
-    if (track) {
-      // 计算从当前位置到目标的剩余距离占比，自适应动画时长
-      const currentPx = -idx * areaWidth + offset
-      const remaining = Math.abs(targetOffsetPx - currentPx) / areaWidth
-      const duration = Math.round(200 + remaining * 160)
-
-      track.style.transition = `transform ${duration}ms cubic-bezier(0.2, 0.9, 0.3, 1.1)`
-      track.style.transform = `translateX(${targetOffsetPx}px)`
-    }
-
-    // 动画完成后更新 modelValue
-    setTimeout(() => {
-      if (track) track.style.transition = ''
+    if ((Math.abs(value - targetX) < 0.35 && Math.abs(velocity) < 3) || elapsed >= 0.9) {
+      applyPresentationX(targetX)
+      animationFrame = 0
       isAnimating.value = false
-      // 更新 modelValue（通知外部，比如 ModuleSelector 悬浮窗图标变化）
-      const targetModule = list[targetIndex]
-      if (targetModule.key !== props.modelValue) {
-        emit('update:modelValue', targetModule.key)
-      }
-    }, 420)
-  } else {
-    // 回弹到当前页
-    if (track) {
-      const currentPx = -idx * areaWidth + offset
-      const remaining = Math.abs(targetOffsetPx - currentPx) / areaWidth
-      const duration = Math.round(150 + remaining * 120)
-
-      track.style.transition = `transform ${duration}ms cubic-bezier(0.2, 0.85, 0.3, 1.0)`
-      track.style.transform = `translateX(${targetOffsetPx}px)`
+      onComplete?.()
+      return
     }
-    setTimeout(() => {
-      if (track) track.style.transition = ''
-    }, 320)
+    animationFrame = requestAnimationFrame(tick)
   }
+
+  animationFrame = requestAnimationFrame(tick)
 }
 
-// 点击指示器圆点跳转（或外部通过 ModuleSelector 点击触发）
-// 注意：外部调用 emit('update:modelValue') 会触发 watch，watch 中处理水平切换
+function rubberBand(distance, dimension) {
+  const constant = 0.55
+  return (distance * dimension * constant) / (dimension + constant * Math.abs(distance))
+}
+
+function recordVelocity(pointerX, now) {
+  const elapsed = now - lastSampleTime
+  if (elapsed < VELOCITY_SAMPLE_INTERVAL_MS) return
+  velocitySamples.push((pointerX - lastSampleX) / elapsed)
+  if (velocitySamples.length > VELOCITY_SAMPLE_COUNT) velocitySamples.shift()
+  lastSampleX = pointerX
+  lastSampleTime = now
+}
+
+function getReleaseVelocity() {
+  if (!velocitySamples.length) return 0
+  let weightedVelocity = 0
+  let totalWeight = 0
+  velocitySamples.forEach((velocity, index) => {
+    const weight = index + 1
+    weightedVelocity += velocity * weight
+    totalWeight += weight
+  })
+  return weightedVelocity / totalWeight
+}
+
+function settleToCurrentPage(initialVelocityPxMs = 0) {
+  springTo(-currentIndex.value * getAreaWidth(), initialVelocityPxMs, () => {
+    observeCurrentPage()
+    updateSwipeAreaHeight()
+  })
+}
+
+function isPrimaryPointer(event) {
+  return event.isPrimary !== false && (event.pointerType !== 'mouse' || event.button === 0)
+}
+
+function isInteractiveControl(target) {
+  return target instanceof Element && Boolean(target.closest(INTERACTIVE_CONTROL_SELECTOR))
+}
+
+function onPointerDown(event) {
+  if (!isHorizontal.value || !isPrimaryPointer(event) || isInteractiveControl(event.target)) return
+  cancelSpring()
+  activePointerId = event.pointerId
+  tracking = true
+  axis = null
+  startX = event.clientX
+  startY = event.clientY
+  startPresentationX = presentationX
+  lastSampleX = event.clientX
+  lastSampleTime = performance.now()
+  velocitySamples.length = 0
+  swipeAreaRef.value?.setPointerCapture?.(event.pointerId)
+}
+
+function onPointerMove(event) {
+  if (!tracking || event.pointerId !== activePointerId) return
+  const deltaX = event.clientX - startX
+  const deltaY = event.clientY - startY
+
+  if (!axis && Math.hypot(deltaX, deltaY) >= AXIS_THRESHOLD_PX) {
+    axis = Math.abs(deltaX) > Math.abs(deltaY) ? 'horizontal' : 'vertical'
+    if (axis === 'vertical') {
+      tracking = false
+      activePointerId = null
+      if (swipeAreaRef.value?.hasPointerCapture?.(event.pointerId)) {
+        swipeAreaRef.value.releasePointerCapture(event.pointerId)
+      }
+      settleToCurrentPage()
+      return
+    }
+  }
+  if (axis !== 'horizontal') return
+
+  event.preventDefault()
+  const width = getAreaWidth()
+  let nextX = startPresentationX + deltaX
+  const firstPageX = 0
+  const lastPageX = -(moduleList.value.length - 1) * width
+
+  if (nextX > firstPageX) nextX = rubberBand(nextX - firstPageX, width) + firstPageX
+  if (nextX < lastPageX) nextX = lastPageX + rubberBand(nextX - lastPageX, width)
+
+  applyPresentationX(nextX)
+  recordVelocity(event.clientX, performance.now())
+
+}
+
+function onPointerEnd(event) {
+  if (!tracking || event.pointerId !== activePointerId) return
+  tracking = false
+  activePointerId = null
+  if (swipeAreaRef.value?.hasPointerCapture?.(event.pointerId)) {
+    swipeAreaRef.value.releasePointerCapture(event.pointerId)
+  }
+
+  if (axis !== 'horizontal') {
+    settleToCurrentPage()
+    return
+  }
+  recordVelocity(event.clientX, performance.now())
+  const width = getAreaWidth()
+  const index = currentIndex.value
+  const pageX = -index * width
+  const draggedDistance = presentationX - pageX
+  const releaseVelocity = getReleaseVelocity()
+  const projectedDistance = draggedDistance + releaseVelocity * MOMENTUM_PROJECTION_MS
+  const threshold = Math.max(width * DISTANCE_THRESHOLD_RATIO, MIN_DISTANCE_THRESHOLD_PX)
+  let targetIndex = index
+
+  if (Math.abs(projectedDistance) > threshold || Math.abs(releaseVelocity) > VELOCITY_THRESHOLD_PX_MS) {
+    targetIndex += projectedDistance < 0 ? 1 : -1
+  }
+  targetIndex = Math.max(0, Math.min(moduleList.value.length - 1, targetIndex))
+
+  const targetModule = moduleList.value[targetIndex]
+  if (targetModule && targetModule.key !== props.modelValue) {
+    emit('update:modelValue', targetModule.key)
+  }
+  springTo(-targetIndex * width, releaseVelocity, () => {
+    observeCurrentPage()
+    updateSwipeAreaHeight()
+  })
+}
+
+function onPointerCancel(event) {
+  if (!tracking || event.pointerId !== activePointerId) return
+  tracking = false
+  activePointerId = null
+  if (swipeAreaRef.value?.hasPointerCapture?.(event.pointerId)) {
+    swipeAreaRef.value.releasePointerCapture(event.pointerId)
+  }
+  settleToCurrentPage()
+}
+
 function swipeToModule(index) {
   const module = moduleList.value[index]
-  if (!module || isAnimating.value || index === currentIndex.value) return
-  isAnimating.value = true
-  touchOffsetX.value = 0
+  if (!module || index === currentIndex.value) return
 
-  if (isHorizontal.value) {
-    const track = swipeTrackRef.value
-    const areaWidth = swipeAreaRef.value?.offsetWidth || window.innerWidth
-    if (track) {
-      track.style.transition = `transform ${ANIM_DURATION_MS}ms cubic-bezier(0.2, 0.9, 0.3, 1.1)`
-      track.style.transform = `translateX(${-index * areaWidth}px)`
-      setTimeout(() => {
-        track.style.transition = ''
-        isAnimating.value = false
-        // 动画完成后再更新 modelValue
-        if (module.key !== props.modelValue) {
-          emit('update:modelValue', module.key)
-        }
-      }, ANIM_DURATION_MS + 40)
-    } else {
-      isAnimating.value = false
-      if (module.key !== props.modelValue) {
-        emit('update:modelValue', module.key)
-      }
-    }
-  } else {
-    // 垂直模式：圆点切换，由 scrollToModule 统一处理滚动和 isAnimating
-    nextTick(() => {
-      const idx = currentIndex.value
-      scrollToModule(idx)
-    })
+  if (!isHorizontal.value) {
+    emit('update:modelValue', module.key)
+    nextTick(() => scrollToModule(index))
+    return
   }
-}
 
-// ========== 动态高度 ==========
-const pageRefMap = {}
-let resizeObserver = null
-let heightUpdatePending = false
-
-function setPageRef(el, key) {
-  if (el) {
-    pageRefMap[key] = el
-  }
-}
-
-function calcFinalHeight(el) {
-  const contentHeight = el.scrollHeight
-  let topOffset = 56
-  const fixedCard = document.querySelector('.fixed-top-card')
-  if (fixedCard) topOffset += fixedCard.offsetHeight || 0
-  const indicator = document.querySelector('.swipe-indicator')
-  if (indicator) topOffset += indicator.offsetHeight || 0
-  topOffset += 120
-  const minHeight = Math.max(200, window.innerHeight - topOffset)
-  return Math.max(contentHeight, minHeight)
-}
-
-function applySwipeAreaStyle(height) {
-  const el = swipeAreaRef.value
-  if (!el) return
-  if (height > 0) {
-    el.style.minHeight = height + 'px'
-    el.style.height = 'auto'
-  } else {
-    el.style.minHeight = '200px'
-    el.style.height = 'auto'
-  }
-}
-
-function updateSwipeAreaHeight(animated = false) {
-  if (heightUpdatePending) return
-  heightUpdatePending = true
-  requestAnimationFrame(() => {
-    heightUpdatePending = false
-    const currentKey = props.modelValue
-    const el = pageRefMap[currentKey]
-    if (el) {
-      const h = calcFinalHeight(el)
-      applySwipeAreaStyle(h)
-    }
-    syncTrackPosition()
+  cancelSpring()
+  emit('update:modelValue', module.key)
+  springTo(-index * getAreaWidth(), 0, () => {
+    observeCurrentPage()
+    updateSwipeAreaHeight()
   })
 }
 
-function syncTrackPosition() {
-  if (!isHorizontal.value) return
-  const track = swipeTrackRef.value
-  if (!track) return
-  const idx = currentIndex.value
-  const areaWidth = swipeAreaRef.value?.offsetWidth || window.innerWidth
-  if (!isSwiping.value && !isAnimating.value) {
-    track.style.transition = 'none'
-    track.style.transform = `translateX(${-idx * areaWidth}px)`
-  }
+function getStickyTopOffset() {
+  const fixedCard = document.querySelector('.fixed-top-card')
+  const indicator = document.querySelector('.swipe-indicator')
+  return (fixedCard?.offsetHeight || 0) + (indicator?.offsetHeight || 0) + 8
+}
+
+function scrollToModule(index) {
+  const page = swipeAreaRef.value?.querySelectorAll('.swipe-page')?.[index]
+  if (!page) return
+  const top = page.getBoundingClientRect().top + window.scrollY - getStickyTopOffset()
+  window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+}
+
+function setPageRef(element, key) {
+  if (element) pageRefMap.set(key, element)
+  else pageRefMap.delete(key)
+}
+
+function updateSwipeAreaHeight() {
+  if (!isHorizontal.value || tracking) return
+  if (heightFrame) cancelAnimationFrame(heightFrame)
+  heightFrame = requestAnimationFrame(() => {
+    heightFrame = 0
+    const area = swipeAreaRef.value
+    const page = pageRefMap.get(props.modelValue)
+    if (!area || !page) return
+    const topReserve = (document.querySelector('.fixed-top-card')?.offsetHeight || 0) + 176
+    const minimum = Math.max(200, window.innerHeight - topReserve)
+    area.style.minHeight = `${Math.max(page.scrollHeight, minimum)}px`
+  })
 }
 
 function observeCurrentPage() {
-  if (resizeObserver) resizeObserver.disconnect()
-  resizeObserver = new ResizeObserver(() => {
-    if (isSwiping.value || isAnimating.value) return
-    updateSwipeAreaHeight(true)
-  })
-  const currentKey = props.modelValue
-  const el = pageRefMap[currentKey]
-  if (el) {
-    resizeObserver.observe(el)
+  resizeObserver?.disconnect()
+  const page = pageRefMap.get(props.modelValue)
+  if (page) resizeObserver?.observe(page)
+}
+
+function syncToCurrentIndex(animate = false) {
+  if (!isHorizontal.value || tracking) return
+  const targetX = -currentIndex.value * getAreaWidth()
+  if (animate) springTo(targetX)
+  else {
+    cancelSpring()
+    applyPresentationX(targetX)
   }
 }
 
 function onWindowResize() {
-  if (!isHorizontal.value) return
-  updateSwipeAreaHeight(false)
-  const track = swipeTrackRef.value
-  if (track) {
-    const idx = currentIndex.value
-    const areaWidth = swipeAreaRef.value?.offsetWidth || window.innerWidth
-    track.style.transition = 'none'
-    track.style.transform = `translateX(${-idx * areaWidth}px)`
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        track.style.transition = ''
-      })
-    })
-  }
+  syncToCurrentIndex(false)
+  updateSwipeAreaHeight()
 }
 
-// ========== Watch ==========
 watch(
   () => props.modelValue,
-  (newVal, oldVal) => {
-    console.log(
-      '[SwipeModule] modelValue changed:',
-      oldVal,
-      '->',
-      newVal,
-      'isHorizontal:',
-      isHorizontal.value,
-    )
-
-    if (!isHorizontal.value) {
-      // 垂直模式：滚动到目标模块位置，scrollToModule 内部会控制 isAnimating
-      heightUpdatePending = false
-      nextTick(() => {
-        const idx = currentIndex.value
-        scrollToModule(idx)
-      })
-      return
-    }
-
-    // 水平模式：只在非动画状态时同步（避免中断正在进行的过渡）
-    if (!isAnimating.value) {
-      const track = swipeTrackRef.value
-      if (track) {
-        track.style.transition = 'none'
-        const idx = currentIndex.value
-        const areaWidth = swipeAreaRef.value?.offsetWidth || window.innerWidth
-        track.style.transform = `translateX(${-idx * areaWidth}px)`
-      }
-    }
-    // 无论是否动画中，高度和观察者需要更新（但跳过动画中已有高度）
-    heightUpdatePending = false
-    const fallbackH = Math.max(200, window.innerHeight - 200)
-    applySwipeAreaStyle(fallbackH)
+  () => {
     nextTick(() => {
-      updateSwipeAreaHeight(false)
+      if (isHorizontal.value && !isAnimating.value && !tracking) syncToCurrentIndex(true)
       observeCurrentPage()
+      updateSwipeAreaHeight()
     })
   },
 )
 
-// ========== Lifecycle ==========
+watch(
+  () => props.direction,
+  () => {
+    cancelSpring()
+    nextTick(() => {
+      if (isHorizontal.value) syncToCurrentIndex(false)
+      else if (swipeTrackRef.value) swipeTrackRef.value.style.transform = 'none'
+      observeCurrentPage()
+      updateSwipeAreaHeight()
+    })
+  },
+)
+
+watch(moduleList, () => nextTick(() => syncToCurrentIndex(false)))
+
 onMounted(() => {
+  resizeObserver = new ResizeObserver(() => updateSwipeAreaHeight())
   nextTick(() => {
-    updateSwipeAreaHeight(false)
+    syncToCurrentIndex(false)
     observeCurrentPage()
+    updateSwipeAreaHeight()
   })
   window.addEventListener('resize', onWindowResize)
 })
 
 onUnmounted(() => {
+  cancelSpring()
+  resizeObserver?.disconnect()
+  if (heightFrame) cancelAnimationFrame(heightFrame)
   window.removeEventListener('resize', onWindowResize)
-  if (resizeObserver) resizeObserver.disconnect()
 })
 </script>
 
 <style scoped>
-/* ============================================================
-   🍎 iOS 17 卡片式横向分页滑动
-   ============================================================ */
-
-/* 滑动容器 */
 .swipe-area {
-  margin-top: 4px;
-  touch-action: pan-y pinch-zoom;
-  overflow: visible;
   position: relative;
   width: 100%;
+  margin-top: 4px;
+  overflow: hidden;
+  touch-action: pan-y pinch-zoom;
+  overscroll-behavior-x: contain;
 }
 
-/* 轨道 — 水平排列所有页面 */
+.swipe-area-vertical {
+  overflow: visible;
+  touch-action: pan-y pinch-zoom;
+}
+
 .swipe-track {
   display: flex;
-  flex-direction: row;
-  flex-wrap: nowrap;
+  flex-flow: row nowrap;
   align-items: flex-start;
-  width: auto;
+  width: 100%;
   will-change: transform;
-  transform: translateZ(0);
-  -webkit-transform: translateZ(0);
   backface-visibility: hidden;
-  -webkit-backface-visibility: hidden;
   contain: layout style;
 }
 
-/* 垂直模式：轨道占满宽度，不应用 transform */
 .swipe-track-vertical {
   width: 100% !important;
   transform: none !important;
-  -webkit-transform: none !important;
+  will-change: auto;
 }
 
-/* 动画进行中：动态 transition 由 JS 注入 */
-
-/* 每个页面占满 100% 宽度（水平模式） */
 .swipe-page {
   flex: 0 0 100%;
+  width: 100%;
   min-width: 0;
   min-height: 0;
   box-sizing: border-box;
   padding: 0 8px;
 }
 
-/* 垂直模式：宽度占满父容器，不应用横向 flex 约束 */
 .swipe-page-vertical {
   flex: none;
-  width: 100%;
 }
 
-/* 指示器圆点 (iOS 17 风格) */
 .swipe-indicator {
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
   gap: 6px;
   padding: 8px 16px 4px;
 }
@@ -616,10 +482,15 @@ onUnmounted(() => {
 .swipe-dot {
   width: 6px;
   height: 6px;
+  padding: 0;
+  border: 0;
   border-radius: 50%;
   background: #dccec7;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition:
+    width 220ms ease,
+    border-radius 220ms ease,
+    background-color 160ms ease;
 }
 
 .swipe-dot.active {
@@ -635,5 +506,11 @@ onUnmounted(() => {
 
 .swipe-dot.active:hover {
   background: linear-gradient(90deg, #c08ca8, #d4a0b8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .swipe-dot {
+    transition: none;
+  }
 }
 </style>
