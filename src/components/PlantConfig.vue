@@ -233,12 +233,6 @@
               <div class="task-plant-label">种子</div>
               <div class="task-plant-value clickable">
                 <span class="task-plant-text">{{ getSeedName(task.seedId) }}</span>
-                <van-icon
-                  v-if="task.seedId"
-                  :name="`${baseIconUrl}${task.seedId}.png`"
-                  class="apple-seed-icon"
-                />
-                <van-icon v-else name="arrow" size="12" color="#C7C7CC" />
               </div>
             </div>
 
@@ -433,12 +427,6 @@
             <div class="apple-row-label">种子</div>
             <div class="apple-row-value">
               <span class="apple-row-text">{{ period.seedName || '未选择' }}</span>
-              <van-icon
-                v-if="period.seedId"
-                :name="`${baseIconUrl}${period.seedId}.png`"
-                class="apple-seed-icon"
-              />
-              <van-icon v-else name="arrow" size="12" color="#C7C7CC" />
             </div>
           </div>
           <div class="apple-row-item apple-period-time" @click="showTime(period, 'beginTime')">
@@ -490,7 +478,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, computed, watch, toRaw } from 'vue'
+import { ref, reactive, computed, watch, toRaw, nextTick } from 'vue'
 import { cloneDeep } from 'lodash-es'
 import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
 import QualityColorSelector from '@/components/QualityColorSelector.vue'
@@ -588,11 +576,14 @@ const normalizeLocalConfig = () => {
 }
 
 normalizeLocalConfig()
+let syncingFromProps = false
+let propsSyncVersion = 0
 
 // 监听本地变化向外发射
 watch(
   localConfig,
   (newVal) => {
+    if (syncingFromProps) return
     emit('update:plantConfig', cloneDeep(newVal))
   },
   { deep: true },
@@ -601,10 +592,14 @@ watch(
 // 外部传入变化时更新本地（例如重置）
 watch(
   () => props.plantConfig,
-  (newVal) => {
+  async (newVal) => {
     if (JSON.stringify(newVal) !== JSON.stringify(localConfig)) {
+      const syncVersion = ++propsSyncVersion
+      syncingFromProps = true
       Object.assign(localConfig, cloneDeep(newVal))
       normalizeLocalConfig()
+      await nextTick()
+      if (syncVersion === propsSyncVersion) syncingFromProps = false
     }
   },
   { deep: true },
@@ -697,19 +692,6 @@ const getSeedName = (seedId) => {
   if (!seedId) return '未选择'
   return seedNameMap.value.get(String(seedId)) || '未知花种'
 }
-
-// 图标基础URL
-const baseIconUrl = computed(() => {
-  const gameId = props.currentUser.gameId
-  if (gameId === 1 || gameId === 2) {
-    return 'https://static.fthformal.com/flower/flower_newWX/ver/257/resource/assets/h5icon/i'
-  } else if (gameId === 3) {
-    return 'https://static22.supermoon.fun/beach_wxRL/ver/2.1.9/1/resource/assets/h5icon/i'
-  } else if (gameId === 4) {
-    return 'https://cdn-fth5-release.zhen-u.com/client/r1.0.86/resource/assets/h5icon/i'
-  }
-  return ''
-})
 
 // ==================== 弹出层相关 ====================
 const showPlant = ref(false)
@@ -848,14 +830,6 @@ const deleteTaskPlant = (index) => {
 
 .apple-period-time {
   flex: 1;
-}
-
-/* 种子图标 */
-.apple-seed-icon {
-  width: 20px;
-  height: 20px;
-  border-radius: 4px;
-  flex-shrink: 0;
 }
 
 /* CustomArrayStepper 宽度限制 */

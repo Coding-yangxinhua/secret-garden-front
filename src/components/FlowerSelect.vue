@@ -35,7 +35,6 @@
 <script setup>
 import { computed, ref, onMounted, onUnmounted, watch } from 'vue'
 import flowerUtil from '@/utils/flowerUtil.js'
-import DS_FLOWER_INFO from '@/config/ds.flower.info.js'
 
 // ===================== 1. Props 定义 =====================
 const props = defineProps({
@@ -84,7 +83,7 @@ const isMultiple = computed(() => Array.isArray(props.modelValue))
  */
 const allFlowerList = computed(() => {
   // 直接返回配置文件的鲜花数组，无需任何处理
-  return DS_FLOWER_INFO
+  return flowerUtil.getAllFlowers()[Number(props.gameId)] || []
 })
 
 /**
@@ -199,7 +198,11 @@ watch(
 ) // 多选数组需要深度监听
 
 // ===================== 7. 生命周期 =====================
-onMounted(() => window.addEventListener('click', closeOptions))
+onMounted(() => {
+  flowerUtil.ensureGameMetadata(props.gameId)
+  window.addEventListener('click', closeOptions)
+})
+watch(() => props.gameId, (gameId) => flowerUtil.ensureGameMetadata(gameId))
 onUnmounted(() => window.removeEventListener('click', closeOptions))
 </script>
 

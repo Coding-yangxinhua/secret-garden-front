@@ -30,8 +30,9 @@
         class="custom-stepper__input"
         :class="{ 'custom-stepper__input--error': showValidationError }"
         :value="displayValue"
-        :readonly="inputDisabled"
+        :readonly="inputDisabled || inputReadonly"
         :disabled="inputDisabled"
+        :aria-readonly="inputReadonly ? 'true' : undefined"
         @input="handleInput"
         @blur="handleInputBlur"
         @keydown="handleKeydown"
@@ -83,6 +84,11 @@ const props = defineProps({
     default: false, // 默认不禁用输入框
   },
   // 数值模式相关属性
+  inputReadonly: {
+    // Keep the stepper active while preventing arbitrary keyboard input.
+    type: Boolean,
+    default: false,
+  },
   min: {
     type: Number,
     default: -Infinity,
@@ -295,7 +301,7 @@ watch(
 
 // 15. 输入框手动输入处理
 const handleInput = (e) => {
-  if (props.inputDisabled) return
+  if (props.inputDisabled || props.inputReadonly) return
 
   const inputVal = e.target.value
   originalValue.value = inputVal
@@ -352,7 +358,7 @@ const handleInput = (e) => {
 
 // 16. 输入框失焦处理 - 恢复有效值
 const handleInputBlur = (e) => {
-  if (props.inputDisabled) return
+  if (props.inputDisabled || props.inputReadonly) return
 
   if (isOptionsMode.value) {
     // 选项模式：如果输入无效，恢复到当前有效值
@@ -374,7 +380,7 @@ const handleInputBlur = (e) => {
 
 // 17. 键盘事件处理
 const handleKeydown = (e) => {
-  if (props.inputDisabled) return
+  if (props.inputDisabled || props.inputReadonly) return
 
   // 允许的按键：退格、删除、Tab、Escape、Enter、箭头键、Ctrl+A、Ctrl+C、Ctrl+V、Ctrl+X
   if (

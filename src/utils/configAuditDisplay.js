@@ -1,3 +1,6 @@
+import flowerUtil from '@/utils/flowerUtil'
+import { findConfigAuditPresenter } from '@/utils/configAudit/presenters'
+
 const MODULE_LABELS = {
   userAlts: '小号配置',
   login: '登录设置',
@@ -30,6 +33,10 @@ const PATH_LABELS = {
   'config.autoAccept': '自动接受好友',
   'config.autoSell': '自动上架',
   'config.autoBuy': '自动购买',
+  'config.autoTradeOut': '自动上架',
+  'config.autoTradeIn': '自动购买',
+  'config.trade.outs': '自动上架规则',
+  'config.trade.ins': '自动购买规则',
   'config.autoAd': '自动领取功能',
   'config.autoDonate': '公会建设',
   'config.autoCultivate': '自动鲜花升级',
@@ -60,6 +67,10 @@ const PATH_LABELS = {
   'config.quality.taskPlant.status': '任务种植',
   'config.quality.taskPlant.tasks': '任务种植列表',
   'config.quality.elves.status': '星灵种植',
+  'config.quality.elves.mainSeedId': '星灵种植主花',
+  'config.quality.elves.subSeedId': '星灵种植副花',
+  'config.quality.elves.plantTime': '星灵种植时间',
+  'config.quality.elves.helpCount': '星灵协助次数',
   'config.quality.elves.clearMode': '星灵清地方式',
   'config.quality.elves.harvestMode': '星灵收获方式',
   'config.quality.elves.harvestSpeedMode': '星灵收获加速方式',
@@ -71,6 +82,7 @@ const PATH_LABELS = {
   'config.club.clubPlant.plantMode': '公会种植模式',
   'config.club.clubPlant.priorityMode': '公会种植优先级',
   'config.club.clubPlant.flowerIds': '公会种植鲜花',
+  'config.club.clubPlant.color': '公会种植品质',
   'config.club.clubShare.autoTake': '自动领取分享鲜花',
   'config.club.clubShare.takeMode': '分享鲜花领取方式',
   'config.club.clubShare.takeColors': '允许领取的鲜花品质',
@@ -79,6 +91,8 @@ const PATH_LABELS = {
   'config.club.clubShare.shareMode': '鲜花分享方式',
   'config.club.clubShare.shareColors': '允许分享的鲜花品质',
   'config.club.clubShare.shareFlowerIds': '允许分享的鲜花',
+  'config.race.accepts': '竞赛任务范围',
+  'config.race.flowerIds': '竞赛鲜花范围',
   'config.ad.water.autoWaterAd': '定时水滴',
   'config.ad.water.autoWater': '水桶领取',
   'config.ad.water.maxWaterNum': '水桶领取数量',
@@ -155,6 +169,11 @@ const leafOf = (path) => {
   return parts[parts.length - 1] || ''
 }
 
+const FLOWER_ID_PATHS = new Set([
+  'config.quality.elves.mainSeedId',
+  'config.quality.elves.subSeedId',
+])
+
 const isReadableStoredLabel = (label) =>
   typeof label === 'string' && /[\u3400-\u9fff]/.test(label)
 
@@ -189,13 +208,18 @@ const formatArrayChange = (change) => {
   return `${before.length} ${noun} → ${after.length} ${noun}`
 }
 
-const formatScalar = (change, value) => {
+const formatScalar = (change, value, gameId) => {
   if (value === null || value === undefined || value === '') return '未设置'
   const enumMap = ENUM_LABELS[change.path]
   if (enumMap && Object.prototype.hasOwnProperty.call(enumMap, value)) return enumMap[value]
   if (isSwitchValue(change)) return value === 1 ? '开启' : '关闭'
   if (value === true) return '开启'
   if (value === false) return '关闭'
+  if (FLOWER_ID_PATHS.has(change.path) && Number.isFinite(Number(value))) {
+    const id = Number(value)
+    const name = flowerUtil.getFlowerNameByGameAndFlowerId(gameId, id)
+    return name && name !== '未知鲜花' ? `${name}（${id}）` : `鲜花 ID ${id}`
+  }
   const leaf = leafOf(change.path)
   if (typeof value === 'number') {
     if (['interval', 'duration', 'waitingTime', 'minAdHarvestGap', 'minHarvestGap'].includes(leaf)) {
@@ -207,19 +231,35 @@ const formatScalar = (change, value) => {
   return String(value)
 }
 
-export const configChangeModule = (change) => {
+export const configChangeModule = (change, options = {}) => {
+  const presenter = findConfigAuditPresenter(change)
+  const presentedModule = presenter?.module?.(change, options)
+  if (presentedModule) return presentedModule
+  if (change.path?.startsWith('config.quality.elves.')) {
+    return Number(options.gameId) === 3 ? '花灵种植' : '星灵种植'
+  }
+  if (
+    change.path === 'config.autoTradeOut'
+    || change.path === 'config.autoTradeIn'
+    || change.path?.startsWith('config.trade.')
+  ) return '店铺管理'
   const parts = pathParts(change.path)
   const root = change.path === 'userAlts' ? 'userAlts' : parts[1]
   return MODULE_LABELS[root] || change.module || '配置设置'
 }
 
-export const configChangeLabel = (change) => {
+export const configChangeLabel = (change, options = {}) => {
+  const presenter = findConfigAuditPresenter(change)
+  const presentedLabel = presenter?.label?.(change, options)
+  if (presentedLabel) return presentedLabel
   if (PATH_LABELS[change.path]) return PATH_LABELS[change.path]
   if (isReadableStoredLabel(change.label)) return change.label
   return LEAF_LABELS[leafOf(change.path)] || '配置内容'
 }
 
-export const configChangeSummary = (change) => {
+export const configChangeSummary = (change, options = {}) => {
+  const presenter = findConfigAuditPresenter(change)
+  if (presenter?.summary) return presenter.summary(change, options)
   if (Array.isArray(change.beforeValue) || Array.isArray(change.afterValue)) {
     return formatArrayChange(change)
   }
@@ -229,5 +269,5 @@ export const configChangeSummary = (change) => {
   ) {
     return '详细设置已调整'
   }
-  return `${formatScalar(change, change.beforeValue)} → ${formatScalar(change, change.afterValue)}`
+  return `${formatScalar(change, change.beforeValue, options.gameId)} → ${formatScalar(change, change.afterValue, options.gameId)}`
 }

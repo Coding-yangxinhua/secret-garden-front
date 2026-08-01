@@ -94,7 +94,6 @@
                 :currentUser="currentUser"
                 :friends="friends"
                 :availableSeeds="availableSeeds"
-                :tradeMap="tradeMap"
               />
             </template>
             <template #guild>
@@ -183,6 +182,9 @@
     <bottom-nav
       ref="bottomNavRef"
       :running-status="runningStatus"
+      :session-state="currentUser.sessionState"
+      :config-changes="unsavedConfigChanges"
+      :game-id="currentUser.gameId"
       :exchange-default-open-id="currentUser.openId"
       @save-config="saveConfig"
       @to-log="toLog"
@@ -214,7 +216,7 @@ import SetupGuide from '@/components/SetupGuide.vue'
 import NotificationPanel from '@/components/NotificationPanel.vue'
 import { filterVisibleGameIds, isGameVisible } from '@/config/gameVisibility'
 import { MODULE_GAME_IDS } from '@/config/moduleAvailability'
-import { isEqual } from 'lodash-es'
+import { buildConfigChanges } from '@/utils/configDiff'
 
 // 异步加载组件（按需加载，减少首屏 JS 体积）
 const VersionChecker = defineAsyncComponent(() => import('@/components/VersionChecker.vue'))
@@ -314,7 +316,6 @@ const CACHE_USER_ID_KEY = 'home_cache_user_id'
 const expandStates = ref({})
 
 // 工具映射
-const tradeMap = flowerUtil.getFlowerTradeMap()
 const allFlowers = flowerUtil.getAllFlowers()
 
 // 系统用户
@@ -348,6 +349,11 @@ const currentUser = computed(
       gameUser: {},
       userName: '',
     },
+)
+watch(
+  () => currentUser.value?.gameId,
+  (gameId) => flowerUtil.ensureGameMetadata(gameId),
+  { immediate: true },
 )
 
 const config = computed(
@@ -579,12 +585,10 @@ const visibleSwipeModules = computed(() =>
 )
 
 const normalizeUserRunStatus = (status) => {
-  if (status === 2) return 1
-  if (status === 3) return 0
   return status
 }
 
-// 用户侧只展示已提交的目标状态，内部收敛状态由管理后台诊断。
+// 运行态接口已经拆分，用户侧直接展示启动/运行/停止的真实收敛阶段。
 const runningStatus = computed(() => {
   if (currentUser.value.refreshNeed == 1) return -1
   return normalizeUserRunStatus(currentUser.value.runStatus)
@@ -715,11 +719,18 @@ const mergeRuntimeUser = (runtimeUser) => {
 // 运行态轮询只合并服务状态，绝不替换用户正在编辑的 config/userAlts。
 const getRuntimeState = async () => {
   if (!currentUserId.value || document.hidden) return
+  const requestedUserId = String(currentUserId.value)
+  const requestSequence = ++runtimeStateRequestSequence
   let url = '/config/runtime-state'
-  url += `?userId=${currentUserId.value}`
+  url += `?userId=${requestedUserId}`
   try {
     const { data, code } = await request({ method: 'get', url })
     if (code !== 200 || !data) return
+    if (
+      String(currentUserId.value) !== requestedUserId ||
+      requestSequence < runtimeStateAppliedSequence
+    ) return
+    runtimeStateAppliedSequence = requestSequence
     ;(data.users || []).forEach(mergeRuntimeUser)
     accountInfo.value.scheduleTimeInfo = data.scheduleTimeInfo
     nextRunTime.value =
@@ -732,20 +743,38 @@ const getRuntimeState = async () => {
 
 // 保存配置
 const editableConfigSnapshot = (source = accountInfo.value) => {
+  const compareNullable = (left, right, numeric = false) => {
+    if (left == null && right == null) return 0
+    if (left == null) return -1
+    if (right == null) return 1
+    if (numeric) {
+      const result = Number(left) - Number(right)
+      if (Number.isFinite(result) && result !== 0) return result
+    }
+    return String(left).localeCompare(String(right))
+  }
   const alts = (source?.userAlts || [])
     .map(({ userName, openId, type }) => ({ userName, openId, type }))
-    .sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)))
+    .sort((left, right) =>
+      compareNullable(left.userName, right.userName)
+      || compareNullable(left.openId, right.openId, true)
+      || compareNullable(left.type, right.type, true),
+    )
   return JSON.parse(JSON.stringify({ config: source?.config || null, userAlts: alts }))
 }
 
+const unsavedConfigChanges = computed(() =>
+  buildConfigChanges(savedConfigSnapshot.value, editableConfigSnapshot()),
+)
+// 首屏缓存还没有服务端基线时，启动仍需走一次保存以避免把缓存配置当成已确认配置。
+// 但此时不展示数量，因为我们无法把“未知基线”伪装成准确的字段差异。
 const hasUnsavedChanges = computed(() =>
-  savedConfigSnapshot.value == null
-    ? true
-    : !isEqual(editableConfigSnapshot(), savedConfigSnapshot.value),
+  savedConfigSnapshot.value == null || unsavedConfigChanges.value.length > 0,
 )
 
 const saveConfig = async ({ silent = false } = {}) => {
   if (!accountInfo.value) return
+  if (!hasUnsavedChanges.value) return true
   let url = '/config/update'
   if (currentUserId.value) url += `?userId=${currentUserId.value}`
 
@@ -788,15 +817,23 @@ const applyRunStatus = (userId, runStatus) => {
   if (user.sessionState) {
     user.sessionState = {
       ...user.sessionState,
-      desiredState: runStatus === 0 ? 'STOP' : 'RUN',
-      displayState: runStatus === 0 ? 'PAUSED' : 'ENABLED',
+      desiredState: runStatus === 0 || runStatus === 3 ? 'STOP' : 'RUN',
+      displayState:
+        runStatus === 3 ? 'STOPPING' : runStatus === 2 ? 'STARTING' : runStatus === 0 ? 'PAUSED' : 'ENABLED',
+      displayPhase:
+        runStatus === 3 ? 'STOPPING' : runStatus === 2 ? 'STARTING' : runStatus === 0 ? 'PAUSED' : 'RUNNING',
+      displayReason: 'MANUAL',
       plannedAction: null,
       plannedAt: null,
       plannedRemainMs: 0,
+      nextActionAt: null,
+      retryAt: null,
+      canStart: runStatus === 0,
+      canStop: runStatus === 1 || runStatus === 2,
     }
   }
   if (
-    runStatus === 0 &&
+    (runStatus === 0 || runStatus === 3) &&
     user.subscribe?.pauseEnable === 1 &&
     !(Number(user.subscribe.pauseTime) > 0)
   ) {
@@ -807,7 +844,9 @@ const applyRunStatus = (userId, runStatus) => {
   cacheAccountInfo(accountInfo.value)
 }
 
-let billingRefreshToken = 0
+let runtimeConvergenceToken = 0
+let runtimeStateRequestSequence = 0
+let runtimeStateAppliedSequence = 0
 
 const billingDisplayMatches = (enabled) => {
   const subscribe = currentUser.value?.subscribe
@@ -816,33 +855,43 @@ const billingDisplayMatches = (enabled) => {
   return enabled ? !paused : paused
 }
 
-const refreshBillingDisplay = async (userId, enabled, token) => {
+const runtimeDisplayMatches = (enabled) => {
+  const sessionState = currentUser.value?.sessionState
+  const phase = sessionState?.displayPhase
+  if (phase) return enabled ? phase === 'RUNNING' : phase === 'PAUSED' || phase === 'ACTION_REQUIRED'
+  return enabled ? sessionState?.displayState === 'ENABLED' : sessionState?.displayState === 'PAUSED'
+}
+
+const refreshRuntimeConvergence = async (userId, enabled, token) => {
   const delays = [500, 1000, 1500, 2000, 3000, 5000, 8000, 10000]
   for (const delay of delays) {
     await new Promise((resolve) => setTimeout(resolve, delay))
-    if (token !== billingRefreshToken || String(currentUserId.value) !== String(userId)) return
+    if (token !== runtimeConvergenceToken || String(currentUserId.value) !== String(userId)) return
     await getRuntimeState()
-    if (billingDisplayMatches(enabled)) return
+    if (runtimeDisplayMatches(enabled) && billingDisplayMatches(enabled)) return
   }
 }
 
 // 启动/停止
-const triggerRobot = async (isBatch = false) => {
+const triggerRobot = async (isBatch = false, projectedDesiredState = null) => {
   if (!accountInfo.value) return
-  const refreshToken = ++billingRefreshToken
+  const convergenceToken = ++runtimeConvergenceToken
   const currentStatus = runningStatus.value
-  let desiredState
-  if (currentStatus == 0) {
+  let desiredState = !isBatch && ['RUN', 'STOP'].includes(projectedDesiredState)
+    ? projectedDesiredState
+    : null
+  if (!desiredState && currentStatus == 0) desiredState = 'RUN'
+  if (!desiredState && (currentStatus == 1 || currentStatus == 2)) desiredState = 'STOP'
+  if (!desiredState) return
+
+  if (desiredState === 'RUN') {
     if (hasUnsavedChanges.value && !(await saveConfig({ silent: true }))) return
-    desiredState = 'RUN'
-  } else if (currentStatus == 1 || currentStatus == 2) {
-    desiredState = 'STOP'
-  } else return
+  }
 
   saveToast.value = showLoadingToast({
     duration: 0,
     forbidClick: true,
-    message: `${isBatch ? '一键' : ''}${currentStatus == 0 ? '启动' : '停止'}中...`,
+    message: `${isBatch ? '一键' : ''}${desiredState === 'RUN' ? '启动' : '停止'}中...`,
     loadingType: 'spinner',
   })
 
@@ -873,7 +922,7 @@ const triggerRobot = async (isBatch = false) => {
   const successfulAccounts = accounts.filter((account) => account.success)
   const failedAccounts = accounts.filter((account) => !account.success)
   successfulAccounts.forEach((account) => {
-    applyRunStatus(account.userId, desiredState === 'RUN' ? 1 : 0)
+    applyRunStatus(account.userId, desiredState === 'RUN' ? 2 : 3)
   })
   const success = successfulAccounts.length
   const fail = failedAccounts.length
@@ -890,14 +939,19 @@ const triggerRobot = async (isBatch = false) => {
   const currentUserWasUpdated = successfulAccounts.some(
     (account) => String(account.userId) === String(currentUserId.value),
   )
-  if (success > 0 && currentUserWasUpdated && !billingDisplayMatches(currentStatus == 0)) {
-    void refreshBillingDisplay(currentUserId.value, currentStatus == 0, refreshToken)
+  const enabling = desiredState === 'RUN'
+  if (
+    success > 0 &&
+    currentUserWasUpdated &&
+    (!runtimeDisplayMatches(enabling) || !billingDisplayMatches(enabling))
+  ) {
+    void refreshRuntimeConvergence(currentUserId.value, enabling, convergenceToken)
   }
 }
 
 // 用户切换
 const handleUserChange = async (newUserId, restart = false) => {
-  billingRefreshToken++
+  runtimeConvergenceToken++
   currentUserId.value = newUserId
   persistCurrentUserId(newUserId)
   // 切换用户，清除旧缓存；接口返回后会重新写入新缓存
@@ -917,7 +971,10 @@ const restartRobot = async () => {
 }
 
 // 其他方法
-const toLog = () => router.push({ name: 'log', query: { userId: currentUser.value.id } })
+const toLog = () => router.push({
+  name: 'log',
+  query: { userId: currentUser.value.id, gameId: currentUser.value.gameId },
+})
 const openAccountModal = () => {
   if (!systemUserLocal.value) return router.push({ name: 'login' })
   // 通过 BottomNav 的 AccountBindSheet 子组件打开账号绑定
@@ -1047,7 +1104,7 @@ onMounted(() => {
 
   // 组件卸载时清除定时器，避免离开页面后仍在请求
   onUnmounted(() => {
-    billingRefreshToken++
+    runtimeConvergenceToken++
     clearInterval(interval)
     document.removeEventListener('visibilitychange', handleVisibilityChange)
   })

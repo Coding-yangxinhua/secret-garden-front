@@ -75,7 +75,6 @@
 
 <script setup>
 import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
-import { DS_ARRANGE_INFO } from '@/config/ds.arrange.info.js'
 import flowerUtil from '@/utils/flowerUtil.js'
 
 const props = defineProps({
@@ -138,12 +137,10 @@ const getFlowerNameById = (flowerId) => {
   return flowerUtil.getFlowerNameByGameAndFlowerId(props.gameId, flowerId) || '未知鲜花'
 }
 
-const floristryData = ref(DS_ARRANGE_INFO)
+const floristryData = computed(() => flowerUtil.getArrangementCatalog(props.gameId))
 
 const flowerList = computed(() => {
-  return Object.values(floristryData.value).map((item) =>
-    item.flowers.split(',').map((str) => Number(str.trim())),
-  )
+  return floristryData.value.map((item) => item.flowers)
 })
 
 const options1 = computed(() =>
@@ -183,10 +180,10 @@ const filterOptions3 = computed(() =>
 
 const matchFloristryId = computed(() => {
   if (!selected1.value || !selected2.value || !selected3.value) return ''
-  for (const [floristryId, item] of Object.entries(floristryData.value)) {
-    const f = item.flowers.split(',').map(Number)
+  for (const item of floristryData.value) {
+    const f = item.flowers
     if (f[0] === selected1.value && f[1] === selected2.value && f[2] === selected3.value) {
-      return floristryId
+      return item.id
     }
   }
   return ''
@@ -205,9 +202,9 @@ watch(
       selected1.value = selected2.value = selected3.value = ''
       return
     }
-    const item = floristryData.value[newId]
+    const item = floristryData.value.find((value) => String(value.id) === String(newId))
     if (item) {
-      const [f1, f2, f3] = item.flowers.split(',').map(Number)
+      const [f1, f2, f3] = item.flowers
       selected1.value = f1
       selected2.value = f2
       selected3.value = f3
@@ -263,9 +260,11 @@ const closeAllOptions = (e) => {
 }
 
 onMounted(() => {
+  flowerUtil.ensureGameMetadata(props.gameId)
   window.addEventListener('click', closeAllOptions)
   window.addEventListener('scroll', handleScroll, true)
 })
+watch(() => props.gameId, (gameId) => flowerUtil.ensureGameMetadata(gameId))
 onUnmounted(() => {
   window.removeEventListener('click', closeAllOptions)
   window.removeEventListener('scroll', handleScroll, true)

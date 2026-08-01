@@ -16,7 +16,7 @@
         <div class="trade-section-head">
           <div class="trade-section-copy">
             <div class="trade-section-title">自动上架</div>
-            <div class="trade-section-desc">使用免费次数自动补充空闲摊位</div>
+            <div class="trade-section-desc">按设定次数补充空闲摊位，每次自动上架最大数量</div>
           </div>
           <van-switch
             :modelValue="localConfig.autoTradeOut"
@@ -50,15 +50,23 @@
                 v-for="(out, index) in localConfig.trade.outs"
                 :key="`out-${index}`"
                 class="trade-rule-card"
+                :class="{ 'is-collapsed': !isOutRuleExpanded(index) }"
               >
                 <div class="trade-rule-head">
-                  <div class="trade-rule-identity">
+                  <button
+                    type="button"
+                    class="trade-rule-toggle"
+                    :aria-expanded="isOutRuleExpanded(index)"
+                    :aria-label="`${isOutRuleExpanded(index) ? '收起' : '展开'}上架规则 ${index + 1}`"
+                    @click="toggleOutRule(index)"
+                  >
                     <span class="trade-rule-index">{{ index + 1 }}</span>
-                    <div>
+                    <span class="trade-rule-copy">
                       <strong>{{ out.seedName || '未选择鲜花' }}</strong>
-                      <span>上架规则</span>
-                    </div>
-                  </div>
+                      <small>{{ isOutRuleExpanded(index) ? '上架规则' : outRuleSummary(out) }}</small>
+                    </span>
+                    <van-icon :name="isOutRuleExpanded(index) ? 'arrow-up' : 'arrow-down'" size="13" />
+                  </button>
                   <div class="trade-rule-actions">
                     <span class="trade-rule-enabled">{{ out.enable ? '已启用' : '已停用' }}</span>
                     <van-switch
@@ -77,7 +85,8 @@
                   </div>
                 </div>
 
-                <div class="trade-rule-grid">
+                <Transition name="rule-reveal">
+                <div v-show="isOutRuleExpanded(index)" class="trade-rule-grid">
                   <div class="trade-field trade-field--selector">
                     <div class="trade-field-label">上架鲜花</div>
                     <button class="trade-selector" @click="editOutFlower(out)">
@@ -100,11 +109,11 @@
                   </div>
 
                   <div class="trade-field">
-                    <div class="trade-field-label">数量</div>
+                    <div class="trade-field-label">上架次数</div>
                     <div class="trade-control-surface">
                       <van-stepper
                         v-model="out.count"
-                        :min="-1"
+                        :min="1"
                         :step="1"
                         integer
                         size="small"
@@ -127,6 +136,7 @@
                     />
                   </div>
                 </div>
+                </Transition>
               </article>
             </div>
 
@@ -181,15 +191,23 @@
                 v-for="(inc, index) in localConfig.trade.ins"
                 :key="`in-${index}`"
                 class="trade-rule-card"
+                :class="{ 'is-collapsed': !isInRuleExpanded(index) }"
               >
                 <div class="trade-rule-head">
-                  <div class="trade-rule-identity">
+                  <button
+                    type="button"
+                    class="trade-rule-toggle"
+                    :aria-expanded="isInRuleExpanded(index)"
+                    :aria-label="`${isInRuleExpanded(index) ? '收起' : '展开'}购买规则 ${index + 1}`"
+                    @click="toggleInRule(index)"
+                  >
                     <span class="trade-rule-index">{{ index + 1 }}</span>
-                    <div>
+                    <span class="trade-rule-copy">
                       <strong>{{ inc.townName || '未选择账号' }}</strong>
-                      <span>{{ inc.seedName || '未选择鲜花' }}</span>
-                    </div>
-                  </div>
+                      <small>{{ isInRuleExpanded(index) ? (inc.seedName || '未选择鲜花') : inRuleSummary(inc) }}</small>
+                    </span>
+                    <van-icon :name="isInRuleExpanded(index) ? 'arrow-up' : 'arrow-down'" size="13" />
+                  </button>
                   <div class="trade-rule-actions">
                     <span class="trade-rule-enabled">{{ inc.enable ? '已启用' : '已停用' }}</span>
                     <van-switch
@@ -208,7 +226,8 @@
                   </div>
                 </div>
 
-                <div class="trade-rule-grid">
+                <Transition name="rule-reveal">
+                <div v-show="isInRuleExpanded(index)" class="trade-rule-grid">
                   <div class="trade-field trade-field--selector">
                     <div class="trade-field-label">购买账号</div>
                     <button class="trade-selector" @click="editInFriend(inc)">
@@ -231,7 +250,7 @@
                       <custom-array-stepper
                         :options="getTradePriceOptions(inc)"
                         :default-value="getTradePriceOptions(inc)[1] || 0"
-                        :inputDisabled="true"
+                        :input-readonly="true"
                         v-model="inc.price"
                         size="small"
                         @change="updateConfig"
@@ -240,12 +259,12 @@
                   </div>
 
                   <div class="trade-field">
-                    <div class="trade-field-label">每日上限</div>
+                    <div class="trade-field-label">架子数量</div>
                     <div class="trade-control-surface">
                       <van-stepper
                         v-model="inc.count"
-                        :min="-1"
-                        :step="100"
+                        :min="1"
+                        :step="1"
                         integer
                         size="small"
                         @change="updateConfig"
@@ -267,6 +286,7 @@
                     />
                   </div>
                 </div>
+                </Transition>
               </article>
             </div>
 
@@ -443,6 +463,7 @@ import { showNotify } from 'vant'
 import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
 import ModernSheet from '@/components/ModernSheet.vue'
 import request from '@/utils/request'
+import flowerUtil from '@/utils/flowerUtil'
 
 const props = defineProps({
   modelValue: {
@@ -453,7 +474,6 @@ const props = defineProps({
   currentUser: { type: Object, required: true },
   friends: { type: Array, default: () => [] },
   availableSeeds: { type: Array, default: () => [] },
-  tradeMap: { type: Map, default: () => new Map() },
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -461,6 +481,21 @@ const restrictedTargetPolicy = computed(() => Number(props.currentUser?.gameId) 
 const tradeTargets = ref([])
 const tradeTargetsLoading = ref(false)
 const tradeTargetsError = ref('')
+
+const createRuleId = () => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') return crypto.randomUUID()
+  return `rule-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+}
+
+const legacyRuleId = (rule, index) => {
+  const source = `${index}|${rule?.seedId ?? ''}|${rule?.price ?? ''}|${rule?.password ?? ''}`
+  let hash = 2166136261
+  for (let i = 0; i < source.length; i += 1) {
+    hash ^= source.charCodeAt(i)
+    hash = Math.imul(hash, 16777619)
+  }
+  return `legacy-${(hash >>> 0).toString(16)}`
+}
 
 const loadTradeTargets = async () => {
   if (!restrictedTargetPolicy.value || !props.currentUser?.id) return
@@ -489,10 +524,41 @@ const normalizeConfig = (value) => {
   if (!normalized.trade) normalized.trade = {}
   if (!Array.isArray(normalized.trade.outs)) normalized.trade.outs = []
   if (!Array.isArray(normalized.trade.ins)) normalized.trade.ins = []
+  normalized.trade.outs = normalized.trade.outs.map((rule, index) => ({
+    ...rule,
+    ruleId: rule?.ruleId || legacyRuleId(rule, index),
+  }))
+  normalized.trade.ins = normalized.trade.ins.map((rule) => ({
+    ...rule,
+    count: Number(rule?.count) > 0 ? Math.floor(Number(rule.count)) : 1,
+  }))
   return normalized
 }
 
 const localConfig = ref(normalizeConfig(props.modelValue))
+const expandedOutRules = ref([])
+const expandedInRules = ref([])
+
+const isOutRuleExpanded = (index) => expandedOutRules.value[index] === true
+const isInRuleExpanded = (index) => expandedInRules.value[index] === true
+const toggleOutRule = (index) => {
+  const next = [...expandedOutRules.value]
+  next[index] = !isOutRuleExpanded(index)
+  expandedOutRules.value = next
+}
+const toggleInRule = (index) => {
+  const next = [...expandedInRules.value]
+  next[index] = !isInRuleExpanded(index)
+  expandedInRules.value = next
+}
+const displayRulePrice = (price) => {
+  if (price === null || price === undefined || price === '') return '未设置'
+  return String(price)
+}
+const outRuleSummary = (rule) =>
+  `${rule?.seedName || '未选择鲜花'} · 价格 ${displayRulePrice(rule?.price)} · ${Math.max(1, Number(rule?.count) || 1)} 次`
+const inRuleSummary = (rule) =>
+  `${rule?.seedName || '未选择鲜花'} · 最高 ${displayRulePrice(rule?.price)} · ${Math.max(1, Number(rule?.count) || 1)} 个架子`
 
 watch(
   () => props.modelValue,
@@ -507,10 +573,13 @@ const updateConfig = () => {
 }
 
 // ==================== 价格选项 ====================
+const tradePriceLevels = Object.freeze(['低价', '平价', '高价'])
+
 const getTradePriceOptions = (item) => {
-  if (!item || !item.seedId || item.seedId === '-1' || item.seedId === '-2') return [0]
-  const trade = props.tradeMap.get(item.seedId)
-  return trade ? [trade.minPrice, trade.defaultPrice, trade.maxPrice] : [0]
+  if (!item || item.seedId === null || item.seedId === undefined) return [0]
+  if (Number(item.seedId) === -1) return tradePriceLevels
+  if (Number(item.seedId) === -2) return [0]
+  return flowerUtil.getTradePriceOptions(props.currentUser?.gameId, item.seedId)
 }
 
 // ==================== 花种选择 ====================
@@ -520,7 +589,9 @@ const editingItem = ref(null)
 const filteredSeeds = ref([])
 
 const getSeedOptions = () =>
-  [...(props.availableSeeds || [])].map((s) => ({ value: s.value, text: s.text }))
+  [...(props.availableSeeds || [])]
+    .filter((seed) => flowerUtil.getTradePriceOptions(props.currentUser?.gameId, seed.value).length === 3)
+    .map((seed) => ({ value: seed.value, text: seed.text }))
 
 watch(
   () => props.availableSeeds,
@@ -554,9 +625,14 @@ const removeTextAfterBracket = (s) => {
 }
 
 const confirmFlower = ({ selectedOptions }) => {
-  if (editingItem.value) {
-    editingItem.value.seedId = selectedOptions[0].value
-    editingItem.value.seedName = removeTextAfterBracket(selectedOptions[0].text)
+  const selected = selectedOptions?.[0]
+  if (editingItem.value && selected) {
+    editingItem.value.seedId = selected.value
+    editingItem.value.seedName = removeTextAfterBracket(selected.text)
+    editingItem.value.price = flowerUtil.getTradePriceOptions(
+      props.currentUser?.gameId,
+      selected.value,
+    )[1] || 0
     updateConfig()
   }
   showFlowerPicker.value = false
@@ -654,18 +730,23 @@ const ensureTrade = () => {
 const addTradeOut = () => {
   ensureTrade()
   localConfig.value.trade.outs.push({
+    ruleId: createRuleId(),
     seedId: '-2',
     seedName: '无',
     price: 0,
-    count: -1,
+    count: 1,
     enable: true,
     password: '',
   })
+  expandedOutRules.value = [...expandedOutRules.value, true]
   updateConfig()
 }
 
 const deleteTradeOut = (index) => {
   localConfig.value.trade.outs.splice(index, 1)
+  const next = [...expandedOutRules.value]
+  next.splice(index, 1)
+  expandedOutRules.value = next
   updateConfig()
   showNotify({ type: 'success', message: '删除成功', duration: 1000 })
 }
@@ -678,7 +759,7 @@ const addTradeIn = () => {
     seedId: '-1',
     seedName: '所有花',
     price: 0,
-    count: -1,
+    count: 1,
     enable: true,
     password: '',
   })
@@ -693,6 +774,7 @@ const addTradeIn = () => {
     added.grantId = null
     added.grantVersion = null
   }
+  expandedInRules.value = [...expandedInRules.value, true]
   updateConfig()
 }
 
@@ -785,6 +867,9 @@ const shareInviteLink = async () => {
 
 const deleteTradeIn = (index) => {
   localConfig.value.trade.ins.splice(index, 1)
+  const next = [...expandedInRules.value]
+  next.splice(index, 1)
+  expandedInRules.value = next
   updateConfig()
   showNotify({ type: 'success', message: '删除成功', duration: 1000 })
 }
@@ -964,40 +1049,65 @@ const deleteTradeIn = (index) => {
   border-bottom: 1px solid rgba(60, 60, 67, 0.065);
 }
 
-.trade-rule-identity,
 .trade-rule-actions {
   display: flex;
   align-items: center;
   min-width: 0;
 }
 
-.trade-rule-identity {
+.trade-rule-toggle {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
   gap: 9px;
+  min-width: 0;
+  min-height: 44px;
+  margin: -3px 0;
+  padding: 3px 4px 3px 0;
+  border: 0;
+  border-radius: 11px;
+  color: inherit;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.trade-rule-identity > div {
+.trade-rule-toggle:active {
+  transform: scale(0.985);
+}
+
+.trade-rule-copy {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
   gap: 2px;
 }
 
-.trade-rule-identity strong,
-.trade-rule-identity span {
+.trade-rule-copy strong,
+.trade-rule-copy small {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-.trade-rule-identity strong {
+.trade-rule-copy strong {
   color: #1d1d1f;
   font-size: 13px;
   font-weight: 650;
 }
 
-.trade-rule-identity span {
+.trade-rule-copy small {
   color: #8e8e93;
   font-size: 10px;
+  line-height: 1.35;
+}
+
+.trade-rule-toggle > .van-icon {
+  flex: 0 0 auto;
+  color: #8e8e93;
+  transition: color 140ms ease;
 }
 
 .trade-rule-index {
@@ -1016,6 +1126,34 @@ const deleteTradeIn = (index) => {
 .trade-rule-actions {
   flex: 0 0 auto;
   gap: 7px;
+}
+
+.trade-rule-card.is-collapsed .trade-rule-head {
+  padding-bottom: 0;
+  border-bottom-color: transparent;
+}
+
+.rule-reveal-enter-active,
+.rule-reveal-leave-active {
+  overflow: hidden;
+  transition:
+    opacity 180ms ease,
+    transform 220ms cubic-bezier(0.16, 1, 0.3, 1),
+    max-height 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.rule-reveal-enter-from,
+.rule-reveal-leave-to {
+  max-height: 0;
+  opacity: 0;
+  transform: translateY(-4px);
+}
+
+.rule-reveal-enter-to,
+.rule-reveal-leave-from {
+  max-height: 520px;
+  opacity: 1;
+  transform: translateY(0);
 }
 
 .trade-rule-enabled {
@@ -1622,12 +1760,15 @@ const deleteTradeIn = (index) => {
   .trade-selector,
   .trade-add-btn,
   .trade-delete-btn,
+  .trade-rule-toggle,
   .trade-account-option,
   .trade-invite-entry,
   .trade-primary-action,
   .trade-secondary-action,
   .section-reveal-enter-active,
-  .section-reveal-leave-active {
+  .section-reveal-leave-active,
+  .rule-reveal-enter-active,
+  .rule-reveal-leave-active {
     transition: none;
   }
 }

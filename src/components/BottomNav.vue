@@ -3,8 +3,19 @@
   <div class="bottom-nav">
     <div class="nav-container">
       <!-- 保存配置 -->
-      <div class="nav-item" @click="emit('saveConfig')">
-        <cute-icon name="save"></cute-icon>
+      <div class="nav-item save-nav-item" @click="emit('saveConfig')">
+        <div class="save-icon-wrap">
+          <cute-icon name="save"></cute-icon>
+          <button
+            v-if="configChanges.length"
+            type="button"
+            class="config-change-badge"
+            :aria-label="`查看 ${configChanges.length} 项未保存配置`"
+            @click.stop="showConfigChanges = true"
+          >
+            {{ configChanges.length > 99 ? '99+' : configChanges.length }}
+          </button>
+        </div>
         <span>保存配置</span>
       </div>
 
@@ -22,29 +33,15 @@
       <!-- 中心大按钮 -->
       <div
         class="nav-center-item"
-        :class="{ disabled: displayRunningStatus === -1 }"
+        :class="{ disabled: actionPending }"
         @click="handleTriggerRobot"
       >
         <cute-icon
-          :name="displayRunningStatus == 0 ? 'play' : displayRunningStatus == -1 ? 'replay' : 'pause'"
-          :color="displayRunningStatus == 0 ? '#52c41a' : displayRunningStatus == -1 ? '#d9d9d9' : '#ff6767'"
+          :name="actionIcon"
+          :color="actionColor"
           size="24"
         />
-        <span>
-          {{
-            isBatchOperate
-              ? displayRunningStatus == 0
-                ? '一键启动'
-                : displayRunningStatus == -1
-                  ? '未就绪'
-                  : '一键停止'
-              : displayRunningStatus == 0
-                ? '启用'
-                : displayRunningStatus == -1
-                  ? '未就绪'
-                  : '停止'
-          }}
-        </span>
+        <span>{{ actionLabel }}</span>
       </div>
 
       <!-- 更多 -->
@@ -144,6 +141,25 @@
       <div class="modern-sheet-safe-bottom"></div>
     </ModernSheet>
 
+    <ModernSheet v-model="showConfigChanges" title="未保存的配置">
+      <div class="config-change-sheet" data-sheet-scroll>
+        <div class="config-change-summary" role="status">
+          <span class="config-change-summary-count">{{ configChanges.length }}</span>
+          <div>
+            <strong>项配置等待保存</strong>
+            <span>确认后将同步到当前游戏账号</span>
+          </div>
+        </div>
+        <ConfigChangeDetails :changes="configChanges" :game-id="gameId" />
+      </div>
+      <div class="config-change-actions">
+        <button type="button" class="config-change-save" @click="saveFromChangeSheet">
+          保存 {{ configChanges.length }} 项修改
+        </button>
+      </div>
+      <div class="modern-sheet-safe-bottom"></div>
+    </ModernSheet>
+
     <!-- 🍎 兑换码兑换 Sheet -->
     <ExchangeSheet
       ref="exchangeSheetRef"
@@ -212,6 +228,7 @@ import ExtraRewardPanel from './ExtraRewardPanel.vue'
 import InvitationPanel from './InvitationPanel.vue'
 import GroupBindCard from './GroupBindCard.vue'
 import TradeAuthorizationSheet from './TradeAuthorizationSheet.vue'
+import ConfigChangeDetails from './ConfigChangeDetails.vue'
 
 const userStore = useUserStore()
 const systemUser = storeToRefs(userStore).userInfo
@@ -220,6 +237,7 @@ const systemUser = storeToRefs(userStore).userInfo
 const exchangeSheetRef = ref(null)
 const accountBindSheetRef = ref(null)
 const showTradeAuthorization = ref(false)
+const showConfigChanges = ref(false)
 
 const openTradeAuthorization = () => {
   showMoreMenu.value = false
@@ -237,13 +255,73 @@ const handleExchangeSuccess = () => {
 // 原有 props 和 emits
 const props = defineProps({
   runningStatus: { type: Number, default: 0 },
+  sessionState: { type: Object, default: null },
   exchangeDefaultOpenId: { type: String, default: '' },
+  configChanges: { type: Array, default: () => [] },
+  gameId: { type: [String, Number], default: '' },
 })
 const emit = defineEmits(['saveConfig', 'toLog', 'triggerRobot', 'logout'])
+const saveFromChangeSheet = () => {
+  showConfigChanges.value = false
+  emit('saveConfig')
+}
+
+watch(
+  () => props.configChanges.length,
+  (count) => {
+    if (!count) showConfigChanges.value = false
+  },
+)
+const isBatchOperate = ref(localStorage.getItem('robot_batch_operate') === 'true')
+watch(isBatchOperate, (val) => localStorage.setItem('robot_batch_operate', val))
+
 const displayRunningStatus = computed(() => {
   if (props.runningStatus === 2) return 1
-  if (props.runningStatus === 3) return 0
   return props.runningStatus
+})
+const sessionAction = computed(() => {
+  if (isBatchOperate.value || !props.sessionState?.displayPhase) {
+    if (displayRunningStatus.value === -1 || displayRunningStatus.value === 3) return 'DISABLED'
+    return displayRunningStatus.value === 0 ? 'START' : 'STOP'
+  }
+
+  const { desiredState, displayPhase, canStart, canStop } = props.sessionState
+  if (displayPhase === 'STOPPING' || displayPhase === 'ACTION_REQUIRED') return 'DISABLED'
+  if (desiredState === 'RUN') return canStop ? 'STOP' : 'DISABLED'
+  return canStart ? 'START' : 'DISABLED'
+})
+const actionPending = computed(() => sessionAction.value === 'DISABLED')
+const actionIcon = computed(() => {
+  if (sessionAction.value === 'START') return 'play'
+  if (props.sessionState?.displayPhase === 'STOPPING' || displayRunningStatus.value === 3) return 'grid'
+  if (sessionAction.value === 'DISABLED') return 'replay'
+  return 'pause'
+})
+const actionColor = computed(() => {
+  if (sessionAction.value === 'START') return '#52c41a'
+  if (props.sessionState?.displayPhase === 'STOPPING' || displayRunningStatus.value === 3) return '#ff9500'
+  if (sessionAction.value === 'DISABLED') return '#d9d9d9'
+  return '#ff6767'
+})
+const actionLabel = computed(() => {
+  if (isBatchOperate.value) {
+    if (displayRunningStatus.value === -1) return '未就绪'
+    if (displayRunningStatus.value === 3) return '停止中'
+    return sessionAction.value === 'START' ? '一键启动' : '一键停止'
+  }
+  if (props.sessionState?.displayPhase === 'STOPPING') return '停止中'
+  if (props.sessionState?.displayPhase === 'ACTION_REQUIRED') return '暂不可用'
+  if (sessionAction.value === 'DISABLED') return '未就绪'
+  if (sessionAction.value === 'START') {
+    return props.sessionState?.displayPhase === 'WAITING' ? '立即启动' : '启用'
+  }
+  if (
+    props.sessionState?.displayPhase === 'WAITING' &&
+    ['NO_ELIGIBLE_NODE', 'FORCE_OUT_RELOGIN'].includes(props.sessionState?.displayReason)
+  ) {
+    return '取消等待'
+  }
+  return '停止'
 })
 
 // 在其他状态声明后添加
@@ -297,11 +375,10 @@ const onGroupBindGoExchange = () => {
 }
 
 // 批量操作
-const isBatchOperate = ref(localStorage.getItem('robot_batch_operate') === 'true')
-watch(isBatchOperate, (val) => localStorage.setItem('robot_batch_operate', val))
 const handleTriggerRobot = () => {
-  if (displayRunningStatus.value === -1) return
-  emit('triggerRobot', isBatchOperate.value)
+  if (actionPending.value) return
+  const desiredState = sessionAction.value === 'START' ? 'RUN' : 'STOP'
+  emit('triggerRobot', isBatchOperate.value, desiredState)
 }
 
 // 弹窗状态
@@ -401,6 +478,132 @@ defineExpose({
 }
 .nav-item:hover {
   background-color: #f5f7fa;
+}
+.save-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+}
+.config-change-badge {
+  position: absolute;
+  top: -8px;
+  right: -13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border: 2px solid rgba(255, 255, 255, 0.96);
+  border-radius: 9px;
+  background: #ff3b30;
+  color: #fff;
+  font: 700 10px/1 system-ui, sans-serif;
+  cursor: pointer;
+  box-sizing: border-box;
+}
+.config-change-sheet {
+  --config-audit-accent: #ff6767;
+  max-height: min(58vh, 540px);
+  padding: 2px 16px 18px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.config-change-summary {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin: 0 2px 18px;
+  color: #1c1c1e;
+}
+.config-change-summary-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: rgba(255, 103, 103, 0.11);
+  color: #f4515e;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.config-change-summary div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.config-change-summary strong {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.config-change-summary div span {
+  color: rgba(60, 60, 67, 0.58);
+  font-size: 12px;
+  line-height: 1.35;
+}
+.config-change-actions {
+  position: relative;
+  padding: 8px 16px 4px;
+  background: rgba(250, 249, 251, 0.78);
+  backdrop-filter: blur(24px) saturate(1.5);
+  -webkit-backdrop-filter: blur(24px) saturate(1.5);
+}
+.config-change-actions::before {
+  content: '';
+  position: absolute;
+  top: -12px;
+  right: 0;
+  left: 0;
+  height: 12px;
+  background: linear-gradient(to bottom, transparent, rgba(250, 249, 251, 0.72));
+  pointer-events: none;
+}
+.config-change-save {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 10px;
+  background: #ff6767;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.2),
+    0 3px 9px rgba(214, 73, 83, 0.16);
+  color: #fff;
+  font: 600 14px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  letter-spacing: 0;
+  cursor: pointer;
+  transition:
+    transform 0.16s cubic-bezier(0.2, 0, 0, 1),
+    filter 0.16s ease,
+    box-shadow 0.16s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+.config-change-save:active {
+  transform: scale(0.98);
+  filter: brightness(0.94);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 1px 5px rgba(214, 73, 83, 0.14);
+}
+@media (prefers-reduced-motion: reduce) {
+  .config-change-save { transition: filter 0.12s ease; }
+  .config-change-save:active { transform: none; }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .config-change-actions {
+    background: #faf9fb;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 .nav-center-item {
   display: flex;

@@ -68,7 +68,6 @@
           :currentUser="currentUser"
           :friends="friends"
           :availableSeeds="availableSeeds"
-          :tradeMap="tradeMap"
         />
       </template>
       <template #guild>
@@ -148,9 +147,13 @@ const selectedModule = ref('enable')
 const swipeDirection = ref('horizontal')
 const expandStates = ref({})
 const allFlowers = flowerUtil.getAllFlowers()
-const tradeMap = flowerUtil.getFlowerTradeMap()
 
 const currentUser = computed(() => props.accountInfo?.systemUser?.currentUser || null)
+watch(
+  () => currentUser.value?.gameId,
+  (gameId) => flowerUtil.ensureGameMetadata(gameId),
+  { immediate: true },
+)
 const config = computed(() => props.accountInfo?.config || null)
 const friends = computed(() =>
   (currentUser.value?.gameUser?.friends || []).map((friend) => ({

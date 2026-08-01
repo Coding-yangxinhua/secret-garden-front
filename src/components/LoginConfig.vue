@@ -72,7 +72,7 @@
       <!-- 循环上号 -->
       <div class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">循环上号（V1）</div>
+          <div class="apple-cell-title">循环上号</div>
           <div class="apple-cell-label">
             <div
               v-if="innerLogin.loop?.status == 1 && scheduleTimeInfo"
@@ -165,7 +165,7 @@
       <!-- 定时上号 -->
       <div class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">定时上号（V1）</div>
+          <div class="apple-cell-title">定时上号</div>
           <div class="apple-cell-label">
             <div
               v-if="innerLogin.scheduled.status == 1 && scheduleTimeInfo"

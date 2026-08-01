@@ -257,6 +257,7 @@ const viewLogs = (user) => {
     name: 'log',
     query: {
       userId: user.id,
+      gameId: user.gameId,
       manageAccess: 'true',
       gameUserKeyword: keyword.value || undefined,
       accountName: user.nickName || user.userName || undefined,

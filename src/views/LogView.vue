@@ -282,7 +282,6 @@
                 <span class="log-time">{{ formatTime(item.gmtCreate) }}</span>
               </div>
               <div class="config-log-actions">
-                <span class="change-count">{{ item.changeCount }} 项修改</span>
                 <button
                   type="button"
                   class="config-expand-btn"
@@ -290,20 +289,21 @@
                   :title="isConfigExpanded(item, index) ? '收起修改项' : '展开修改项'"
                   @click="toggleConfigExpanded(item, index)"
                 >
-                  <van-icon :name="isConfigExpanded(item, index) ? 'arrow-up' : 'arrow-down'" size="15" />
+                  <span>{{ item.changeCount }} 项修改</span>
+                  <van-icon
+                    name="arrow-down"
+                    size="13"
+                    :class="{ expanded: isConfigExpanded(item, index) }"
+                  />
                 </button>
               </div>
             </div>
             <div class="config-actor">{{ formatActor(item) }}</div>
-            <div v-if="isConfigExpanded(item, index)" class="config-change-list">
-              <div v-for="change in item.changes" :key="change.path" class="config-change-row">
-                <div class="change-name">
-                  <span class="module-tag">{{ configChangeModule(change) }}</span>
-                  <span>{{ configChangeLabel(change) }}</span>
-                </div>
-                <div class="change-summary">{{ configChangeSummary(change) }}</div>
+            <Transition name="config-details">
+              <div v-if="isConfigExpanded(item, index)" class="config-change-details">
+                <ConfigChangeDetails :changes="item.changes" :game-id="configGameId" compact />
               </div>
-            </div>
+            </Transition>
           </div>
         </div>
         <div class="bottom-padding"></div>
@@ -391,13 +391,10 @@ import { useRouter, useRoute } from 'vue-router'
 import { showNotify } from 'vant'
 import request from '@/utils/request'
 import TagToColorUtil from '@/utils/ColorUtil'
+import flowerUtil from '@/utils/flowerUtil'
 import ModernSheet from '@/components/ModernSheet.vue'
 import SingleSelectSheet from '@/components/SingleSelectSheet.vue'
-import {
-  configChangeLabel,
-  configChangeModule,
-  configChangeSummary,
-} from '@/utils/configAuditDisplay'
+import ConfigChangeDetails from '@/components/ConfigChangeDetails.vue'
 
 const router = useRouter()
 const route = useRoute()
@@ -444,6 +441,8 @@ const runAccountOptions = computed(() => runAccounts.value.map((account) => ({
 })))
 const selectedRunAccountName = computed(() => runAccounts.value
   .find((account) => account.userId === selectedRunUserId.value)?.accountName || route.query.accountName || '当前账号')
+const configGameId = computed(() => route.query.gameId || runAccounts.value
+  .find((account) => account.userId === String(userId.value))?.gameId || '')
 
 // ---------- Tab 切换（重置页码并重新计算页大小） ----------
 const switchTab = (tab) => {
@@ -517,6 +516,7 @@ const fetchRunAccounts = async () => {
     runAccounts.value = (response.data || []).map((account) => ({
       userId: String(account.id ?? account.userId),
       accountName: account.nickName || account.userName || `账号 ${account.id ?? account.userId}`,
+      gameId: account.gameId,
     }))
     const accountIds = runAccounts.value.map((account) => account.userId)
     if (!accountIds.includes(selectedRunUserId.value)) {
@@ -956,6 +956,7 @@ onMounted(async () => {
   selectedDate.value = formatDateForApi(new Date())
   usageDate.value = selectedDate.value
   await fetchRunAccounts()
+  await flowerUtil.ensureGameMetadata(configGameId.value)
   await fetchLogs()
 })
 onBeforeUnmount(() => {
@@ -1351,77 +1352,74 @@ onBeforeUnmount(() => {
   gap: 10px;
 }
 .config-log-actions {
+  --config-audit-accent: var(--log-brand);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-.change-count {
-  padding: 3px 8px;
-  border-radius: 999px;
-  background: rgba(139, 92, 246, 0.1);
-  color: #7c3aed;
-  font-size: 11px;
-  font-weight: 700;
-  white-space: nowrap;
 }
 .config-expand-btn {
-  width: 28px;
-  height: 28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 0;
-  border: 1px solid rgba(139, 92, 246, 0.16);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.64);
-  color: #7c3aed;
+  gap: 6px;
+  min-height: 44px;
+  margin: -8px -7px -8px 0;
+  padding: 0 8px 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--log-brand);
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
+  transition:
+    background 0.16s ease,
+    transform 0.16s cubic-bezier(0.2, 0, 0, 1);
+}
+.config-expand-btn .van-icon {
+  transition: transform 0.24s cubic-bezier(0.2, 0, 0, 1);
+}
+.config-expand-btn .van-icon.expanded {
+  transform: rotate(180deg);
 }
 .config-expand-btn:active {
-  background: rgba(139, 92, 246, 0.12);
+  background: rgba(236, 72, 153, 0.08);
+  transform: scale(0.97);
 }
 .config-actor {
   color: var(--log-secondary);
   font-size: 12px;
   font-weight: 600;
 }
-.config-change-list {
-  display: flex;
-  flex-direction: column;
-  gap: 7px;
+.config-change-details {
+  --config-audit-accent: var(--log-brand);
+  padding-top: 4px;
+  transform-origin: top center;
 }
-.config-change-row {
-  padding: 8px 9px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.52);
-  border: 1px solid rgba(139, 92, 246, 0.08);
+.config-details-enter-active,
+.config-details-leave-active {
+  transition:
+    opacity 0.2s ease,
+    transform 0.24s cubic-bezier(0.2, 0, 0, 1);
 }
-.change-name {
-  display: flex;
-  align-items: center;
-  gap: 6px;
+.config-details-enter-from,
+.config-details-leave-to {
+  opacity: 0;
+  transform: translateY(-4px) scale(0.99);
 }
-.change-name {
-  margin-bottom: 6px;
-  color: var(--log-text);
-  font-size: 12px;
-  font-weight: 650;
-}
-.module-tag {
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: rgba(236, 72, 153, 0.08);
-  color: var(--log-brand);
-  font-size: 10px;
-  white-space: nowrap;
-}
-.change-summary {
-  color: var(--log-secondary);
-  font-size: 12px;
-  font-weight: 550;
-  line-height: 1.5;
-  word-break: break-word;
+@media (prefers-reduced-motion: reduce) {
+  .config-expand-btn,
+  .config-expand-btn .van-icon,
+  .config-details-enter-active,
+  .config-details-leave-active {
+    transition: opacity 0.12s ease;
+  }
+  .config-expand-btn:active,
+  .config-expand-btn .van-icon.expanded,
+  .config-details-enter-from,
+  .config-details-leave-to {
+    transform: none;
+  }
 }
 .log-date {
   display: flex;

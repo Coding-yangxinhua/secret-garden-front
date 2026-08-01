@@ -21,17 +21,22 @@
       <div
         class="status-card"
         :style="{
-          backgroundColor: runningStatusDesc.bgColor,
-          borderColor: runningStatusDesc.borderColor,
-          color: runningStatusDesc.color,
+          backgroundColor: projectedRunningStatusDesc.bgColor,
+          borderColor: projectedRunningStatusDesc.borderColor,
+          color: projectedRunningStatusDesc.color,
         }"
       >
         <cute-icon
-          :name="runningStatusDesc.icon"
+          :name="projectedRunningStatusDesc.icon"
           :size="statusIconSize"
-          :color="runningStatusDesc.color"
+          :color="projectedRunningStatusDesc.color"
         />
-        <div class="status-text">{{ runningStatusDesc.text }}</div>
+        <div class="runtime-status-copy">
+          <div class="status-text">{{ projectedRunningStatusDesc.text }}</div>
+          <div v-if="projectedRunningStatusDesc.detail" class="runtime-status-detail">
+            {{ projectedRunningStatusDesc.detail }}
+          </div>
+        </div>
       </div>
 
       <!-- VIP状态卡片 -->
@@ -89,8 +94,8 @@
                   </span>
                 </div>
                 <div class="user-status">
-                  <span class="user-status-badge" :class="getUserStatusClass(otherUser)">
-                    {{ getUserStatusText(otherUser) }}
+                  <span class="user-status-badge" :class="getProjectedUserStatusClass(otherUser)">
+                    {{ getProjectedUserStatusText(otherUser) }}
                   </span>
                   <van-icon
                     v-if="otherUser.id === currentUserValue"
@@ -510,8 +515,6 @@ const runningStatusIconMap = {
 }
 
 const displayRunStatus = (status) => {
-  if (status === 2) return 1
-  if (status === 3) return 0
   return status
 }
 
@@ -559,6 +562,22 @@ const runningStatusDesc = computed(() => {
       bgColor: 'rgba(82,196,26,0.1)',
       borderColor: 'rgba(82,196,26,0.2)',
     }
+  if (status === 2)
+    return {
+      icon: runningStatusIconMap.waiting,
+      text: '启动中',
+      color: '#ff9500',
+      bgColor: 'rgba(255,149,0,0.1)',
+      borderColor: 'rgba(255,149,0,0.2)',
+    }
+  if (status === 3)
+    return {
+      icon: runningStatusIconMap.stopped,
+      text: '停止中',
+      color: '#ff6767',
+      bgColor: 'rgba(255,103,103,0.1)',
+      borderColor: 'rgba(255,103,103,0.18)',
+    }
   return {
     icon: runningStatusIconMap.unknown,
     text: '未知状态',
@@ -575,6 +594,8 @@ const getUserStatusText = (u) => {
   const status = displayRunStatus(u.runStatus)
   if (status === 0) return '已暂停'
   if (status === 1) return '已启用'
+  if (status === 2) return '启动中'
+  if (status === 3) return '停止中'
   return '未知'
 }
 const getUserStatusClass = (u) => {
@@ -584,7 +605,99 @@ const getUserStatusClass = (u) => {
   const status = displayRunStatus(u.runStatus)
   if (status === 0) return 'status-stopped'
   if (status === 1) return 'status-running'
+  if (status === 2) return 'status-starting'
+  if (status === 3) return 'status-stopping'
   return 'status-unknown'
+}
+
+const formatActionTime = (value) => {
+  const timestamp = Number(value)
+  if (!Number.isFinite(timestamp) || timestamp <= 0) return ''
+  return new Date(timestamp).toLocaleTimeString('zh-CN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
+}
+
+const legacyDisplayPhase = (u) => {
+  if (u?.refreshNeed === 1) return 'ACTION_REQUIRED'
+  if (u?.sessionState?.displayState === 'WAITING_RELOGIN') return 'WAITING'
+  const status = displayRunStatus(u?.runStatus)
+  if (status === 1) return 'RUNNING'
+  if (status === 2) return 'STARTING'
+  if (status === 3) return 'STOPPING'
+  return 'PAUSED'
+}
+
+const runtimePresentation = (u) => {
+  const state = u?.sessionState || {}
+  const phase = state.displayPhase || legacyDisplayPhase(u)
+  const reason = state.displayReason || (state.displayState === 'WAITING_RELOGIN'
+    ? 'FORCE_OUT_RELOGIN'
+    : u?.refreshNeed === 1 ? 'LOGIN_REQUIRED' : 'MANUAL')
+  const actionTime = formatActionTime(state.nextActionAt || state.plannedAt || state.retryAt)
+  const definitions = {
+    RUNNING: { icon: 'play', text: '运行中', tone: 'running', detail: '小助手服务正常' },
+    PAUSED: { icon: 'pause', text: '已暂停', tone: 'paused', detail: '' },
+    STARTING: { icon: 'calendar-clock', text: '启动中', tone: 'waiting', detail: '等待 Worker 确认运行' },
+    STOPPING: { icon: 'pause', text: '停止中', tone: 'stopping', detail: '等待当前任务安全退出' },
+    WAITING: { icon: 'calendar-clock', text: '等待中', tone: 'waiting', detail: '' },
+    RECOVERING: { icon: 'grid', text: '恢复中', tone: 'recovering', detail: '' },
+    ACTION_REQUIRED: { icon: 'login', text: '需要处理', tone: 'action', detail: '' },
+  }
+  const result = { ...(definitions[phase] || definitions.PAUSED) }
+  if (reason === 'FORCE_OUT_RELOGIN') {
+    result.text = '等待重新登录'
+    result.detail = actionTime ? `${actionTime} 自动启动` : '到达计划时间后自动启动'
+  } else if (reason === 'NO_ELIGIBLE_NODE') {
+    result.text = '等待可用节点'
+    result.detail = state.retryAt && actionTime ? `${actionTime} 自动重试` : '节点恢复后自动启动'
+  } else if (reason === 'START_RETRY') {
+    result.text = '启动重试中'
+    result.detail = actionTime ? `${actionTime} 再次尝试` : '系统将自动重试'
+  } else if (reason === 'NODE_LOST') {
+    result.text = '节点恢复中'
+    result.detail = '正在确认原节点状态'
+  } else if (reason === 'NODE_MIGRATION') {
+    result.text = '切换节点中'
+    result.detail = '正在安全迁移运行环境'
+  } else if (reason === 'OUTSIDE_SCHEDULE') {
+    result.text = '等待定时启动'
+    result.detail = actionTime ? `${actionTime} 自动启动` : '等待下一个定时时段'
+  } else if (reason === 'LOOP_RESTING') {
+    result.text = '循环休息中'
+    result.detail = actionTime ? `${actionTime} 再次启动` : '休息结束后自动启动'
+  } else if (reason === 'LOGIN_REQUIRED') {
+    result.icon = 'login'
+    result.text = '需要重新登录'
+    result.detail = '登录后才能继续运行'
+  } else if (reason === 'SUBSCRIPTION_EXPIRED') {
+    result.icon = 'vip'
+    result.text = phase === 'STOPPING' ? '停止中' : '套餐已到期'
+    result.detail = phase === 'STOPPING' ? '到期后正在安全停止' : '续费后可重新启用'
+  }
+  const tones = {
+    running: ['#34a853', 'rgba(52,168,83,0.1)', 'rgba(52,168,83,0.18)'],
+    paused: ['#6b7280', 'rgba(107,114,128,0.08)', 'rgba(107,114,128,0.14)'],
+    waiting: ['#d97706', 'rgba(245,158,11,0.1)', 'rgba(245,158,11,0.18)'],
+    stopping: ['#e05252', 'rgba(224,82,82,0.09)', 'rgba(224,82,82,0.16)'],
+    recovering: ['#2878b5', 'rgba(40,120,181,0.09)', 'rgba(40,120,181,0.16)'],
+    action: ['#d14343', 'rgba(209,67,67,0.09)', 'rgba(209,67,67,0.16)'],
+  }
+  const tone = tones[result.tone] || tones.paused
+  return { ...result, color: tone[0], bgColor: tone[1], borderColor: tone[2] }
+}
+
+const projectedRunningStatusDesc = computed(() => {
+  if (!currentSelectedUser.value) return { ...runningStatusDesc.value, detail: '' }
+  return runtimePresentation(currentSelectedUser.value)
+})
+
+const getProjectedUserStatusText = (u) => (u ? runtimePresentation(u).text : getUserStatusText(u))
+const getProjectedUserStatusClass = (u) => {
+  if (!u?.sessionState?.displayPhase) return getUserStatusClass(u)
+  return `status-${String(u.sessionState.displayPhase).toLowerCase().replace('_', '-')}`
 }
 
 // 状态图标大小（移动端适配）
@@ -939,6 +1052,22 @@ defineExpose({
   font-weight: 500;
   line-height: 1.3;
 }
+.runtime-status-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.runtime-status-detail {
+  max-width: 100%;
+  overflow: hidden;
+  color: currentColor;
+  font-size: 10px;
+  line-height: 1.25;
+  opacity: 0.72;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .user-card {
   position: relative;
   --user-switch-surface:
@@ -1099,15 +1228,32 @@ defineExpose({
   color: #b7791f;
   border: 1px solid rgba(250, 173, 20, 0.18);
 }
-.user-status-badge.status-stopped {
+.user-status-badge.status-starting {
+  background: rgba(250, 173, 20, 0.12);
+  color: #b7791f;
+  border: 1px solid rgba(250, 173, 20, 0.18);
+}
+.user-status-badge.status-stopping {
+  background: rgba(255, 103, 103, 0.1);
+  color: #d14343;
+  border: 1px solid rgba(255, 103, 103, 0.18);
+}
+.user-status-badge.status-stopped,
+.user-status-badge.status-paused {
   background: rgba(142, 142, 147, 0.1);
   color: #6b6b70;
   border: 1px solid rgba(142, 142, 147, 0.14);
 }
-.user-status-badge.status-need-login {
+.user-status-badge.status-need-login,
+.user-status-badge.status-action-required {
   background: rgba(255, 103, 103, 0.1);
   color: #d14343;
   border: 1px solid rgba(255, 103, 103, 0.18);
+}
+.user-status-badge.status-recovering {
+  background: rgba(40, 120, 181, 0.1);
+  color: #2878b5;
+  border: 1px solid rgba(40, 120, 181, 0.17);
 }
 .user-status-badge.status-unknown {
   background: rgba(142, 142, 147, 0.08);
@@ -1476,7 +1622,7 @@ defineExpose({
     height: 20px;
   }
   .status-card {
-    max-height: 48px;
+    min-height: 48px;
     padding: 8px 10px;
     gap: 8px;
     border-radius: 12px;
