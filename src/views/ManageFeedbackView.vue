@@ -88,14 +88,15 @@
                 </td>
                 <td class="td-content" :title="item.content">{{ truncate(item.content, 40) }}</td>
                 <td>
-                  <span
-                    v-if="item.disabledFeatures"
-                    class="feature-badge"
-                    v-for="feat in parseFeatures(item.disabledFeatures)"
-                    :key="feat"
-                  >
-                    {{ feat }}
-                  </span>
+                  <template v-if="item.disabledFeatures">
+                    <span
+                      v-for="feat in parseFeatures(item.disabledFeatures)"
+                      :key="feat"
+                      class="feature-badge"
+                    >
+                      {{ feat }}
+                    </span>
+                  </template>
                   <span v-else class="no-feature">—</span>
                 </td>
                 <td>
@@ -112,6 +113,9 @@
                 </td>
                 <td class="td-time">{{ formatTime(item.gmtCreate) }}</td>
                 <td>
+                  <button class="action-btn conversation-btn" @click="openConversation(item)">
+                    对话<span v-if="item.unreadCount > 0" class="admin-unread">{{ item.unreadCount }}</span>
+                  </button>
                   <button
                     v-if="item.status === 0"
                     class="action-btn process-btn"
@@ -119,7 +123,7 @@
                   >
                     处理
                   </button>
-                  <span v-else class="processed-label">已处理</span>
+                  <span v-else class="processed-label">已结案</span>
                 </td>
               </tr>
             </tbody>
@@ -180,6 +184,14 @@
         </div>
       </div>
     </div>
+
+    <FeedbackConversationSheet
+      v-model="showConversation"
+      :feedback="conversationFeedback"
+      :admin="true"
+      @read="handleConversationRead"
+      @updated="handleConversationUpdated"
+    />
 
     <!-- ========== 处理反馈弹窗 ========== -->
     <div class="modal-mask" v-show="showProcessModal" @click="closeProcessModal">
@@ -276,6 +288,7 @@
 import { ref, reactive, onMounted } from 'vue'
 import { showNotify } from 'vant'
 import request from '@/utils/request'
+import FeedbackConversationSheet from '@/components/FeedbackConversationSheet.vue'
 
 // ================= Tab 切换 =================
 const activeTab = ref('list')
@@ -295,6 +308,25 @@ const pageInfo = reactive({
 })
 
 const listData = ref([])
+const showConversation = ref(false)
+const conversationFeedback = ref(null)
+
+const openConversation = (item) => {
+  conversationFeedback.value = item
+  showConversation.value = true
+}
+
+const handleConversationRead = (id) => {
+  const item = listData.value.find((feedback) => feedback.id === id)
+  if (item) item.unreadCount = 0
+}
+
+const handleConversationUpdated = async () => {
+  await fetchList()
+  conversationFeedback.value = listData.value.find(
+    (feedback) => feedback.id === conversationFeedback.value?.id,
+  ) || conversationFeedback.value
+}
 
 const resetPage = () => {
   pageInfo.current = 1
@@ -690,6 +722,24 @@ onMounted(() => {
   border-radius: 4px;
   cursor: pointer;
   font-size: 13px;
+}
+.conversation-btn {
+  position: relative;
+  margin-right: 6px;
+  color: #7c3aed;
+  background: #f3e8ff;
+}
+.admin-unread {
+  display: inline-grid;
+  min-width: 16px;
+  height: 16px;
+  margin-left: 5px;
+  place-items: center;
+  border-radius: 8px;
+  color: #fff;
+  background: #ff3b30;
+  font-size: 9px;
+  font-weight: 700;
 }
 .process-btn {
   background: #1989fa;

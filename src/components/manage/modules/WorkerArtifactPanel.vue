@@ -19,7 +19,7 @@
         <button type="button" class="manage-btn manage-btn-ghost" :disabled="artifact.status !== 'READY'" @click="openDeploy(artifact)">部署</button>
       </div>
     </div>
-    <div v-else class="artifact-empty">还没有上传 Worker JAR。</div>
+    <div v-else class="artifact-empty">还没有上传 Worker 程序版本。</div>
 
     <ModernSheet v-model="showSheet" :title="mode === 'upload' ? '上传 Worker JAR' : `部署 v${selectedArtifact?.versionNo}`">
       <form class="artifact-form" data-sheet-scroll @submit.prevent="submit">

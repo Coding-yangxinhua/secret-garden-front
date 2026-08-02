@@ -24,9 +24,8 @@
           v-for="item in feedbacks"
           :key="item.id"
           class="feedback-item"
-          :class="{ expanded: expandedId === item.id }"
         >
-          <button class="feedback-summary" type="button" @click="toggleDetail(item.id)">
+          <button class="feedback-summary" type="button" @click="openConversation(item)">
             <span class="feedback-meta">
               <span class="type-badge" :class="item.type === 1 ? 'suggestion' : 'bug'">
                 {{ item.type === 1 ? '优化' : 'Bug' }}
@@ -34,30 +33,16 @@
               <span class="status-badge" :class="`status-${item.status}`">
                 {{ statusText(item.status) }}
               </span>
-              <time>{{ formatTime(item.gmtCreate) }}</time>
+              <time>{{ formatTime(item.lastMessageTime || item.gmtCreate) }}</time>
             </span>
             <span class="feedback-content">{{ item.content }}</span>
-            <span v-if="item.closedReason" class="reply-preview">
-              <span class="reply-label">回复</span>
-              {{ item.closedReason }}
+            <span v-if="item.latestMessage" class="reply-preview">
+              <span class="reply-label">{{ item.latestMessageSenderType === 'USER' ? '我' : '回复' }}</span>
+              {{ item.latestMessage }}
             </span>
-            <van-icon class="feedback-arrow" name="arrow-down" size="13" />
+            <span v-if="item.unreadCount > 0" class="unread-badge">{{ item.unreadCount }}</span>
+            <van-icon class="feedback-arrow" name="arrow" size="13" />
           </button>
-
-          <div v-if="expandedId === item.id" class="feedback-detail">
-            <div v-if="item.closedReason" class="detail-block">
-              <span>处理说明</span>
-              <p>{{ item.closedReason }}</p>
-            </div>
-            <div v-if="item.closedTime" class="detail-row">
-              <span>处理时间</span>
-              <strong>{{ formatTime(item.closedTime) }}</strong>
-            </div>
-            <div v-if="Number(item.compensateHours) > 0" class="detail-row compensation">
-              <span>补偿时长</span>
-              <strong>{{ item.compensateHours }} 小时</strong>
-            </div>
-          </div>
         </article>
       </div>
 
@@ -75,22 +60,30 @@
         </button>
       </div>
     </div>
+
+    <FeedbackConversationSheet
+      v-model="showConversation"
+      :feedback="selectedFeedback"
+      @read="handleConversationRead"
+      @updated="handleConversationUpdated"
+    />
   </section>
 </template>
 
 <script setup>
-import { nextTick, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import request from '@/utils/request'
+import FeedbackConversationSheet from './FeedbackConversationSheet.vue'
 
-const emit = defineEmits(['read-all'])
+const emit = defineEmits(['read'])
 
 const feedbacks = ref([])
 const loading = ref(false)
 const loadError = ref(false)
 const currentPage = ref(1)
 const totalPages = ref(1)
-const expandedId = ref(null)
-let readAcknowledged = false
+const selectedFeedback = ref(null)
+const showConversation = ref(false)
 
 const statusText = (status) => {
   if (status === 0) return '待处理'
@@ -110,27 +103,9 @@ const formatTime = (value) => {
   })
 }
 
-const acknowledgeFeedbackReplies = async () => {
-  if (readAcknowledged) return
-  readAcknowledged = true
-  try {
-    const res = await request({
-      url: '/system/notification/readAll',
-      method: 'POST',
-      // noticeType 兼容尚未重启的旧 Center；新 Center 优先使用 category。
-      params: { category: 'FEEDBACK', noticeType: 'FEEDBACK' },
-    })
-    if (res.code === 200) emit('read-all')
-    else readAcknowledged = false
-  } catch {
-    readAcknowledged = false
-  }
-}
-
 const loadFeedbacks = async (page = 1) => {
   loading.value = true
   loadError.value = false
-  expandedId.value = null
   try {
     const res = await request({
       url: '/feedback/list',
@@ -141,8 +116,6 @@ const loadFeedbacks = async (page = 1) => {
     feedbacks.value = res.data.records || []
     currentPage.value = Number(res.data.current || page)
     totalPages.value = Number(res.data.pages || 1)
-    await nextTick()
-    await acknowledgeFeedbackReplies()
   } catch {
     loadError.value = true
   } finally {
@@ -150,8 +123,23 @@ const loadFeedbacks = async (page = 1) => {
   }
 }
 
-const toggleDetail = (id) => {
-  expandedId.value = expandedId.value === id ? null : id
+const openConversation = (item) => {
+  selectedFeedback.value = item
+  showConversation.value = true
+}
+
+const handleConversationRead = (id) => {
+  const item = feedbacks.value.find((feedback) => feedback.id === id)
+  const unread = Number(item?.unreadCount || 0)
+  if (item) item.unreadCount = 0
+  if (unread > 0) emit('read', unread)
+}
+
+const handleConversationUpdated = async () => {
+  await loadFeedbacks(currentPage.value)
+  selectedFeedback.value = feedbacks.value.find(
+    (feedback) => feedback.id === selectedFeedback.value?.id,
+  ) || selectedFeedback.value
 }
 
 onMounted(() => loadFeedbacks())
@@ -262,12 +250,27 @@ onMounted(() => loadFeedbacks())
 .feedback-arrow {
   position: absolute;
   right: 16px;
-  bottom: 17px;
+  top: 50%;
+  transform: translateY(-50%);
   color: rgba(60, 60, 67, 0.36);
   transition: transform 180ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-.expanded .feedback-arrow { transform: rotate(180deg); }
+.unread-badge {
+  position: absolute;
+  top: 13px;
+  right: 13px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 5px;
+  border-radius: 9px;
+  color: #fff;
+  background: #ff3b30;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 17px;
+  text-align: center;
+}
 
 .feedback-detail {
   margin: 0 16px 15px;

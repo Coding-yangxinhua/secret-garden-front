@@ -1,141 +1,27 @@
 <template>
   <div class="feedback-page">
-    <!-- 顶部导航 — iOS 17 大标题风格 -->
     <div class="feedback-header">
       <div class="header-left">
-        <van-icon name="arrow-left" size="20" @click="$router.back()" class="back-icon" />
+        <button class="back-button" type="button" aria-label="返回" @click="$router.back()">
+          <van-icon name="arrow-left" size="20" />
+        </button>
         <h3 class="page-title">意见反馈</h3>
       </div>
-      <button
-        class="header-switch-btn"
-        :class="{ active: showHistory }"
-        @click="showHistory = !showHistory"
-      >
-        {{ showHistory ? '提交' : '记录' }}
+      <button class="new-feedback-btn" type="button" @click="showSubmitSheet = true">
+        <van-icon name="plus" size="15" />
+        <span>新建反馈</span>
       </button>
     </div>
 
-    <!-- ========== 提交反馈 ========== -->
-    <div v-if="!showHistory" class="feedback-submit-section">
-      <div class="apple-card feedback-card-item">
-        <div class="apple-card-content" style="padding-bottom: 8px">
-          <div class="segment-title apple-text-caption-2">反馈类型</div>
-          <div class="apple-segment" style="margin-top: 8px">
-            <button
-              class="apple-segment-btn"
-              :class="{ active: submitForm.type === 1 }"
-              @click="submitForm.type = 1"
-            >
-              优化建议
-            </button>
-            <button
-              class="apple-segment-btn"
-              :class="{ active: submitForm.type === 2 }"
-              @click="submitForm.type = 2"
-            >
-              Bug反馈
-            </button>
-          </div>
+    <main class="feedback-history-section">
+      <div class="history-heading">
+        <div>
+          <h4>反馈记录</h4>
+          <p>查看处理进度，并与客服继续沟通</p>
         </div>
+        <span v-if="totalRecords > 0" class="history-count">{{ totalRecords }}</span>
       </div>
 
-      <div class="apple-card feedback-card-item">
-        <div class="apple-card-content">
-          <div class="segment-title apple-text-caption-2">反馈内容</div>
-          <div class="textarea-wrapper">
-            <textarea
-              v-model="submitForm.content"
-              :maxlength="500"
-              placeholder="请详细描述您的建议或遇到的问题..."
-              rows="5"
-              class="feedback-textarea"
-            ></textarea>
-            <div class="textarea-count">{{ submitForm.content.length }}/500</div>
-          </div>
-        </div>
-      </div>
-
-      <!-- Bug反馈：功能单选 + 搜索筛选 -->
-      <div v-if="submitForm.type === 2" class="apple-card feedback-card-item">
-        <div class="apple-card-content">
-          <div class="segment-title apple-text-caption-2">
-            关联功能
-            <span class="card-subtitle">禁用后全局生效，选择一个</span>
-          </div>
-
-          <!-- ⚠️ 提示文案 -->
-          <div class="feature-warning">
-            <van-icon name="info-o" size="14" color="#ff9500" />
-            <span
-              >Bug反馈会关掉所有人对应的功能，请确保有问题再关闭哦，同时解决问题后，将奖励时长~</span
-            >
-          </div>
-
-          <div v-if="featureKeysLoading" class="loading-state">
-            <van-loading size="16" color="#86868b" /> 加载中...
-          </div>
-          <template v-else>
-            <!-- 搜索筛选框 — iOS 搜索栏风格 -->
-            <div class="feature-search-box">
-              <van-icon name="search" size="15" color="#86868b" />
-              <input
-                v-model="featureSearchKeyword"
-                type="text"
-                class="feature-search-input"
-                placeholder="搜索功能名称..."
-              />
-              <van-icon
-                v-if="featureSearchKeyword"
-                name="close"
-                size="13"
-                color="#86868b"
-                class="search-clear"
-                @click="featureSearchKeyword = ''"
-              />
-            </div>
-
-            <div class="feature-group-list">
-              <div
-                class="feature-group"
-                v-for="(features, groupName) in filteredFeatureKeysMap"
-                :key="groupName"
-              >
-                <div class="feature-group-title">{{ groupName }}</div>
-                <div class="feature-radio-group">
-                  <div
-                    v-for="feat in features"
-                    :key="feat.key"
-                    class="feature-chip"
-                    :class="{
-                      'feature-chip--selected': submitForm.disabledFeature === feat.key,
-                      'feature-chip--disabled': feat.disabled,
-                    }"
-                    :data-disabled="feat.disabled"
-                    @click="feat.disabled || (submitForm.disabledFeature = feat.key)"
-                  >
-                    <span class="feature-chip-name">{{ feat.displayName }}</span>
-                    <span v-if="feat.disabled" class="feature-chip-badge">已禁用</span>
-                  </div>
-                </div>
-              </div>
-              <div v-if="Object.keys(filteredFeatureKeysMap).length === 0" class="no-match-state">
-                无匹配功能
-              </div>
-            </div>
-          </template>
-        </div>
-      </div>
-
-      <div class="submit-bar">
-        <button class="apple-submit-btn" :disabled="!canSubmit || submitting" @click="handleSubmit">
-          <van-loading v-if="submitting" size="18" color="#fff" style="margin-right: 6px" />
-          {{ submitting ? '提交中...' : '提交反馈' }}
-        </button>
-      </div>
-    </div>
-
-    <!-- ========== 反馈记录列表 ========== -->
-    <div v-else class="feedback-history-section">
       <div v-if="loading" class="loading-state">
         <van-loading size="18" color="#86868b" /> 加载中...
       </div>
@@ -145,107 +31,152 @@
             <van-icon name="records" size="36" color="#c7c7cc" />
           </div>
           <p class="empty-title">暂无反馈记录</p>
-          <p class="empty-desc">提交反馈后，可在此查看处理进度</p>
+          <p class="empty-desc">遇到问题或有好的建议，都可以告诉我们</p>
+          <button class="empty-action" type="button" @click="showSubmitSheet = true">新建反馈</button>
         </div>
-        <div v-else class="feedback-list">
-          <div
-            class="apple-card feedback-card-item feedback-card-clickable"
+        <div v-else class="feedback-list-group">
+          <button
             v-for="item in feedbackList"
             :key="item.id"
-            @click="toggleDetail(item)"
+            class="feedback-row"
+            type="button"
+            @click="openConversation(item)"
           >
-            <div class="apple-card-content">
-              <div class="feedback-card-header">
-                <div class="header-left">
-                  <span class="type-badge" :class="item.type === 1 ? 'badge-suggest' : 'badge-bug'">
-                    {{ item.type === 1 ? '优化' : 'Bug' }}
-                  </span>
-                  <span
-                    class="status-badge"
-                    :class="{
-                      'badge-pending': item.status === 0,
-                      'badge-done': item.status === 1,
-                      'badge-ignored': item.status === 2,
-                    }"
-                  >
-                    {{ item.status === 0 ? '待处理' : item.status === 1 ? '已处理' : '已忽略' }}
-                  </span>
-                </div>
-                <span class="header-time">{{ formatTime(item.gmtCreate) }}</span>
-              </div>
-              <div class="feedback-content">{{ truncate(item.content, 60) }}</div>
-
-              <!-- 展开详情 (iOS 原生折叠动画) -->
-              <div
-                class="feedback-detail-wrapper"
-                :class="{ 'detail-expanded': expandedId === item.id }"
-              >
-                <div class="feedback-detail-inner">
-                  <div class="detail-section">
-                    <div class="detail-label">完整内容</div>
-                    <div class="detail-text">{{ item.content }}</div>
-                  </div>
-                  <div v-if="item.disabledFeatures" class="detail-section">
-                    <div class="detail-label">关联功能</div>
-                    <div class="detail-tags">
-                      <span
-                        class="detail-tag"
-                        v-for="feat in parseFeatures(item.disabledFeatures)"
-                        :key="feat"
-                      >
-                        {{ resolveFeatureName(feat) }}
-                      </span>
-                    </div>
-                  </div>
-                  <div v-if="item.closedReason" class="detail-section">
-                    <div class="detail-label">处理说明</div>
-                    <div class="detail-text reason-text">{{ item.closedReason }}</div>
-                  </div>
-                  <div v-if="item.closedTime" class="detail-section">
-                    <div class="detail-label">处理时间</div>
-                    <div class="detail-text">{{ formatTime(item.closedTime) }}</div>
-                  </div>
-                  <div v-if="item.compensateHours > 0" class="detail-section compensate-section">
-                    <div class="detail-label">🎉 补偿</div>
-                    <div class="detail-text">
-                      获赠 <strong>{{ item.compensateHours }}</strong> 小时
-                      <span v-if="item.compensateReason">（{{ item.compensateReason }}）</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div class="expand-indicator">
-                <van-icon
-                  :name="expandedId === item.id ? 'arrow-up' : 'arrow-down'"
-                  size="12"
-                  color="#c7c7cc"
-                />
-              </div>
-            </div>
-          </div>
+            <span class="feedback-row-main">
+              <span class="feedback-row-meta">
+                <span class="type-badge" :class="item.type === 1 ? 'badge-suggest' : 'badge-bug'">
+                  {{ item.type === 1 ? '优化建议' : 'Bug 反馈' }}
+                </span>
+                <span class="status-badge" :class="`state-${presentationState(item).key}`">
+                  {{ presentationState(item).text }}
+                </span>
+              </span>
+              <span class="feedback-title">{{ truncate(item.content, 42) }}</span>
+              <span class="conversation-preview" :class="{ unread: Number(item.unreadCount) > 0 }">
+                {{ conversationPreview(item) }}
+              </span>
+            </span>
+            <span class="feedback-row-trailing">
+              <time>{{ formatListTime(item.lastMessageTime || item.gmtCreate) }}</time>
+              <span class="trailing-action">
+                <span v-if="item.unreadCount > 0" class="conversation-unread">{{ item.unreadCount }}</span>
+                <van-icon name="arrow" size="13" color="#c7c7cc" />
+              </span>
+            </span>
+          </button>
         </div>
 
-        <!-- 分页 — iOS 简约风格 -->
-        <div class="pagination-bar" v-if="totalPages > 1">
-          <button
-            class="page-btn"
-            :disabled="currentPage <= 1"
-            @click="changePage(currentPage - 1)"
-          >
+        <div v-if="totalPages > 1" class="pagination-bar">
+          <button class="page-btn" type="button" :disabled="currentPage <= 1" @click="changePage(currentPage - 1)">
             <van-icon name="arrow-left" size="14" color="#86868b" />
           </button>
           <span class="page-info">{{ currentPage }} / {{ totalPages }}</span>
-          <button
-            class="page-btn"
-            :disabled="currentPage >= totalPages"
-            @click="changePage(currentPage + 1)"
-          >
+          <button class="page-btn" type="button" :disabled="currentPage >= totalPages" @click="changePage(currentPage + 1)">
             <van-icon name="arrow" size="14" color="#86868b" />
           </button>
         </div>
       </template>
-    </div>
+    </main>
+
+    <ModernSheet
+      v-model="showSubmitSheet"
+      title="提交反馈"
+      :fill="true"
+      :popup-style="{ height: 'min(820px, 92vh)' }"
+      popup-class="feedback-submit-popup"
+    >
+      <div class="submit-sheet-shell">
+        <div class="submit-sheet-scroll" data-sheet-scroll>
+          <p class="submit-sheet-intro">详细说明情况，我们会在反馈记录中持续回复你。</p>
+
+          <section class="sheet-form-group">
+            <div class="segment-title">反馈类型</div>
+            <div class="apple-segment">
+              <button class="apple-segment-btn" :class="{ active: submitForm.type === 1 }" @click="submitForm.type = 1">
+                优化建议
+              </button>
+              <button class="apple-segment-btn" :class="{ active: submitForm.type === 2 }" @click="submitForm.type = 2">
+                Bug 反馈
+              </button>
+            </div>
+          </section>
+
+          <section class="sheet-form-group">
+            <div class="segment-title">反馈内容</div>
+            <div class="textarea-wrapper">
+              <textarea
+                v-model="submitForm.content"
+                :maxlength="500"
+                placeholder="请详细描述你的建议或遇到的问题…"
+                rows="5"
+                class="feedback-textarea"
+              ></textarea>
+              <div class="textarea-count">{{ submitForm.content.length }}/500</div>
+            </div>
+          </section>
+
+          <section v-if="submitForm.type === 2" class="sheet-form-group">
+            <div class="segment-title">
+              关联功能
+              <span class="card-subtitle">选择一个受影响的功能</span>
+            </div>
+            <div class="feature-warning">
+              <van-icon name="info-o" size="14" color="#ff9500" />
+              <span>提交后会临时停用所有人的对应功能，问题处理完成后恢复并发放奖励时长。</span>
+            </div>
+
+            <div v-if="featureKeysLoading" class="loading-state compact">
+              <van-loading size="16" color="#86868b" /> 加载中...
+            </div>
+            <template v-else>
+              <div class="feature-search-box">
+                <van-icon name="search" size="15" color="#86868b" />
+                <input v-model="featureSearchKeyword" type="text" class="feature-search-input" placeholder="搜索功能名称" />
+                <van-icon v-if="featureSearchKeyword" name="close" size="13" color="#86868b" class="search-clear" @click="featureSearchKeyword = ''" />
+              </div>
+              <div class="feature-group-list">
+                <div v-for="(features, groupName) in filteredFeatureKeysMap" :key="groupName" class="feature-group">
+                  <div class="feature-group-title">{{ groupName }}</div>
+                  <div class="feature-radio-group">
+                    <button
+                      v-for="feat in features"
+                      :key="feat.key"
+                      type="button"
+                      class="feature-chip"
+                      :class="{
+                        'feature-chip--selected': submitForm.disabledFeature === feat.key,
+                        'feature-chip--disabled': feat.disabled,
+                      }"
+                      :disabled="feat.disabled"
+                      @click="submitForm.disabledFeature = feat.key"
+                    >
+                      <span class="feature-chip-name">{{ feat.displayName }}</span>
+                      <span v-if="feat.disabled" class="feature-chip-badge">已禁用</span>
+                    </button>
+                  </div>
+                </div>
+                <div v-if="Object.keys(filteredFeatureKeysMap).length === 0" class="no-match-state">无匹配功能</div>
+              </div>
+            </template>
+          </section>
+        </div>
+
+        <div class="submit-sheet-footer">
+          <button class="apple-submit-btn" :disabled="!canSubmit || submitting" @click="handleSubmit">
+            <van-loading v-if="submitting" size="18" color="#fff" />
+            <span>{{ submitting ? '提交中…' : '提交反馈' }}</span>
+          </button>
+          <div class="modern-sheet-safe-bottom"></div>
+        </div>
+      </div>
+    </ModernSheet>
+
+    <FeedbackConversationSheet
+      v-model="showConversation"
+      :feedback="selectedFeedback"
+      @read="handleConversationRead"
+      @updated="handleConversationUpdated"
+    />
   </div>
 </template>
 
@@ -254,10 +185,12 @@ import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { showNotify } from 'vant'
 import request from '@/utils/request'
+import FeedbackConversationSheet from '@/components/FeedbackConversationSheet.vue'
+import ModernSheet from '@/components/ModernSheet.vue'
 
 // ================= 状态控制 =================
-const showHistory = ref(false)
 const route = useRoute()
+const showSubmitSheet = ref(false)
 
 // ================= 提交表单 =================
 const submitForm = reactive({
@@ -347,9 +280,8 @@ const handleSubmit = async () => {
       submitForm.disabledFeature = ''
       submitForm.type = 1
       featureSearchKeyword.value = ''
-      // 切换到记录页并刷新
-      showHistory.value = true
-      fetchFeedbackList()
+      showSubmitSheet.value = false
+      await fetchFeedbackList()
     } else {
       showNotify({ type: 'danger', message: res.remark || '提交失败' })
     }
@@ -367,10 +299,24 @@ const currentPage = ref(1)
 const totalPages = ref(1)
 const totalRecords = ref(0)
 const pageSize = 20
-const expandedId = ref(null)
+const selectedFeedback = ref(null)
+const showConversation = ref(false)
 
-const toggleDetail = (item) => {
-  expandedId.value = expandedId.value === item.id ? null : item.id
+const openConversation = (item) => {
+  selectedFeedback.value = item
+  showConversation.value = true
+}
+
+const handleConversationRead = (id) => {
+  const item = feedbackList.value.find((feedback) => feedback.id === id)
+  if (item) item.unreadCount = 0
+}
+
+const handleConversationUpdated = async () => {
+  await fetchFeedbackList(currentPage.value)
+  selectedFeedback.value = feedbackList.value.find(
+    (feedback) => feedback.id === selectedFeedback.value?.id,
+  ) || selectedFeedback.value
 }
 
 const fetchFeedbackList = async (page = 1) => {
@@ -403,54 +349,62 @@ const changePage = (page) => {
 }
 
 // ================= 工具函数 =================
-const formatTime = (timeStr) => {
-  if (!timeStr) return ''
-  return new Date(timeStr).toLocaleString('zh-CN', {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-}
-
 const truncate = (text, len) => {
   if (!text) return ''
   return text.length > len ? text.slice(0, len) + '...' : text
 }
 
-const parseFeatures = (featuresStr) => {
-  if (!featuresStr) return []
-  // 尝试 JSON 解析（数组）
-  try {
-    const parsed = JSON.parse(featuresStr)
-    if (Array.isArray(parsed)) return parsed
-  } catch {
-    // 不是 JSON 数组，当作纯字符串处理
+const presentationState = (item) => {
+  if (Number(item.status) === 1) return { key: 'resolved', text: '已解决' }
+  if (Number(item.status) === 2) return { key: 'closed', text: '已关闭' }
+  if (item.latestMessageSenderType === 'ADMIN') {
+    return Number(item.unreadCount) > 0
+      ? { key: 'new-reply', text: '有新回复' }
+      : { key: 'conversation', text: '沟通中' }
   }
-  return [featuresStr]
+  return { key: 'waiting', text: '等待回复' }
 }
 
-// key → displayName 映射（用已有 featureKeysMap 构建）
-const featureNameMap = computed(() => {
-  const map = {}
-  for (const features of Object.values(featureKeysMap.value)) {
-    for (const feat of features) {
-      map[feat.key] = feat.displayName
-    }
+const conversationPreview = (item) => {
+  const latest = String(item.latestMessage || '').trim()
+  const original = String(item.content || '').trim()
+  if (Number(item.status) === 1) {
+    return `处理结果：${latest.replace(/^已处理[：:]\s*/, '') || '问题已处理'}`
   }
-  return map
-})
+  if (Number(item.status) === 2) {
+    return `关闭说明：${latest.replace(/^已忽略[：:]\s*/, '') || '反馈已关闭'}`
+  }
+  if (!latest || (latest === original && Number(item.messageCount || 1) <= 1)) {
+    return '已提交，等待管理员回复'
+  }
+  if (item.latestMessageSenderType === 'ADMIN') return `客服：${latest}`
+  return `我：${latest}`
+}
 
-// 反查功能名称
-const resolveFeatureName = (key) => {
-  return featureNameMap.value[key] || key
+const formatListTime = (value) => {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const now = new Date()
+  const time = date.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' })
+  if (date.toDateString() === now.toDateString()) return `今天 ${time}`
+  const yesterday = new Date(now)
+  yesterday.setDate(now.getDate() - 1)
+  if (date.toDateString() === yesterday.toDateString()) return `昨天 ${time}`
+  if (date.getFullYear() === now.getFullYear()) {
+    return date.toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' })
+  }
+  return date.toLocaleDateString('zh-CN', { year: '2-digit', month: '2-digit', day: '2-digit' })
 }
 
 // ================= 生命周期 =================
-onMounted(() => {
-  showHistory.value = route.query.view === 'history' || Boolean(route.query.feedbackId)
-  fetchFeedbackList()
+onMounted(async () => {
+  await fetchFeedbackList()
   fetchFeatureKeys()
+  if (route.query.feedbackId) {
+    const target = feedbackList.value.find((item) => String(item.id) === String(route.query.feedbackId))
+    if (target) openConversation(target)
+  }
 })
 </script>
 
@@ -868,6 +822,30 @@ onMounted(() => {
   letter-spacing: -0.1px;
 }
 
+.conversation-preview {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 8px;
+  color: var(--apple-text-secondary, #86868b);
+  font-size: 12px;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.conversation-unread {
+  min-width: 18px;
+  height: 18px;
+  margin-right: 7px;
+  padding: 0 5px;
+  border-radius: 9px;
+  color: #fff;
+  background: #ff3b30;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+}
+
 /* ========== 展开详情（iOS 原生折叠动画） ========== */
 .feedback-detail-wrapper {
   overflow: hidden;
@@ -969,5 +947,342 @@ onMounted(() => {
   color: var(--apple-text-secondary, #86868b);
   min-width: 48px;
   text-align: center;
+}
+
+/* ========== 2026-08 conversation-first feedback layout ========== */
+.feedback-page {
+  min-height: 100dvh;
+  padding-bottom: max(42px, env(safe-area-inset-bottom));
+  background: #f4f4f7;
+  color: #1d1d1f;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', system-ui, sans-serif;
+}
+
+.feedback-header {
+  min-height: 44px;
+  padding: 8px 14px 8px 8px;
+  border-bottom: 0;
+  background: rgba(250, 250, 252, 0.82);
+  box-shadow: 0 1px 0 rgba(60, 60, 67, 0.08);
+}
+
+.back-button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 18px;
+  color: #007aff;
+  background: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.back-button:active {
+  transform: scale(0.92);
+  background: rgba(0, 122, 255, 0.08);
+}
+
+.new-feedback-btn {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: #007aff;
+  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.2);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.new-feedback-btn:active,
+.empty-action:active {
+  transform: scale(0.96);
+  opacity: 0.88;
+}
+
+.feedback-history-section {
+  width: min(100%, 720px);
+  margin: 0 auto;
+  padding: 22px 16px 24px;
+  box-sizing: border-box;
+}
+
+.history-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 0 4px 11px;
+}
+
+.history-heading h4 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+}
+
+.history-heading p {
+  margin: 5px 0 0;
+  color: rgba(60, 60, 67, 0.56);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.history-count {
+  min-width: 22px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 11px;
+  color: rgba(60, 60, 67, 0.58);
+  background: rgba(118, 118, 128, 0.1);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 22px;
+  text-align: center;
+}
+
+.feedback-list-group {
+  overflow: hidden;
+  border: 1px solid rgba(60, 60, 67, 0.07);
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 8px 28px rgba(50, 50, 70, 0.055);
+}
+
+.feedback-row {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 104px;
+  align-items: stretch;
+  gap: 12px;
+  padding: 14px 14px 13px 16px;
+  border: 0;
+  color: inherit;
+  text-align: left;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.feedback-row + .feedback-row::before {
+  position: absolute;
+  top: 0;
+  right: 14px;
+  left: 16px;
+  height: 0.5px;
+  background: rgba(60, 60, 67, 0.13);
+  content: '';
+}
+
+.feedback-row:active {
+  background: rgba(118, 118, 128, 0.075);
+}
+
+.feedback-row-main {
+  display: flex;
+  min-width: 0;
+  flex: 1;
+  flex-direction: column;
+}
+
+.feedback-row-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.type-badge,
+.status-badge {
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+
+.status-badge.state-waiting { color: #9a6200; background: rgba(255, 159, 10, 0.11); }
+.status-badge.state-new-reply { color: #fff; background: #ff3b30; }
+.status-badge.state-conversation { color: #7252a3; background: rgba(175, 82, 222, 0.11); }
+.status-badge.state-resolved { color: #16713a; background: rgba(52, 199, 89, 0.12); }
+.status-badge.state-closed { color: #6e6e73; background: rgba(142, 142, 147, 0.13); }
+
+.feedback-title {
+  display: block;
+  overflow: hidden;
+  color: #1d1d1f;
+  font-size: 15px;
+  font-weight: 620;
+  letter-spacing: -0.01em;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-preview {
+  display: block;
+  overflow: hidden;
+  margin-top: 5px;
+  color: rgba(60, 60, 67, 0.55);
+  font-size: 12px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.conversation-preview.unread {
+  color: rgba(29, 29, 31, 0.74);
+  font-weight: 560;
+}
+
+.feedback-row-trailing {
+  display: flex;
+  min-width: 74px;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 3px 0 2px;
+}
+
+.feedback-row-trailing time {
+  color: rgba(60, 60, 67, 0.4);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.trailing-action {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.conversation-unread {
+  min-width: 18px;
+  height: 18px;
+  margin: 0;
+  padding: 0 5px;
+  border-radius: 9px;
+  color: #fff;
+  background: #ff3b30;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.empty-action {
+  min-height: 36px;
+  margin-top: 18px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 10px;
+  color: #fff;
+  background: #007aff;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.submit-sheet-shell {
+  display: flex;
+  height: calc(100% - 54px);
+  min-height: 0;
+  flex: none;
+  flex-direction: column;
+}
+
+.submit-sheet-scroll {
+  width: min(100%, 680px);
+  min-height: 0;
+  flex: 1;
+  margin: 0 auto;
+  padding: 2px 16px 24px;
+  overflow-y: auto;
+  box-sizing: border-box;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.submit-sheet-intro {
+  margin: 0 2px 16px;
+  color: rgba(60, 60, 67, 0.58);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.sheet-form-group {
+  margin-bottom: 12px;
+  padding: 15px;
+  border: 1px solid rgba(60, 60, 67, 0.07);
+  border-radius: 15px;
+  background: #fff;
+}
+
+.sheet-form-group .segment-title {
+  margin-bottom: 10px;
+  color: rgba(60, 60, 67, 0.66);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.sheet-form-group .apple-segment {
+  margin-top: 0;
+}
+
+.submit-sheet-footer {
+  padding: 10px max(16px, calc((100% - 648px) / 2));
+  border-top: 0.5px solid rgba(60, 60, 67, 0.14);
+  background: rgba(250, 250, 252, 0.9);
+  backdrop-filter: blur(20px) saturate(1.5);
+  -webkit-backdrop-filter: blur(20px) saturate(1.5);
+}
+
+.submit-sheet-footer .apple-submit-btn {
+  min-height: 46px;
+  gap: 7px;
+  padding: 0 14px;
+  border-radius: 13px;
+  font-size: 15px;
+}
+
+.loading-state.compact {
+  padding: 24px 0;
+}
+
+.modern-sheet-safe-bottom {
+  height: env(safe-area-inset-bottom, 4px);
+}
+
+@media (max-width: 480px) {
+  .feedback-history-section { padding: 19px 12px 24px; }
+  .history-heading { padding-right: 5px; padding-left: 5px; }
+  .feedback-row { min-height: 100px; padding-left: 14px; }
+  .feedback-row + .feedback-row::before { left: 14px; }
+  .feedback-row-trailing { min-width: 67px; }
+  .new-feedback-btn { padding: 0 10px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .back-button:active,
+  .new-feedback-btn:active,
+  .empty-action:active { transform: none; }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .feedback-header,
+  .submit-sheet-footer { background: #fafafc; backdrop-filter: none; }
 }
 </style>

@@ -22,48 +22,73 @@
         <article v-for="node in nodeList" :key="node.nodeId" class="node-card">
           <div class="node-card-head">
             <div class="node-title-wrap">
-              <div class="node-title">{{ node.displayName || '未命名节点' }}</div>
+              <div class="node-title-line">
+                <div class="node-title">{{ node.displayName || '未命名节点' }}</div>
+                <span class="node-role" :class="{ test: node.routingRole === 'TEST' }">
+                  {{ node.routingRole === 'TEST' ? '测试' : '正式' }}
+                </span>
+              </div>
               <div class="node-host" :title="node.nodeId">{{ node.nodeId }}</div>
             </div>
-            <span class="manage-badge" :class="healthClass(node.healthState)">
-              {{ healthLabel(node.healthState) }}
+            <span class="node-overall-state" :class="node.presentation.tone">
+              <i aria-hidden="true"></i>{{ node.presentation.label }}
             </span>
           </div>
 
-          <div class="node-state-row">
-            <span class="manage-badge" :class="node.routingRole === 'TEST' ? 'warning' : ''">
-              {{ node.routingRole === 'TEST' ? '测试节点' : '正式节点' }}
-            </span>
-            <span class="manage-badge">{{ lifecycleLabel(node.lifecycleState) }}</span>
-            <span class="manage-badge" :class="node.workerState === 'WORKER_RUNNING' ? 'success' : ''">
-              {{ workerLabel(node.workerState) }}
-            </span>
-            <span class="manage-badge" :class="configClass(node.configApplyStatus)">
-              配置 {{ configLabel(node.configApplyStatus) }}
-            </span>
-            <span class="manage-badge" :class="artifactClass(node.artifactApplyStatus)">
-              制品 {{ artifactLabel(node.artifactApplyStatus) }}
-            </span>
-            <span v-if="node.capacityWarning" class="manage-badge warning">
-              容量已达提醒阈值
-            </span>
+          <p class="node-state-description">{{ node.presentation.description }}</p>
+
+          <div v-if="node.capacityWarning" class="node-notice">
+            账号数已达到提醒阈值；仍会继续分配，请关注节点负载。
           </div>
 
           <div class="node-metric-grid">
             <div class="node-metric">
-              <span>分配账号 / 提醒阈值</span>
-              <strong>{{ node.assignedCount }} / {{ node.softCapacity || '-' }}</strong>
+              <span>已分配账号</span>
+              <strong>{{ node.assignedCount }}</strong>
+              <small>提醒阈值 {{ node.softCapacity || '未设置' }}</small>
             </div>
-            <div class="node-metric"><span>CPU</span><strong>{{ node.cpuCores || 0 }}</strong></div>
-            <div class="node-metric"><span>制品版本</span><strong>{{ node.appliedArtifactVersion || 0 }}/{{ node.desiredArtifactVersion || 0 }}</strong></div>
+            <div class="node-metric node-metric--games">
+              <span>支持游戏</span>
+              <strong>{{ node.supportedGameLabel }}</strong>
+            </div>
+            <div class="node-metric">
+              <span>计算资源</span>
+              <strong>{{ node.cpuCores || 0 }} 核</strong>
+              <small>{{ formatBytes(node.memoryBytes) }} 内存</small>
+            </div>
           </div>
 
-          <div class="node-card-meta">
-            <span>{{ node.hostName || '-' }} · {{ node.hostAddress || '-' }}</span>
-            <span>Worker {{ node.workerVersion || '-' }} · {{ node.workerManaged ? 'Agent 管理' : '外部运行' }}</span>
-            <span>配置 {{ node.appliedConfigVersion || 0 }}/{{ node.desiredConfigVersion || 0 }}</span>
-            <span>最后在线 {{ formatTime(node.lastSeenAt) }}</span>
-          </div>
+          <details class="node-runtime-details" :open="node.runtimeHealth.tone === 'danger'">
+            <summary>
+              <span>Worker 运行负载</span>
+              <span class="runtime-health" :class="node.runtimeHealth.tone">{{ node.runtimeHealth.label }}</span>
+            </summary>
+            <div v-if="node.workerRuntimeMetrics" class="pool-health-grid">
+              <div v-for="poolName in ['urgent', 'normal']" :key="poolName" class="pool-health-row">
+                <strong>{{ poolName }}</strong>
+                <span>活跃 {{ poolValue(node, poolName, 'active') }}/{{ poolValue(node, poolName, 'maxPoolSize') }}</span>
+                <span>队列 {{ poolValue(node, poolName, 'queueSize') }}/{{ poolValue(node, poolName, 'queueCapacity') }}</span>
+                <span>已完成 {{ poolValue(node, poolName, 'completedTaskCount') }}</span>
+              </div>
+              <small>采集于 {{ formatEpochTime(node.workerRuntimeMetrics.collectedAtEpochMs) }}；该信息只用于观察，不参与节点调度。</small>
+            </div>
+            <p v-else>Worker 尚未上报结构化线程池信息，可能需要更新 Worker 与 Agent 程序。</p>
+          </details>
+
+          <details class="node-technical-details" :open="node.presentation.tone === 'danger'">
+            <summary>
+              <span>技术信息</span>
+              <span>{{ versionSummary(node) }}</span>
+            </summary>
+            <dl>
+              <div><dt>主机</dt><dd>{{ node.hostName || '-' }} · {{ node.hostAddress || '-' }}</dd></div>
+              <div><dt>Agent</dt><dd>{{ healthLabel(node.healthState) }} · v{{ node.agentVersion || '-' }}</dd></div>
+              <div><dt>Worker</dt><dd>{{ workerLabel(node.workerState) }} · v{{ node.workerVersion || '-' }} · {{ node.workerManaged ? 'Agent 管理' : '外部运行' }}</dd></div>
+              <div><dt>配置</dt><dd>{{ configLabel(node.configApplyStatus) }} · {{ versionProgress(node.appliedConfigVersion, node.desiredConfigVersion) }}</dd></div>
+              <div><dt>程序包</dt><dd>{{ artifactLabel(node.artifactApplyStatus) }} · {{ versionProgress(node.appliedArtifactVersion, node.desiredArtifactVersion) }}</dd></div>
+              <div><dt>最近上报</dt><dd :title="formatTime(node.lastSeenAt)">{{ formatRelativeTime(node.lastSeenAt) }}</dd></div>
+            </dl>
+          </details>
 
           <div v-if="node.configApplyError" class="node-error">{{ node.configApplyError }}</div>
           <div v-if="node.artifactApplyError" class="node-error">{{ node.artifactApplyError }}</div>
@@ -72,17 +97,17 @@
             <button type="button" class="manage-btn manage-btn-ghost" @click="changeRoutingRole(node)">
               {{ node.routingRole === 'TEST' ? '转为正式节点' : '设为测试节点' }}
             </button>
-            <button type="button" class="manage-btn manage-btn-ghost" :disabled="!canConfigure(node)" @click="openConfig(node)">
+            <button type="button" class="manage-btn manage-btn-ghost" :disabled="!canConfigure(node)" :title="configureHint(node)" @click="openConfig(node)">
               配置
             </button>
             <button v-if="canActivate(node)" type="button" class="manage-btn manage-btn-primary" @click="changeLifecycle(node, 'ACTIVE')">
-              启用
+              启用节点
             </button>
-            <button v-if="node.lifecycleState === 'ACTIVE'" type="button" class="manage-btn manage-btn-ghost" @click="changeLifecycle(node, 'DRAINING')">
-              排空
+            <button v-if="canRequestDisable(node)" type="button" class="manage-btn manage-btn-ghost" @click="changeLifecycle(node, 'DISABLED')">
+              停用节点
             </button>
-            <button v-if="canDisable(node)" type="button" class="manage-btn manage-btn-ghost" @click="changeLifecycle(node, 'DISABLED')">
-              停用
+            <button v-else-if="isDisabling(node)" type="button" class="manage-btn manage-btn-ghost" disabled>
+              停用中…
             </button>
             <button v-if="node.lifecycleState === 'DISABLED'" type="button" class="manage-btn manage-btn-ghost" @click="changeLifecycle(node, 'MAINTENANCE')">
               维护
@@ -107,8 +132,16 @@
         <label>每秒启动速率<input v-model.number="form.maxStartsPerSecond" type="number" min="0.1" step="0.1" required /></label>
         <label>Worker 控制端口<input v-model.number="form.workerControlPort" type="number" min="1" max="65535" required /></label>
         <label>JVM 参数<input v-model="form.workerJvmArgs" placeholder="-Xms512m -Xmx2g" /></label>
+        <div v-if="maintenanceChangedFields.length" class="node-config-impact" :class="{ blocked: editingNodeOnline }">
+          <strong>{{ editingNodeOnline ? '需要先停用节点' : '保存后将在下次启动时生效' }}</strong>
+          <span>{{ maintenanceChangedFields.join('、') }}属于 Worker 运行设置，运行中不会直接覆盖。</span>
+        </div>
+        <div v-else-if="editingNodeOnline" class="node-config-impact">
+          <strong>可在线保存</strong>
+          <span>名称、容量提醒、启动速率和节点分组不会重启 Worker。</span>
+        </div>
         <div class="node-config-actions">
-          <button type="submit" class="manage-btn manage-btn-primary" :disabled="savingConfig">
+          <button type="submit" class="manage-btn manage-btn-primary" :disabled="savingConfig || (editingNodeOnline && maintenanceChangedFields.length > 0)">
             保存配置
           </button>
         </div>
@@ -118,7 +151,7 @@
 </template>
 
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { showConfirmDialog, showNotify } from 'vant'
 import request from '@/utils/request'
 import ModernSheet from '@/components/ModernSheet.vue'
@@ -135,6 +168,8 @@ const nodeList = ref([])
 const showConfig = ref(false)
 const savingConfig = ref(false)
 const editingNodeId = ref('')
+const editingNodeLifecycle = ref('')
+const originalConfig = ref({})
 const form = reactive({
   displayName: '', supportedGameIds: [], maxSessions: 60, maxStartsPerSecond: 15,
   nodeGroup: '', proxyPolicy: '', workerJvmArgs: '', workerControlPort: 4888,
@@ -162,29 +197,35 @@ const processNodeData = (data) => (Array.isArray(data) ? data : []).map((node) =
   const config = parseConfig(node)
   const assignedCount = Number(node.assignedSessionCount ?? userIds.length)
   const softCapacity = Number(config.maxSessions || 0)
-  return {
+  const normalized = {
     ...node,
     userIds,
     assignedCount,
     softCapacity,
     capacityWarning: softCapacity > 0 && assignedCount >= softCapacity,
+    supportedGameLabel: supportedGameLabel(config.supportedGameIds),
   }
+  normalized.presentation = nodePresentation(normalized)
+  normalized.runtimeHealth = runtimeHealthPresentation(normalized.workerRuntimeMetrics)
+  return normalized
 }).sort((a, b) => (a.displayName || a.nodeId).localeCompare(b.displayName || b.nodeId))
 
-const refresh = async () => {
+const loadNodes = async (notifyFailure) => {
   try {
     const res = await request({ url: '/manage/status', method: 'GET' })
     if (res.code === 200) nodeList.value = processNodeData(res.data)
   } catch (error) {
-    showNotify({ type: 'danger', message: '节点数据请求失败: ' + (error.message || error) })
+    if (notifyFailure) showNotify({ type: 'danger', message: '节点数据请求失败: ' + (error.message || error) })
   }
 }
+const refresh = () => loadNodes(true)
 
 const openConfig = (node) => {
   const config = parseConfig(node)
   editingNodeId.value = node.nodeId
-  Object.assign(form, {
-    displayName: config.displayName || node.displayName || '',
+  editingNodeLifecycle.value = node.lifecycleState
+  const editable = {
+    displayName: node.displayName || config.displayName || '',
     supportedGameIds: [...(config.supportedGameIds || [])],
     maxSessions: config.maxSessions || 60,
     maxStartsPerSecond: config.maxStartsPerSecond || 15,
@@ -192,9 +233,23 @@ const openConfig = (node) => {
     nodeGroup: config.nodeGroup || '',
     proxyPolicy: config.proxyPolicy || '',
     workerJvmArgs: config.workerJvmArgs || '',
-  })
+  }
+  Object.assign(form, editable)
+  originalConfig.value = JSON.parse(JSON.stringify(editable))
   showConfig.value = true
 }
+
+const editingNodeOnline = computed(() => ['ACTIVE', 'DRAINING'].includes(editingNodeLifecycle.value))
+const normalizedIds = (value) => [...(value || [])].map(Number).sort((a, b) => a - b).join(',')
+const maintenanceChangedFields = computed(() => {
+  const original = originalConfig.value || {}
+  const changed = []
+  if (normalizedIds(form.supportedGameIds) !== normalizedIds(original.supportedGameIds)) changed.push('支持游戏')
+  if ((form.proxyPolicy || '').trim() !== (original.proxyPolicy || '').trim()) changed.push('代理策略')
+  if ((form.workerJvmArgs || '').trim() !== (original.workerJvmArgs || '').trim()) changed.push('JVM 参数')
+  if (Number(form.workerControlPort || 0) !== Number(original.workerControlPort || 0)) changed.push('控制端口')
+  return changed
+})
 
 const saveConfig = async () => {
   if (!form.supportedGameIds.length) {
@@ -218,13 +273,25 @@ const saveConfig = async () => {
 
 const changeLifecycle = async (node, target) => {
   try {
+    if (target === 'DISABLED') {
+      await showConfirmDialog({
+        title: '停用节点',
+        message: node.assignedCount > 0
+          ? `系统将停止接收新账号，并安全迁移当前 ${node.assignedCount} 个账号；排空后自动停止 Worker。`
+          : '系统将停用节点并自动停止 Worker。',
+        confirmButtonText: '确认停用',
+      })
+    }
     const res = await request({
       url: `/manage/node/${encodeURIComponent(node.nodeId)}/lifecycle`, method: 'POST', params: { target },
     })
     if (res.code !== 200) throw new Error(res.remark || '节点操作失败')
-    showNotify({ type: 'success', message: `节点状态已变更为 ${lifecycleLabel(target)}` })
+    showNotify({ type: 'success', message: target === 'DISABLED' ? '停用请求已接受，系统会自动完成' : '启用请求已接受' })
     await refresh()
-  } catch (error) { showNotify({ type: 'danger', message: error.message || '节点操作失败' }) }
+  } catch (error) {
+    if (error === 'cancel' || error === 'close') return
+    showNotify({ type: 'danger', message: error.message || '节点操作失败' })
+  }
 }
 
 const changeRoutingRole = async (node) => {
@@ -252,22 +319,93 @@ const changeRoutingRole = async (node) => {
   }
 }
 
-const canConfigure = (node) => ['UNCONFIGURED', 'DISABLED', 'MAINTENANCE'].includes(node.lifecycleState)
+const canConfigure = (node) => node.lifecycleState !== 'RETIRED'
 const canActivate = (node) => ['DISABLED', 'MAINTENANCE'].includes(node.lifecycleState)
   && node.healthState === 'ONLINE' && node.configApplyStatus === 'APPLIED'
   && node.desiredConfigVersion === node.appliedConfigVersion
-const canDisable = (node) => ['DRAINING', 'MAINTENANCE'].includes(node.lifecycleState)
-const healthClass = (state) => state === 'ONLINE' ? 'success' : state === 'SUSPECT' ? 'warning' : 'danger'
-const configClass = (state) => state === 'APPLIED' ? 'success' : state === 'REJECTED' ? 'danger' : 'warning'
-const artifactClass = (state) => state === 'APPLIED' ? 'success' : ['FAILED', 'ROLLED_BACK'].includes(state) ? 'danger' : 'warning'
+const isDisabling = (node) => node.targetLifecycleState === 'DISABLED'
+  && ['ACTIVE', 'DRAINING'].includes(node.lifecycleState)
+const canRequestDisable = (node) => node.lifecycleState === 'ACTIVE' && !isDisabling(node)
 const healthLabel = (state) => ({ ONLINE: '在线', SUSPECT: '连接中断', OFFLINE: '离线', UNKNOWN: '未知' })[state] || state
-const lifecycleLabel = (state) => ({ UNCONFIGURED: '未配置', ACTIVE: '已启用', DRAINING: '排空中', DISABLED: '已停用', MAINTENANCE: '维护中', RETIRED: '已退役' })[state] || state
 const workerLabel = (state) => ({ WORKER_RUNNING: 'Worker 运行中', WORKER_STOPPED: 'Worker 已停止', WORKER_STARTING: 'Worker 启动中', WORKER_STOPPING: 'Worker 停止中', WORKER_RESTARTING: 'Worker 重启中', WORKER_FAILED: 'Worker 异常' })[state] || 'Worker 未知'
 const configLabel = (state) => ({ NOT_CONFIGURED: '未配置', PENDING: '待应用', APPLYING: '应用中', APPLIED: '已应用', REJECTED: '被拒绝' })[state] || state
 const artifactLabel = (state) => ({ NOT_CONFIGURED: '未配置', PENDING: '等待排空', DOWNLOADING: '更新中', APPLIED: '已应用', FAILED: '失败', ROLLED_BACK: '已回滚' })[state] || state
 const formatTime = (value) => value ? new Date(value).toLocaleString('zh-CN', { hour12: false }) : '-'
+const formatEpochTime = (value) => {
+  const timestamp = Number(value)
+  return timestamp > 0 ? new Date(timestamp).toLocaleString('zh-CN', { hour12: false }) : '-'
+}
+const formatRelativeTime = (value) => {
+  if (!value) return '从未上报'
+  const timestamp = new Date(value).getTime()
+  if (Number.isNaN(timestamp)) return '-'
+  const seconds = Math.max(0, Math.floor((Date.now() - timestamp) / 1000))
+  if (seconds < 60) return '刚刚'
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} 分钟前`
+  if (seconds < 86400) return `${Math.floor(seconds / 3600)} 小时前`
+  return formatTime(value)
+}
+const formatBytes = (value) => {
+  const bytes = Number(value || 0)
+  if (!bytes) return '未知'
+  const gib = bytes / 1024 / 1024 / 1024
+  return gib >= 10 ? `${Math.round(gib)} GB` : `${gib.toFixed(1)} GB`
+}
+const supportedGameLabel = (ids) => {
+  const selected = Array.isArray(ids) ? ids : []
+  if (!selected.length) return '未配置'
+  return selected.map((id) => games.find((game) => game.id === Number(id))?.name || `游戏 ${id}`).join('、')
+}
+const versionsMatch = (applied, desired) => Number(applied || 0) === Number(desired || 0)
+const versionProgress = (applied, desired) => versionsMatch(applied, desired)
+  ? `v${desired || 0}`
+  : `v${applied || 0} → v${desired || 0}`
+const versionSummary = (node) => `配置 ${versionProgress(node.appliedConfigVersion, node.desiredConfigVersion)} · 程序 ${versionProgress(node.appliedArtifactVersion, node.desiredArtifactVersion)}`
+const configureHint = (node) => canConfigure(node) ? '修改节点配置；运行设置会提示先停用' : '已退役节点不可修改'
+const poolValue = (node, pool, field) => Number(node.workerRuntimeMetrics?.[pool]?.[field] || 0).toLocaleString('zh-CN')
+const runtimeHealthPresentation = (metrics) => {
+  if (!metrics || metrics.stale || metrics.overallStatus === 'UNKNOWN') return { tone: 'neutral', label: '暂无数据' }
+  return ({
+    HEALTHY: { tone: 'success', label: '健康' },
+    BUSY: { tone: 'warning', label: '繁忙' },
+    BACKLOGGED: { tone: 'warning', label: '队列积压' },
+    STALLED: { tone: 'danger', label: '疑似卡住' },
+  })[metrics.overallStatus] || { tone: 'neutral', label: '未知' }
+}
+const nodePresentation = (node) => {
+  if (node.healthState === 'OFFLINE') return { tone: 'danger', label: '离线', description: 'Agent 未连接，节点当前不可调度。' }
+  if (node.healthState === 'SUSPECT') return { tone: 'warning', label: '连接异常', description: 'Agent 上报中断，正在等待连接恢复。' }
+  if (node.lifecycleState === 'UNCONFIGURED') return { tone: 'warning', label: '待配置', description: 'Agent 已连接，完成节点配置后才能启用。' }
+  if (node.lifecycleState === 'DRAINING') return { tone: 'warning', label: '正在排空', description: `停用请求已记录，不再接收新账号；剩余 ${node.assignedCount} 个账号处理完成后会自动停止 Worker。` }
+  if (node.lifecycleState === 'DISABLED' && node.workerState !== 'WORKER_STOPPED') return { tone: 'warning', label: '正在停用', description: '账号已经排空，Agent 正在停止 Worker。' }
+  if (node.lifecycleState === 'DISABLED') return { tone: 'neutral', label: '已停用', description: 'Worker 已停止，节点不会接收游戏账号。' }
+  if (node.lifecycleState === 'MAINTENANCE') return { tone: 'neutral', label: '维护中', description: '节点处于维护模式，不参与账号分配。' }
+  if (node.lifecycleState === 'RETIRED') return { tone: 'neutral', label: '已退役', description: '节点已退出平台，不再参与运行。' }
+  if (node.workerState === 'WORKER_FAILED') return { tone: 'danger', label: 'Worker 异常', description: 'Agent 在线，但 Worker 启动或运行失败，需要处理。' }
+  if (['WORKER_STARTING', 'WORKER_RESTARTING'].includes(node.workerState)) return { tone: 'warning', label: '正在启动', description: 'Agent 正在启动 Worker，请稍候。' }
+  if (node.workerState === 'WORKER_STOPPING') return { tone: 'warning', label: '正在停止', description: 'Worker 正在停止，节点暂不接收新账号。' }
+  if (node.workerState !== 'WORKER_RUNNING') return { tone: 'danger', label: 'Worker 未运行', description: '节点已启用，但 Worker 当前没有运行。' }
+  if (node.configApplyStatus !== 'APPLIED' || !versionsMatch(node.appliedConfigVersion, node.desiredConfigVersion)) {
+    return { tone: node.configApplyStatus === 'REJECTED' ? 'danger' : 'warning', label: '配置未就绪', description: `节点配置${configLabel(node.configApplyStatus)}，等待与目标版本一致。` }
+  }
+  if (node.artifactApplyStatus !== 'APPLIED' || !versionsMatch(node.appliedArtifactVersion, node.desiredArtifactVersion)) {
+    return { tone: ['FAILED', 'ROLLED_BACK'].includes(node.artifactApplyStatus) ? 'danger' : 'warning', label: '程序未就绪', description: `Worker 程序包${artifactLabel(node.artifactApplyStatus)}，等待与目标版本一致。` }
+  }
+  return {
+    tone: 'success',
+    label: '运行正常',
+    description: `${node.routingRole === 'TEST' ? '测试账号' : '正式账号'}可以分配到此节点，当前运行状态正常。`,
+  }
+}
 
-onMounted(refresh)
+let refreshTimer = null
+onMounted(() => {
+  refresh()
+  refreshTimer = window.setInterval(() => loadNodes(false), 5000)
+})
+onBeforeUnmount(() => {
+  if (refreshTimer) window.clearInterval(refreshTimer)
+})
 defineExpose({ refresh })
 </script>
 
@@ -278,18 +416,48 @@ defineExpose({ refresh })
 .node-stat-tile strong { font-size:18px; font-variant-numeric:tabular-nums; }
 .manage-toolbar { display:flex; justify-content:flex-end; margin-bottom:10px; }
 .node-card-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:10px; }
-.node-card { min-width:0; padding:12px; border:1px solid var(--manage-border); border-radius:8px; background:#fff; }
+.node-card { min-width:0; padding:14px; border:1px solid rgba(15,23,42,.08); border-radius:14px; background:rgba(255,255,255,.92); box-shadow:0 1px 2px rgba(15,23,42,.03),0 8px 24px rgba(15,23,42,.04); }
 .node-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
 .node-title-wrap { min-width:0; }
-.node-title { font-size:14px; font-weight:800; }
-.node-host { margin-top:3px; overflow:hidden; color:var(--manage-muted); font-size:11px; text-overflow:ellipsis; white-space:nowrap; }
-.node-state-row { display:flex; flex-wrap:wrap; gap:5px; margin-top:10px; }
-.node-metric-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-top:10px; }
-.node-metric { padding:7px 8px; border-radius:7px; background:#f7faff; }
-.node-metric strong { display:block; margin-top:3px; font-size:14px; overflow-wrap:anywhere; }
-.node-card-meta { display:grid; gap:4px; margin-top:9px; color:#435369; font-size:11px; }
+.node-title-line { display:flex; align-items:center; gap:7px; min-width:0; }
+.node-title { overflow:hidden; color:#172033; font-size:15px; font-weight:750; letter-spacing:-.01em; text-overflow:ellipsis; white-space:nowrap; }
+.node-role { flex:none; padding:3px 7px; border-radius:999px; background:#eef2f7; color:#667085; font-size:10px; font-weight:650; }
+.node-role.test { background:#fff3dc; color:#a85c00; }
+.node-host { margin-top:4px; overflow:hidden; color:#8a94a6; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.node-overall-state { display:inline-flex; flex:none; align-items:center; gap:5px; min-height:26px; padding:0 9px; border-radius:999px; background:#f2f4f7; color:#667085; font-size:11px; font-weight:700; white-space:nowrap; }
+.node-overall-state i { width:6px; height:6px; border-radius:50%; background:currentColor; box-shadow:0 0 0 3px rgba(102,112,133,.1); }
+.node-overall-state.success { background:#eaf8ef; color:#18864b; }
+.node-overall-state.warning { background:#fff5df; color:#a15c00; }
+.node-overall-state.danger { background:#fff0ef; color:#c33b32; }
+.node-state-description { margin:10px 0 0; color:#5f6b7c; font-size:12px; line-height:1.55; }
+.node-notice { margin-top:10px; padding:8px 10px; border-radius:9px; background:#fff7e8; color:#925400; font-size:11px; line-height:1.45; }
+.node-metric-grid { display:grid; grid-template-columns:.85fr 1.35fr 1fr; gap:7px; margin-top:12px; }
+.node-metric { min-width:0; padding:9px 10px; border-radius:10px; background:#f6f8fb; }
+.node-metric strong { display:block; margin-top:4px; overflow:hidden; color:#263248; font-size:15px; font-weight:700; line-height:1.35; overflow-wrap:anywhere; }
+.node-metric--games strong { font-size:13px; }
+.node-metric small { display:block; margin-top:3px; overflow:hidden; color:#8a94a6; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.node-technical-details { margin-top:11px; border-top:1px solid rgba(15,23,42,.07); }
+.node-runtime-details { margin-top:11px; padding:0 10px; border-radius:10px; background:#f7f9fc; }
+.node-runtime-details summary { display:flex; align-items:center; justify-content:space-between; min-height:38px; color:#536176; cursor:pointer; font-size:11px; list-style:none; }
+.node-runtime-details summary::-webkit-details-marker { display:none; }
+.runtime-health { padding:3px 7px; border-radius:999px; background:#eef1f5; color:#667085; font-weight:700; }
+.runtime-health.success { background:#eaf8ef; color:#18864b; }
+.runtime-health.warning { background:#fff5df; color:#a15c00; }
+.runtime-health.danger { background:#fff0ef; color:#c33b32; }
+.pool-health-grid { display:grid; gap:7px; padding:0 0 10px; }
+.pool-health-row { display:grid; grid-template-columns:54px repeat(3,minmax(0,1fr)); gap:7px; padding:8px; border-radius:8px; background:#fff; color:#667085; font-size:10px; }
+.pool-health-row strong { color:#344054; }
+.pool-health-grid small,.node-runtime-details p { margin:0 0 9px; color:#8a94a6; font-size:10px; line-height:1.45; }
+.node-technical-details summary { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 1px 2px; color:#667085; cursor:pointer; font-size:11px; list-style:none; }
+.node-technical-details summary::-webkit-details-marker { display:none; }
+.node-technical-details summary::before { content:'›'; order:3; color:#98a2b3; font-size:16px; line-height:1; transform:rotate(90deg); transition:transform .2s ease; }
+.node-technical-details[open] summary::before { transform:rotate(270deg); }
+.node-technical-details dl { display:grid; gap:6px; margin:9px 0 2px; padding:10px; border-radius:10px; background:#f8fafc; }
+.node-technical-details dl div { display:grid; grid-template-columns:62px minmax(0,1fr); gap:8px; font-size:11px; line-height:1.45; }
+.node-technical-details dt { color:#8a94a6; }
+.node-technical-details dd { min-width:0; margin:0; color:#435369; overflow-wrap:anywhere; }
 .node-error { margin-top:8px; padding:7px; border-radius:6px; background:#fff1f0; color:#b42318; font-size:11px; overflow-wrap:anywhere; }
-.node-card-actions { display:flex; flex-wrap:wrap; gap:6px; margin-top:10px; }
+.node-card-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:12px; }
 .node-config-form { max-height:70vh; overflow:auto; padding:4px 16px 20px; }
 .node-config-form > label { display:grid; gap:5px; margin-top:12px; color:var(--manage-text); font-size:13px; }
 .node-config-form input { width:100%; min-height:38px; box-sizing:border-box; padding:7px 9px; border:1px solid var(--manage-border); border-radius:7px; font:inherit; }
@@ -298,5 +466,9 @@ defineExpose({ refresh })
 .node-config-form .check-row { display:flex; align-items:center; gap:7px; min-height:30px; font-size:13px; }
 .node-config-form .check-row input { width:16px; min-height:16px; }
 .node-config-actions { display:flex; justify-content:flex-end; margin-top:16px; }
-@media (max-width:768px) { .node-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; } .node-stat-tile { min-height:44px; padding:6px 7px; flex-direction:column; align-items:flex-start; } .node-card-grid { grid-template-columns:1fr; } }
+.node-config-impact { display:grid; gap:3px; margin-top:12px; padding:10px 11px; border-radius:10px; background:#eef7ff; color:#315b7d; font-size:12px; line-height:1.45; }
+.node-config-impact.blocked { background:#fff5df; color:#8a5200; }
+.node-config-impact strong { font-size:12px; }
+@media (max-width:768px) { .node-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; } .node-stat-tile { min-height:44px; padding:6px 7px; flex-direction:column; align-items:flex-start; } .node-card-grid { grid-template-columns:1fr; } .node-card { padding:13px; border-radius:13px; } .node-metric-grid { grid-template-columns:1fr 1.35fr 1fr; } .pool-health-row { grid-template-columns:52px 1fr 1fr; } .pool-health-row span:last-child { grid-column:2 / -1; } }
+@media (prefers-reduced-motion:reduce) { .node-technical-details summary::before { transition:none; } }
 </style>

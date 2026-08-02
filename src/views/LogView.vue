@@ -205,7 +205,7 @@
                   <strong>{{ formatDuration(account.dayConsumedSeconds) }}</strong>
                 </div>
                 <div class="timeline-visual">
-                  <div class="timeline-scroll-viewport">
+                  <div ref="timelineViewport" class="timeline-scroll-viewport">
                     <div
                       class="timeline-scroll-content"
                       :style="{ '--timeline-min-width': `${account.timelineMinWidth}px` }"
@@ -222,10 +222,11 @@
                             v-else
                             type="button"
                             class="timeline-period"
-                            :class="{ live: item.period.open }"
+                            :class="{ live: item.period.open, selected: selectedUsagePeriod?.id === item.period.id }"
                             :style="timelinePeriodStyle(item.period, account.userId)"
                             :title="timelinePeriodTitle(item.period)"
                             :aria-label="timelinePeriodTitle(item.period)"
+                            @click="openUsagePeriodDetails(account, item.period)"
                           >{{ formatTimelineDuration(item.period.billedSeconds) }}</button>
                         </template>
                       </div>
@@ -367,6 +368,44 @@
       :options="timelineAccountOptions"
     />
 
+    <ModernSheet v-model="showUsagePeriodDetails" title="使用时段详情" @closed="selectedUsagePeriod = null">
+      <div v-if="selectedUsagePeriod" class="usage-period-details">
+        <div class="period-detail-summary">
+          <span class="period-detail-dot" :style="{ background: accountColor(selectedUsagePeriod.userId) }"></span>
+          <div>
+            <strong>{{ selectedUsagePeriod.accountName }}</strong>
+            <span>本日实际消耗 {{ formatTimelineDuration(selectedUsagePeriod.billedSeconds) }}</span>
+          </div>
+        </div>
+        <div class="period-detail-card">
+          <div class="period-detail-row">
+            <span>开始时间</span>
+            <strong>{{ formatPeriodDateTime(selectedUsagePeriod.actualStartedAt) }}</strong>
+          </div>
+          <div class="period-detail-row">
+            <span>开始原因</span>
+            <strong>{{ usageReasonLabel(selectedUsagePeriod.startReason, 'start') }}</strong>
+          </div>
+          <div class="period-detail-divider"></div>
+          <div class="period-detail-row">
+            <span>结束时间</span>
+            <strong>{{ selectedUsagePeriod.actualEndedAt ? formatPeriodDateTime(selectedUsagePeriod.actualEndedAt) : '仍在运行' }}</strong>
+          </div>
+          <div class="period-detail-row">
+            <span>结束原因</span>
+            <strong>{{ selectedUsagePeriod.actualEndedAt ? usageReasonLabel(selectedUsagePeriod.endReason, 'end') : '当前仍在计时' }}</strong>
+          </div>
+        </div>
+        <p v-if="selectedUsagePeriod.clippedAtDayStart || selectedUsagePeriod.clippedAtDayEnd" class="period-detail-note">
+          时间轴只展示所选日期内的部分，上方为该时段的真实开始与结束时间。
+        </p>
+        <div v-if="selectedUsagePeriod.nodeId" class="period-detail-meta">
+          <span>运行节点</span><span>{{ selectedUsagePeriod.nodeId }}</span>
+        </div>
+        <div class="modern-sheet-safe-bottom"></div>
+      </div>
+    </ModernSheet>
+
     <ModernSheet v-model="showUsageDatePicker" title="选择日期">
       <van-date-picker
         v-model="usageDatePickerValue"
@@ -386,7 +425,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted, computed, onBeforeUnmount } from 'vue'
+import { ref, onMounted, computed, onBeforeUnmount, nextTick, watch } from 'vue'
 import { useRouter, useRoute } from 'vue-router'
 import { showNotify } from 'vant'
 import request from '@/utils/request'
@@ -421,6 +460,9 @@ const selectedRunUserId = ref(String(route.query.userId || ''))
 const showRunAccountPicker = ref(false)
 const selectedTimelineUserId = ref('')
 const showTimelineAccountPicker = ref(false)
+const timelineViewport = ref(null)
+const selectedUsagePeriod = ref(null)
+const showUsagePeriodDetails = ref(false)
 const configLoading = ref(false)
 const showDatePopover = ref(false)
 const expandedConfigLogs = ref(new Set())
@@ -555,6 +597,7 @@ const fetchTimeLogs = async () => {
       const preferredId = String(userId.value || '')
       selectedTimelineUserId.value = accountIds.includes(preferredId) ? preferredId : (accountIds[0] || '')
     }
+    await scrollTimelineToLatest()
     totalItems.value = 0
   } catch {
     timeDashboard.value = null
@@ -591,6 +634,10 @@ const normalizeTimeDashboard = (data) => ({
     userId: String(period.userId),
     startedAt: asNumber(period.startedAt),
     endedAt: asNumber(period.endedAt),
+    actualStartedAt: asNumber(period.actualStartedAt) ?? asNumber(period.startedAt),
+    actualEndedAt: Object.prototype.hasOwnProperty.call(period, 'actualEndedAt')
+      ? asNumber(period.actualEndedAt)
+      : asNumber(period.endedAt),
     billedSeconds: asNumber(period.billedSeconds) || 0,
   })),
 })
@@ -743,6 +790,55 @@ const formatClock = (timestamp) => {
 const timelinePeriodTitle = (period) => {
   const end = period.open ? '当前' : formatTime(period.endedAt)
   return `${formatTime(period.startedAt)} - ${end}，实际消耗 ${formatTimelineDuration(period.billedSeconds)}`
+}
+const scrollTimelineToLatest = async () => {
+  await nextTick()
+  const viewport = Array.isArray(timelineViewport.value)
+    ? timelineViewport.value[timelineViewport.value.length - 1]
+    : timelineViewport.value
+  if (!viewport) return
+  window.requestAnimationFrame(() => {
+    viewport.scrollLeft = Math.max(0, viewport.scrollWidth - viewport.clientWidth)
+  })
+}
+watch(selectedTimelineUserId, (current, previous) => {
+  if (current && current !== previous) scrollTimelineToLatest()
+})
+const USAGE_REASON_LABELS = {
+  MANUAL_START: '用户手动启用',
+  SCHEDULE_START: '到达定时启用时间',
+  LOOP_INTERVAL_DUE: '循环等待结束后自动启用',
+  FORCE_OUT_RELOGIN: '挤号等待结束后自动重启',
+  NODE_RECOVERY: '节点恢复后继续运行',
+  NODE_MIGRATION: '节点迁移后恢复运行',
+  SYSTEM_RECOVERY: '系统确认运行状态后恢复计时',
+  MANUAL_STOP: '用户手动停止',
+  SCHEDULE_END: '定时时段结束',
+  LOOP_DURATION_DUE: '本轮循环运行结束',
+  SUBSCRIPTION_EXPIRED: '套餐或可用时长到期',
+  FORCE_OUT_WAIT: '检测到挤号，进入等待',
+  LOGIN_REQUIRED: '登录失效，需要重新登录',
+  NODE_LOST: '运行节点断开',
+  START_FAILED: '启动失败',
+  RUNTIME_FAILED: '运行异常中断',
+  NO_AVAILABLE_NODE: '暂时没有可用节点',
+  AVAILABILITY_RESET: '重新启用前等待运行确认',
+  SYSTEM_UNAVAILABLE: '系统确认服务暂不可用',
+  UNAVAILABLE: '服务暂停（旧记录未细分）',
+}
+const usageReasonLabel = (reason, boundary) => {
+  if (reason && USAGE_REASON_LABELS[reason]) return USAGE_REASON_LABELS[reason]
+  return boundary === 'start' ? '历史记录未记录开始原因' : '历史记录未记录结束原因'
+}
+const formatPeriodDateTime = (timestamp) => {
+  if (!Number.isFinite(timestamp)) return '--'
+  return new Date(timestamp).toLocaleString('zh-CN', {
+    month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+  })
+}
+const openUsagePeriodDetails = (account, period) => {
+  selectedUsagePeriod.value = { ...period, accountName: account.accountName }
+  showUsagePeriodDetails.value = true
 }
 const selectUsageDate = async (date) => {
   if (!date || date === usageDate.value) return
@@ -1757,6 +1853,83 @@ onBeforeUnmount(() => {
 }
 .timeline-period.live {
   background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.18) 0 4px, transparent 4px 8px) !important;
+}
+.timeline-period {
+  cursor: pointer;
+  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+}
+.timeline-period:active {
+  transform: scale(0.97);
+  filter: brightness(0.94);
+}
+.timeline-period.selected {
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.9), 0 0 0 2px rgba(139, 92, 246, 0.2);
+}
+.usage-period-details {
+  padding: 2px 16px 0;
+}
+.period-detail-summary {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 4px 16px;
+}
+.period-detail-dot {
+  width: 11px;
+  height: 11px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  box-shadow: 0 0 0 4px rgba(139, 92, 246, 0.08);
+}
+.period-detail-summary > div {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.period-detail-summary strong { color: var(--log-primary); font-size: 15px; }
+.period-detail-summary span { color: var(--log-secondary); font-size: 12px; }
+.period-detail-card {
+  overflow: hidden;
+  padding: 2px 14px;
+  border: 1px solid rgba(60, 60, 67, 0.08);
+  border-radius: 16px;
+  background: rgba(118, 118, 128, 0.07);
+}
+.period-detail-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 43px;
+  padding: 12px 0;
+  box-sizing: border-box;
+  font-size: 13px;
+}
+.period-detail-row > span { flex: 0 0 auto; color: var(--log-secondary); }
+.period-detail-row > strong { color: var(--log-primary); font-weight: 580; text-align: right; }
+.period-detail-divider { height: 1px; margin-left: 0; background: rgba(60, 60, 67, 0.1); }
+.period-detail-note {
+  margin: 12px 4px 0;
+  color: var(--log-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+.period-detail-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 4px 0;
+  color: var(--log-muted);
+  font-size: 10px;
+}
+.period-detail-meta span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) {
+  .timeline-period { transition: none; }
 }
 .timeline-scroll-hint {
   display: flex;

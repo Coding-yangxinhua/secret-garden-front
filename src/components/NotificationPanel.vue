@@ -121,7 +121,10 @@
       </div>
     </section>
 
-    <FeedbackReplyList v-else @read-all="emit('update:feedbackUnreadCount', 0)" />
+    <FeedbackReplyList
+      v-else
+      @read="emit('update:feedbackUnreadCount', Math.max(0, feedbackUnreadCount - $event))"
+    />
   </ModernSheet>
 </template>
 
