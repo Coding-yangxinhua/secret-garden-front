@@ -129,7 +129,9 @@
             <div class="time-summary-grid">
               <div><span>未分配</span><strong>{{ formatDuration(timeDashboard.unallocatedSeconds) }}</strong></div>
               <div><span>账号剩余</span><strong>{{ formatAccountRemaining() }}</strong></div>
-              <div><span>消耗总计</span><strong>{{ formatDuration(timeDashboard.rangeConsumedSeconds) }}</strong></div>
+              <div><span>运行总计</span><strong>{{ formatDuration(timeDashboard.rangeRuntimeSeconds) }}</strong></div>
+              <div><span>计费总计</span><strong>{{ formatDuration(timeDashboard.rangeConsumedSeconds) }}</strong></div>
+              <div><span>免费运行</span><strong>{{ formatDuration(timeDashboard.rangeFreeSeconds) }}</strong></div>
             </div>
             <div class="time-section-heading">
               <div><h3>当前可用时长分布</h3><p>灰色为尚未分配的时长</p></div>
@@ -175,7 +177,7 @@
                     :style="segment.style"
                   ></span>
                 </span>
-                <strong>{{ formatDuration(day.totalSeconds) }}</strong>
+                <strong>{{ formatDuration(day.runtimeSeconds) }}</strong>
               </div>
             </div>
             <div v-else class="time-empty">暂无数据</div>
@@ -222,12 +224,12 @@
                             v-else
                             type="button"
                             class="timeline-period"
-                            :class="{ live: item.period.open, selected: selectedUsagePeriod?.id === item.period.id }"
+                            :class="{ live: item.period.open, free: item.period.usageMode === 'FREE', selected: selectedUsagePeriod?.id === item.period.id }"
                             :style="timelinePeriodStyle(item.period, account.userId)"
                             :title="timelinePeriodTitle(item.period)"
                             :aria-label="timelinePeriodTitle(item.period)"
                             @click="openUsagePeriodDetails(account, item.period)"
-                          >{{ formatTimelineDuration(item.period.billedSeconds) }}</button>
+                          >{{ item.period.usageMode === 'FREE' ? `免费 ${formatTimelineDuration(item.period.runtimeSeconds)}` : formatTimelineDuration(item.period.billedSeconds) }}</button>
                         </template>
                       </div>
                       <div class="timeline-range">
@@ -240,7 +242,7 @@
                           <span
                             v-else
                             class="timeline-range-item"
-                            :style="{ flexGrow: Math.max(1, item.period.billedSeconds || 0) }"
+                            :style="{ flexGrow: Math.max(1, item.period.runtimeSeconds || 0) }"
                           >
                             <span>{{ formatClock(item.period.startedAt) }}</span>
                             <span>{{ item.period.open ? '当前' : formatClock(item.period.endedAt) }}</span>
@@ -374,10 +376,25 @@
           <span class="period-detail-dot" :style="{ background: accountColor(selectedUsagePeriod.userId) }"></span>
           <div>
             <strong>{{ selectedUsagePeriod.accountName }}</strong>
-            <span>本日实际消耗 {{ formatTimelineDuration(selectedUsagePeriod.billedSeconds) }}</span>
+            <span>{{ usageModeLabel(selectedUsagePeriod) }} · 运行 {{ formatTimelineDuration(selectedUsagePeriod.runtimeSeconds) }}</span>
           </div>
         </div>
-        <div class="period-detail-card">
+          <div class="period-detail-card">
+          <div class="period-detail-row">
+            <span>类型</span>
+            <strong>{{ usageModeLabel(selectedUsagePeriod) }}</strong>
+          </div>
+          <div class="period-detail-divider"></div>
+          <div class="period-detail-row">
+            <span>运行时长</span>
+            <strong>{{ formatTimelineDuration(selectedUsagePeriod.runtimeSeconds) }}</strong>
+          </div>
+          <div class="period-detail-divider"></div>
+          <div class="period-detail-row">
+            <span>计费时长</span>
+            <strong>{{ formatTimelineDuration(selectedUsagePeriod.billedSeconds) }}</strong>
+          </div>
+          <div class="period-detail-divider"></div>
           <div class="period-detail-row">
             <span>开始时间</span>
             <strong>{{ formatPeriodDateTime(selectedUsagePeriod.actualStartedAt) }}</strong>
@@ -614,18 +631,31 @@ const normalizeTimeDashboard = (data) => ({
   serverNow: asNumber(data.serverNow),
   unallocatedSeconds: asNumber(data.unallocatedSeconds) || 0,
   accountRemainingSeconds: asNumber(data.accountRemainingSeconds) || 0,
+  rangeRuntimeSeconds: asNumber(data.rangeRuntimeSeconds) || 0,
   rangeConsumedSeconds: asNumber(data.rangeConsumedSeconds) || 0,
+  rangeFreeSeconds: asNumber(data.rangeFreeSeconds) || 0,
   accounts: (data.accounts || []).map((account) => ({
     ...account,
     userId: String(account.userId),
     remainingSeconds: asNumber(account.remainingSeconds),
+    rangeRuntimeSeconds: asNumber(account.rangeRuntimeSeconds) || 0,
     rangeConsumedSeconds: asNumber(account.rangeConsumedSeconds) || 0,
+    rangeFreeSeconds: asNumber(account.rangeFreeSeconds) || 0,
+    freeRunning: Boolean(account.freeRunning),
   })),
   daily: (data.daily || []).map((day) => ({
     ...day,
     totalSeconds: asNumber(day.totalSeconds) || 0,
+    runtimeSeconds: asNumber(day.runtimeSeconds) || 0,
+    freeSeconds: asNumber(day.freeSeconds) || 0,
     accountSeconds: Object.fromEntries(
       Object.entries(day.accountSeconds || {}).map(([userId, seconds]) => [String(userId), asNumber(seconds) || 0]),
+    ),
+    accountRuntimeSeconds: Object.fromEntries(
+      Object.entries(day.accountRuntimeSeconds || {}).map(([userId, seconds]) => [String(userId), asNumber(seconds) || 0]),
+    ),
+    accountFreeSeconds: Object.fromEntries(
+      Object.entries(day.accountFreeSeconds || {}).map(([userId, seconds]) => [String(userId), asNumber(seconds) || 0]),
     ),
   })),
   selectedDayPeriods: (data.selectedDayPeriods || []).map((period) => ({
@@ -639,6 +669,8 @@ const normalizeTimeDashboard = (data) => ({
       ? asNumber(period.actualEndedAt)
       : asNumber(period.endedAt),
     billedSeconds: asNumber(period.billedSeconds) || 0,
+    runtimeSeconds: asNumber(period.runtimeSeconds) || asNumber(period.billedSeconds) || 0,
+    usageMode: period.usageMode || 'BILLED',
   })),
 })
 const accountColor = (userId) => {
@@ -650,7 +682,7 @@ const minUsageDate = new Date(2020, 0, 1)
 const maxUsageDateObject = computed(() => new Date())
 const usageConsumptionLabel = computed(() => usageDate.value === maxUsageDate.value ? '今日消耗' : `${usageDate.value} 消耗`)
 const selectedDayHasData = computed(() => (timeDashboard.value?.daily || [])
-  .some((day) => day.date === usageDate.value && day.totalSeconds > 0))
+  .some((day) => day.date === usageDate.value && day.runtimeSeconds > 0))
 const timelineAccountOptions = computed(() => (timeDashboard.value?.accounts || []).map((account) => ({
   text: account.accountName,
   value: account.userId,
@@ -684,8 +716,8 @@ const allocationSegments = computed(() => {
   }))
 })
 const allocationBarSegments = computed(() => allocationSegments.value.filter((segment) => !segment.unlimited))
-const maxDailySeconds = computed(() => Math.max(1, ...(timeDashboard.value?.daily || []).map((day) => day.totalSeconds || 0)))
-const dailySegments = (day) => Object.entries(day.accountSeconds || {}).map(([userId, seconds]) => ({
+const maxDailySeconds = computed(() => Math.max(1, ...(timeDashboard.value?.daily || []).map((day) => day.runtimeSeconds || 0)))
+const dailySegments = (day) => Object.entries(day.accountRuntimeSeconds || {}).map(([userId, seconds]) => ({
   userId,
   style: {
     width: `${(seconds / maxDailySeconds.value) * 100}%`,
@@ -713,7 +745,7 @@ const timelineAccounts = computed(() => {
         timelineItems,
         timelineMinWidth: minWidth,
         timelineScrollable: minWidth > TIMELINE_SCROLL_THRESHOLD,
-        dayConsumedSeconds: accountPeriods.reduce((sum, period) => sum + (period.billedSeconds || 0), 0),
+        dayConsumedSeconds: accountPeriods.reduce((sum, period) => sum + (period.runtimeSeconds || 0), 0),
         firstStartedAt: timelinePeriods[0]?.startedAt,
         lastEndedAt: timelinePeriods[timelinePeriods.length - 1]?.endedAt,
         lastOpen: timelinePeriods[timelinePeriods.length - 1]?.open,
@@ -779,8 +811,8 @@ const timelineMinWidth = (items) => Math.ceil(items.reduce((width, item) => (
 ), Math.max(0, items.length - 1) * 2))
 const timelinePeriodStyle = (period, userId) => {
   return {
-    flexGrow: Math.max(1, period.billedSeconds || 0),
-    background: accountColor(userId),
+    flexGrow: Math.max(1, period.runtimeSeconds || 0),
+    background: period.usageMode === 'FREE' ? '#70a99a' : accountColor(userId),
   }
 }
 const formatClock = (timestamp) => {
@@ -789,8 +821,9 @@ const formatClock = (timestamp) => {
 }
 const timelinePeriodTitle = (period) => {
   const end = period.open ? '当前' : formatTime(period.endedAt)
-  return `${formatTime(period.startedAt)} - ${end}，实际消耗 ${formatTimelineDuration(period.billedSeconds)}`
+  return `${formatTime(period.startedAt)} - ${end}，${usageModeLabel(period)}，运行 ${formatTimelineDuration(period.runtimeSeconds)}，计费 ${formatTimelineDuration(period.billedSeconds)}`
 }
+const usageModeLabel = (period) => period?.usageMode === 'FREE' ? '免费运行' : '计费运行'
 const scrollTimelineToLatest = async () => {
   await nextTick()
   const viewport = Array.isArray(timelineViewport.value)
@@ -1550,7 +1583,7 @@ onBeforeUnmount(() => {
 }
 .time-summary-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
   gap: 8px;
   margin-bottom: 18px;
 }
@@ -1853,6 +1886,9 @@ onBeforeUnmount(() => {
 }
 .timeline-period.live {
   background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.18) 0 4px, transparent 4px 8px) !important;
+}
+.timeline-period.free {
+  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.22) 0 5px, transparent 5px 10px);
 }
 .timeline-period {
   cursor: pointer;

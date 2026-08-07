@@ -8,7 +8,7 @@
       <div class="node-stat-tile"><span>Worker 运行</span><strong>{{ stats.running }}</strong></div>
       <div class="node-stat-tile"><span>未配置</span><strong>{{ stats.unconfigured }}</strong></div>
       <div class="node-stat-tile"><span>运行账号</span><strong>{{ stats.users }}</strong></div>
-      <div class="node-stat-tile"><span>CPU</span><strong>{{ stats.cpu }}</strong></div>
+      <div class="node-stat-tile"><span>Worker 异常</span><strong>{{ stats.runtimeProblems }}</strong></div>
     </div>
 
     <WorkerArtifactPanel :nodes="nodeList" :games="games" @published="refresh" />
@@ -64,13 +64,43 @@
               <span class="runtime-health" :class="node.runtimeHealth.tone">{{ node.runtimeHealth.label }}</span>
             </summary>
             <div v-if="node.workerRuntimeMetrics" class="pool-health-grid">
-              <div v-for="poolName in ['urgent', 'normal']" :key="poolName" class="pool-health-row">
-                <strong>{{ poolName }}</strong>
-                <span>活跃 {{ poolValue(node, poolName, 'active') }}/{{ poolValue(node, poolName, 'maxPoolSize') }}</span>
-                <span>队列 {{ poolValue(node, poolName, 'queueSize') }}/{{ poolValue(node, poolName, 'queueCapacity') }}</span>
-                <span>已完成 {{ poolValue(node, poolName, 'completedTaskCount') }}</span>
+              <p class="runtime-summary">{{ node.workerRuntimeMetrics.summary || node.runtimeHealth.label }}</p>
+              <div class="runtime-kpi-grid">
+                <div><span>Robot</span><strong>{{ runtimeValue(node, 'robots', 'running') }}</strong><small>运行中</small></div>
+                <div><span>公平队列</span><strong>{{ runtimeValue(node, 'robots', 'ready') }}</strong><small>等待执行</small></div>
+                <div :class="{ danger: runtimeValue(node, 'robots', 'starved') > 0 }"><span>饥饿</span><strong>{{ runtimeValue(node, 'robots', 'starved') }}</strong><small>等待过久</small></div>
+                <div><span>最长等待</span><strong>{{ formatDuration(node.workerRuntimeMetrics.robots?.oldestReadyWaitMillis) }}</strong><small>action</small></div>
               </div>
-              <small>采集于 {{ formatEpochTime(node.workerRuntimeMetrics.collectedAtEpochMs) }}；该信息只用于观察，不参与节点调度。</small>
+              <div class="pool-health-row">
+                <strong>action</strong>
+                <span>活跃 {{ poolValue(node, 'normal', 'active') }}/{{ poolValue(node, 'normal', 'maxPoolSize') }}</span>
+                <span>HTTP 等待 {{ runtimeValue(node, 'robots', 'parkedHttpWaits') }}</span>
+                <span>公平队列 {{ runtimeValue(node, 'robots', 'ready') }} 个 Robot</span>
+                <span>已完成 {{ poolValue(node, 'normal', 'completedTaskCount') }}</span>
+              </div>
+              <div class="pool-health-row">
+                <strong>actor</strong>
+                <span>活跃 {{ runtimeValue(node, 'actor', 'active') }}/{{ runtimeValue(node, 'actor', 'maxPoolSize') }}</span>
+                <span>队列 {{ runtimeValue(node, 'actor', 'queueSize') }} · mailbox {{ runtimeValue(node, 'actor', 'mailboxDepth') }}</span>
+                <span>已处理 {{ runtimeValue(node, 'actor', 'processedEvents') }}</span>
+              </div>
+              <div class="pool-health-row">
+                <strong>request</strong>
+                <span>跟踪 {{ runtimeValue(node, 'requests', 'tracked') }}</span>
+                <span>待重投 {{ runtimeValue(node, 'requests', 'undelivered') }}</span>
+                <span>最老未确认 {{ formatDuration(node.workerRuntimeMetrics.requests?.oldestUnacknowledgedMillis) }}</span>
+              </div>
+              <div v-if="node.workerRuntimeMetrics.proxyAdmission" class="pool-health-row">
+                <strong>proxy</strong>
+                <span>可用 {{ runtimeValue(node, 'proxyAdmission', 'locallyAvailableRoutes') }}/{{ runtimeValue(node, 'proxyAdmission', 'configuredRoutes') }}</span>
+                <span>占用 {{ runtimeValue(node, 'proxyAdmission', 'localReservations') }} · 获准 {{ runtimeValue(node, 'proxyAdmission', 'granted') }}</span>
+                <span>轮次等待 {{ runtimeValue(node, 'proxyAdmission', 'workerTurnDenied') }} · 容量等待 {{ runtimeValue(node, 'proxyAdmission', 'capacityDenied') }}</span>
+                <span>限流空结果 {{ runtimeValue(node, 'proxyAdmission', 'limitedEmpty') }} · 全池冷却 {{ runtimeValue(node, 'proxyAdmission', 'allRoutesCooling') }} · Redis 异常 {{ runtimeValue(node, 'proxyAdmission', 'redisUnavailable') }}</span>
+              </div>
+              <div v-if="node.workerRuntimeMetrics.reasonCodes?.length" class="runtime-reasons">
+                {{ node.workerRuntimeMetrics.reasonCodes.map(reasonLabel).join(' · ') }}
+              </div>
+              <small>采集于 {{ formatEpochTime(node.workerRuntimeMetrics.collectedAtEpochMs) }}；运行健康与 Agent 连接状态独立。</small>
             </div>
             <p v-else>Worker 尚未上报结构化线程池信息，可能需要更新 Worker 与 Agent 程序。</p>
           </details>
@@ -181,7 +211,7 @@ const stats = computed(() => ({
   running: nodeList.value.filter((node) => node.workerState === 'WORKER_RUNNING').length,
   unconfigured: nodeList.value.filter((node) => node.lifecycleState === 'UNCONFIGURED').length,
   users: nodeList.value.reduce((sum, node) => sum + node.userIds.length, 0),
-  cpu: nodeList.value.reduce((sum, node) => sum + (node.cpuCores || 0), 0),
+  runtimeProblems: nodeList.value.filter((node) => ['DEGRADED', 'STALLED'].includes(node.workerRuntimeMetrics?.overallStatus)).length,
 }))
 
 const parseJsonArray = (value) => {
@@ -205,8 +235,8 @@ const processNodeData = (data) => (Array.isArray(data) ? data : []).map((node) =
     capacityWarning: softCapacity > 0 && assignedCount >= softCapacity,
     supportedGameLabel: supportedGameLabel(config.supportedGameIds),
   }
-  normalized.presentation = nodePresentation(normalized)
   normalized.runtimeHealth = runtimeHealthPresentation(normalized.workerRuntimeMetrics)
+  normalized.presentation = nodePresentation(normalized)
   return normalized
 }).sort((a, b) => (a.displayName || a.nodeId).localeCompare(b.displayName || b.nodeId))
 
@@ -363,12 +393,26 @@ const versionProgress = (applied, desired) => versionsMatch(applied, desired)
 const versionSummary = (node) => `配置 ${versionProgress(node.appliedConfigVersion, node.desiredConfigVersion)} · 程序 ${versionProgress(node.appliedArtifactVersion, node.desiredArtifactVersion)}`
 const configureHint = (node) => canConfigure(node) ? '修改节点配置；运行设置会提示先停用' : '已退役节点不可修改'
 const poolValue = (node, pool, field) => Number(node.workerRuntimeMetrics?.[pool]?.[field] || 0).toLocaleString('zh-CN')
+const runtimeValue = (node, group, field) => Number(node.workerRuntimeMetrics?.[group]?.[field] || 0)
+const formatDuration = (value) => {
+  const millis = Number(value || 0)
+  if (millis < 1000) return `${millis} ms`
+  if (millis < 60000) return `${(millis / 1000).toFixed(millis < 10000 ? 1 : 0)} 秒`
+  return `${Math.floor(millis / 60000)}分 ${Math.floor((millis % 60000) / 1000)}秒`
+}
+const reasonLabel = (code) => ({
+  ACTION_NO_PROGRESS: 'action 无进展', ACTOR_NO_PROGRESS: 'Actor 无进展',
+  TERMINAL_DELIVERY_STALLED: '请求完成未确认', ROBOT_STARVATION: 'Robot 等待过久',
+  TERMINAL_DELIVERY_RETRYING: '请求完成正在重投', ACTION_BACKLOG: 'action 排队较长',
+  ACTOR_BACKLOG: 'Actor 排队较长', FAIR_QUEUE_ACTIVE: '公平队列正在工作',
+})[code] || code
 const runtimeHealthPresentation = (metrics) => {
   if (!metrics || metrics.stale || metrics.overallStatus === 'UNKNOWN') return { tone: 'neutral', label: '暂无数据' }
   return ({
     HEALTHY: { tone: 'success', label: '健康' },
     BUSY: { tone: 'warning', label: '繁忙' },
     BACKLOGGED: { tone: 'warning', label: '队列积压' },
+    DEGRADED: { tone: 'danger', label: '局部退化' },
     STALLED: { tone: 'danger', label: '疑似卡住' },
   })[metrics.overallStatus] || { tone: 'neutral', label: '未知' }
 }
@@ -390,6 +434,12 @@ const nodePresentation = (node) => {
   }
   if (node.artifactApplyStatus !== 'APPLIED' || !versionsMatch(node.appliedArtifactVersion, node.desiredArtifactVersion)) {
     return { tone: ['FAILED', 'ROLLED_BACK'].includes(node.artifactApplyStatus) ? 'danger' : 'warning', label: '程序未就绪', description: `Worker 程序包${artifactLabel(node.artifactApplyStatus)}，等待与目标版本一致。` }
+  }
+  if (node.runtimeHealth.tone === 'danger') {
+    return { tone: 'danger', label: node.runtimeHealth.label, description: node.workerRuntimeMetrics?.summary || 'Worker 运行出现异常，需要检查调度与请求状态。' }
+  }
+  if (['BUSY', 'BACKLOGGED'].includes(node.workerRuntimeMetrics?.overallStatus)) {
+    return { tone: 'warning', label: node.runtimeHealth.label, description: node.workerRuntimeMetrics?.summary || 'Worker 正在高负载下运行。' }
   }
   return {
     tone: 'success',
@@ -445,6 +495,13 @@ defineExpose({ refresh })
 .runtime-health.warning { background:#fff5df; color:#a15c00; }
 .runtime-health.danger { background:#fff0ef; color:#c33b32; }
 .pool-health-grid { display:grid; gap:7px; padding:0 0 10px; }
+.runtime-summary { margin:0; color:#344054; font-size:12px; font-weight:650; }
+.runtime-kpi-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; }
+.runtime-kpi-grid > div { min-width:0; padding:8px; border-radius:7px; background:#fff; }
+.runtime-kpi-grid span,.runtime-kpi-grid small { display:block; color:#8a94a6; font-size:9px; }
+.runtime-kpi-grid strong { display:block; margin:3px 0; color:#344054; font-size:14px; }
+.runtime-kpi-grid .danger strong { color:#c33b32; }
+.runtime-reasons { padding:7px 8px; border-radius:7px; background:#fff5df; color:#8a5200; font-size:10px; line-height:1.45; }
 .pool-health-row { display:grid; grid-template-columns:54px repeat(3,minmax(0,1fr)); gap:7px; padding:8px; border-radius:8px; background:#fff; color:#667085; font-size:10px; }
 .pool-health-row strong { color:#344054; }
 .pool-health-grid small,.node-runtime-details p { margin:0 0 9px; color:#8a94a6; font-size:10px; line-height:1.45; }
@@ -469,6 +526,6 @@ defineExpose({ refresh })
 .node-config-impact { display:grid; gap:3px; margin-top:12px; padding:10px 11px; border-radius:10px; background:#eef7ff; color:#315b7d; font-size:12px; line-height:1.45; }
 .node-config-impact.blocked { background:#fff5df; color:#8a5200; }
 .node-config-impact strong { font-size:12px; }
-@media (max-width:768px) { .node-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; } .node-stat-tile { min-height:44px; padding:6px 7px; flex-direction:column; align-items:flex-start; } .node-card-grid { grid-template-columns:1fr; } .node-card { padding:13px; border-radius:13px; } .node-metric-grid { grid-template-columns:1fr 1.35fr 1fr; } .pool-health-row { grid-template-columns:52px 1fr 1fr; } .pool-health-row span:last-child { grid-column:2 / -1; } }
+@media (max-width:768px) { .node-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; } .node-stat-tile { min-height:44px; padding:6px 7px; flex-direction:column; align-items:flex-start; } .node-card-grid { grid-template-columns:1fr; } .node-card { padding:13px; border-radius:13px; } .node-metric-grid { grid-template-columns:1fr 1.35fr 1fr; } .runtime-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .pool-health-row { grid-template-columns:52px 1fr 1fr; } .pool-health-row span:last-child { grid-column:2 / -1; } }
 @media (prefers-reduced-motion:reduce) { .node-technical-details summary::before { transition:none; } }
 </style>

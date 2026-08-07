@@ -77,6 +77,7 @@ const targetNodeIds = ref([])
 const remark = ref('')
 const fileInput = ref(null)
 const submitting = ref(false)
+const MAX_ARTIFACT_SIZE = 160 * 1024 * 1024
 
 const parseGames = (artifact) => {
   try { return JSON.parse(artifact.affectedGameIds || '[]') } catch { return [] }
@@ -124,6 +125,7 @@ const openDeploy = (artifact) => {
 const upload = async () => {
   const file = fileInput.value?.files?.[0]
   if (!file) throw new Error('请选择 JAR 文件')
+  if (file.size > MAX_ARTIFACT_SIZE) throw new Error('Worker JAR 不能超过 160MB')
   const data = new FormData()
   data.append('file', file)
   affectedGameIds.value.forEach((id) => data.append('affectedGameIds', String(id)))
@@ -152,7 +154,11 @@ const submit = async () => {
     showSheet.value = false
     await loadArtifacts()
     emit('published')
-    showNotify({ type: 'success', message: `v${result.version} 已进入 ${result.nodeIds.length} 个节点的更新队列` })
+    const targetNodeIds = Array.isArray(result?.targetNodeIds) ? result.targetNodeIds : []
+    showNotify({
+      type: 'success',
+      message: `v${result?.versionNo ?? artifact.versionNo} 已进入 ${targetNodeIds.length} 个节点的更新队列`,
+    })
   } catch (error) {
     await loadArtifacts().catch(() => {})
     showNotify({ type: 'danger', message: error.message || 'Worker JAR 操作失败' })
@@ -192,6 +198,19 @@ defineExpose({ refresh: loadArtifacts })
 .check-row span { margin-left:auto; color:var(--manage-muted); font-size:11px; }
 .artifact-form small { display:block; margin-top:5px; color:var(--manage-muted); }
 .target-tools { display:flex; justify-content:flex-end; margin-bottom:4px; }
-.artifact-actions { display:flex; justify-content:flex-end; margin-top:16px; }
+.artifact-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  justify-content: flex-end;
+  margin: 16px -16px -20px;
+  padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--manage-border);
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 -8px 20px rgba(15, 23, 42, 0.06);
+  backdrop-filter: blur(14px);
+}
+.artifact-actions .manage-btn { min-width: 120px; }
 @media (max-width:768px) { .artifact-row { grid-template-columns:1fr auto; } .artifact-meta { grid-column:1 / -1; grid-row:2; } }
 </style>

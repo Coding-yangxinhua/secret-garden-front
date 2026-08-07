@@ -108,7 +108,6 @@
             <template #exchangeCode>
               <ExchangeCodeConfig
                 v-model:autoExchange="config.autoExchange"
-                :currentUserId="currentUserId"
               />
             </template>
             <template #activity>
@@ -851,8 +850,14 @@ let runtimeStateAppliedSequence = 0
 const billingDisplayMatches = (enabled) => {
   const subscribe = currentUser.value?.subscribe
   if (!subscribe || subscribe.pauseEnable !== 1) return true
+  if (enabled) {
+    if (subscribe.usageMode === 'FREE'
+        && subscribe.timeConsumptionReason === 'GAME_FREE_POLICY') return true
+    return subscribe.usageMode === 'BILLED'
+      && subscribe.timeConsumptionState === 'CONSUMING'
+  }
   const paused = Number(subscribe.pauseTime) > 0
-  return enabled ? !paused : paused
+  return paused
 }
 
 const runtimeDisplayMatches = (enabled) => {

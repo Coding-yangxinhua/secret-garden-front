@@ -56,7 +56,6 @@ import request from '@/utils/request'
 
 const props = defineProps({
   autoExchange: Boolean,
-  currentUserId: String,
   sharingEnabled: { type: Boolean, default: true },
 })
 
@@ -71,7 +70,7 @@ const submitting = ref(false)
 const fetchLatestCdKey = async () => {
   try {
     const { data } = await request({ method: 'get', url: '/config/getCdKey' })
-    latestCdKey.value = data
+    latestCdKey.value = data || ''
   } catch {
     latestCdKey.value = ''
   }
@@ -86,15 +85,18 @@ const submitCode = async () => {
   submitting.value = true
   try {
     const res = await request({
-      method: 'get',
+      method: 'post',
       url: '/config/shareCdKey',
-      params: { userId: props.currentUserId, cdKey: codeInput.value.trim() },
+      data: { cdKey: codeInput.value.trim() },
     })
     showNotify({
       type: res.code === 200 ? 'success' : 'danger',
       message: res.data || res.remark || '操作失败',
     })
-    if (res.code === 200) codeInput.value = ''
+    if (res.code === 200) {
+      codeInput.value = ''
+      await fetchLatestCdKey()
+    }
   } finally {
     submitting.value = false
   }

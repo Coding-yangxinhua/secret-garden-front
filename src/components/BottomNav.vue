@@ -280,6 +280,9 @@ const displayRunningStatus = computed(() => {
   return props.runningStatus
 })
 const sessionAction = computed(() => {
+  if (props.sessionState?.displayReason === 'CREDENTIAL_INVALID') {
+    return 'UPDATE_CREDENTIALS'
+  }
   if (isBatchOperate.value || !props.sessionState?.displayPhase) {
     if (displayRunningStatus.value === -1 || displayRunningStatus.value === 3) return 'DISABLED'
     return displayRunningStatus.value === 0 ? 'START' : 'STOP'
@@ -292,18 +295,21 @@ const sessionAction = computed(() => {
 })
 const actionPending = computed(() => sessionAction.value === 'DISABLED')
 const actionIcon = computed(() => {
+  if (sessionAction.value === 'UPDATE_CREDENTIALS') return 'login'
   if (sessionAction.value === 'START') return 'play'
   if (props.sessionState?.displayPhase === 'STOPPING' || displayRunningStatus.value === 3) return 'grid'
   if (sessionAction.value === 'DISABLED') return 'replay'
   return 'pause'
 })
 const actionColor = computed(() => {
+  if (sessionAction.value === 'UPDATE_CREDENTIALS') return '#ff6767'
   if (sessionAction.value === 'START') return '#52c41a'
   if (props.sessionState?.displayPhase === 'STOPPING' || displayRunningStatus.value === 3) return '#ff9500'
   if (sessionAction.value === 'DISABLED') return '#d9d9d9'
   return '#ff6767'
 })
 const actionLabel = computed(() => {
+  if (sessionAction.value === 'UPDATE_CREDENTIALS') return '更新游戏密码'
   if (isBatchOperate.value) {
     if (displayRunningStatus.value === -1) return '未就绪'
     if (displayRunningStatus.value === 3) return '停止中'
@@ -376,6 +382,11 @@ const onGroupBindGoExchange = () => {
 
 // 批量操作
 const handleTriggerRobot = () => {
+  if (props.sessionState?.displayReason === 'CREDENTIAL_INVALID') {
+    openAccountBindSheet()
+    showNotify({ type: 'warning', message: '请先更新游戏账号密码' })
+    return
+  }
   if (actionPending.value) return
   const desiredState = sessionAction.value === 'START' ? 'RUN' : 'STOP'
   emit('triggerRobot', isBatchOperate.value, desiredState)

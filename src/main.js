@@ -40,6 +40,7 @@ import {
   Uploader,
   showDialog,
   showNotify,
+  setNotifyDefaultOptions,
   showLoadingToast,
   showToast,
 } from 'vant'
@@ -75,6 +76,8 @@ import 'vant/es/toast/style'
 import 'vant/es/uploader/style'
 
 import CuteIcon from '@/components/CuteIcon.vue'
+
+setNotifyDefaultOptions({ zIndex: 6000 })
 
 const app = createApp(App)
 app.component('cute-icon', CuteIcon)

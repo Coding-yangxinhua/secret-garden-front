@@ -30,6 +30,7 @@ import FeedbackManagePanel from '@/components/manage/modules/FeedbackManagePanel
 import GameUserManagePanel from '@/components/manage/modules/GameUserManagePanel.vue'
 import NewUserRewardResetPanel from '@/components/manage/modules/NewUserRewardResetPanel.vue'
 import NodeManagePanel from '@/components/manage/modules/NodeManagePanel.vue'
+import OperationPolicyPanel from '@/components/manage/modules/OperationPolicyPanel.vue'
 import ProxyManagePanel from '@/components/manage/modules/ProxyManagePanel.vue'
 import TestNodeManagePanel from '@/components/manage/modules/TestNodeManagePanel.vue'
 import TimeGrantPanel from '@/components/manage/modules/TimeGrantPanel.vue'
@@ -70,6 +71,15 @@ const moduleDefinitions = [
     description: '全局配置版本与 JSON 内容',
     icon: 'setting-o',
     component: markRaw(ConfigManagePanel),
+    permission: [1, 2],
+    refreshable: true,
+  },
+  {
+    key: 'operationPolicy',
+    label: '运营策略',
+    description: '免费运行与首次开卡奖励规则',
+    icon: 'gift-card-o',
+    component: markRaw(OperationPolicyPanel),
     permission: [1, 2],
     refreshable: true,
   },

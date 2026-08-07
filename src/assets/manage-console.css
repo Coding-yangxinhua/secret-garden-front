@@ -26,6 +26,21 @@
     sans-serif;
 }
 
+/* ModernSheet teleports to body, so it cannot inherit console-scoped tokens. */
+.modern-sheet {
+  --manage-primary: #1d4ed8;
+  --manage-accent: #2563eb;
+  --manage-accent-soft: #eff6ff;
+  --manage-bg: #f6f9fc;
+  --manage-panel: #ffffff;
+  --manage-text: #172033;
+  --manage-muted: #6b7890;
+  --manage-border: #dbe4ee;
+  --manage-danger: #dc2626;
+  --manage-success: #15803d;
+  --manage-warning: #b45309;
+}
+
 .manage-sidebar {
   position: sticky;
   top: 0;

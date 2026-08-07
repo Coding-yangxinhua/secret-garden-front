@@ -82,7 +82,6 @@
       <template #exchangeCode>
         <ExchangeCodeConfig
           v-model:autoExchange="autoExchange"
-          :currentUserId="String(currentUserId)"
           :sharing-enabled="false"
         />
       </template>

@@ -216,10 +216,10 @@
             <!-- 🚀 主要操作 -->
             <button
               class="modal-primary"
-              :disabled="!canConfirmAllocation || showPermissionWarning"
+              :disabled="!canConfirmAllocation || showPermissionWarning || allocationSubmitting"
               @click="confirmAllocation"
             >
-              确认分配
+              {{ allocationSubmitting ? '分配中...' : '确认分配' }}
             </button>
             <button class="modal-dismiss" @click="closePopup">取消</button>
           </div>
@@ -261,6 +261,7 @@ const currentUserValue = ref(props.systemUser?.currentUser?.id || null)
 const vipStatusDisplay = ref('')
 const showTimeAllocationPopup = ref(false)
 const allocationPauseDays = ref(1)
+const allocationSubmitting = ref(false)
 // 🔥 修复：响应式当前时间（解决倒计时不更新问题）
 const now = ref(Date.now())
 let countdownTimer = null
@@ -359,10 +360,30 @@ const currentSelectedUser = computed(() => {
 
 const otherUsers = computed(() => props.systemUser?.otherUsers || [])
 
+const isFreeRunning = computed(() => {
+  const sub = currentSelectedUser.value?.subscribe
+  return sub?.usageMode === 'FREE' || sub?.timeConsumptionReason === 'GAME_FREE_POLICY'
+})
+
+const isTimeConsuming = computed(() => {
+  const sub = currentSelectedUser.value?.subscribe
+  return sub?.timeConsumptionState === 'CONSUMING'
+})
+
+const isBillingTransitionPending = computed(() => {
+  const sub = currentSelectedUser.value?.subscribe
+  return sub?.timeConsumptionReason === 'BILLING_TRANSITION_PENDING'
+})
+
 // 🔥 终极修复：剩余时间计算，彻底杜绝跳变
 const vipRemainingTime = computed(() => {
   const sub = currentSelectedUser.value?.subscribe
   if (!sub || sub.subscribeId == -1 || !sub.validUtil) return 0
+
+  if (sub.effectiveRemainingMs !== null && sub.effectiveRemainingMs !== undefined
+      && sub.timeConsumptionState !== 'CONSUMING') {
+    return Math.max(0, Number(sub.effectiveRemainingMs) || 0)
+  }
 
   const validUtilTime = safeParseDate(sub.validUtil)
   // 已暂停 → 固定服务器时间，不参与任何本地计算（绝对不跳）
@@ -672,6 +693,10 @@ const runtimePresentation = (u) => {
     result.icon = 'login'
     result.text = '需要重新登录'
     result.detail = '登录后才能继续运行'
+  } else if (reason === 'CREDENTIAL_INVALID') {
+    result.icon = 'login'
+    result.text = '游戏密码已失效'
+    result.detail = '请更新游戏账号密码后再启动'
   } else if (reason === 'SUBSCRIPTION_EXPIRED') {
     result.icon = 'vip'
     result.text = phase === 'STOPPING' ? '停止中' : '套餐已到期'
@@ -754,6 +779,16 @@ const updateVipStatus = () => {
     return
   }
 
+  if (isBillingTransitionPending.value) {
+    vipStatusDisplay.value = '计费状态同步中 · 请稍候'
+    return
+  }
+
+  if (isFreeRunning.value) {
+    vipStatusDisplay.value = '免费运行中 · 剩余时间不减少'
+    return
+  }
+
   // ==============================================
   // 🔥 核心：已暂停 → 锁死服务器时间，本地不做任何倒计时
   // ==============================================
@@ -789,7 +824,7 @@ const startCountdown = () => {
   const pauseTime = Number(sub.pauseTime) || 0
 
   // 只有满足条件，才延迟10ms启动（等待数据完全更新）
-  if (sub.pauseEnable === 1 && pauseTime == 0 && !isVipExpired.value) {
+  if (sub.pauseEnable === 1 && pauseTime == 0 && isTimeConsuming.value && !isVipExpired.value) {
     setTimeout(() => {
       now.value = Date.now() // 强制同步最新时间
       updateVipStatus()
@@ -829,9 +864,11 @@ const closeDropdownIfClickedOutside = (e) => {
 
 // 确认分配
 const confirmAllocation = async () => {
-  if (!canConfirmAllocation.value) {
+  if (!canConfirmAllocation.value || allocationSubmitting.value) {
     return
   }
+  allocationSubmitting.value = true
+  let loadingToast = null
   try {
     const isRecycle = allocationPauseDays.value < 0
     const days = Math.abs(allocationPauseDays.value)
@@ -844,7 +881,7 @@ const confirmAllocation = async () => {
       : currentSubscribeType.value === '可暂停'
         ? 1
         : 0
-    showLoadingToast({
+    loadingToast = showLoadingToast({
       message: '分配中...',
       teleport: 'body', // 核心：挂载到body，层级最高
       forbidClick: true, // 禁止点击背景
@@ -869,10 +906,14 @@ const confirmAllocation = async () => {
       showTimeAllocationPopup.value = false
       allocationPauseDays.value = 0
     } else {
-      showNotify({ type: 'fail', message: '分配时间失败！' })
+      showNotify({ type: 'danger', message: res.remark || '分配时间失败！' })
     }
-  } catch {
-    showNotify({ type: 'fail', message: '分配时间失败！' })
+  } catch (error) {
+    const message = error.response?.data?.remark || error.message || '分配时间失败！'
+    showNotify({ type: 'danger', message })
+  } finally {
+    loadingToast?.close()
+    allocationSubmitting.value = false
   }
 }
 
@@ -897,7 +938,7 @@ watch(
     // 🔥 全局强制转数字（唯一改动）
     const pauseTime = Number(sub.pauseTime) || 0
     // 符合条件才启动倒计时
-    if (sub.pauseEnable === 1 && pauseTime == 0 && !isVipExpired.value) {
+    if (sub.pauseEnable === 1 && pauseTime == 0 && isTimeConsuming.value && !isVipExpired.value) {
       startCountdown()
     }
 
