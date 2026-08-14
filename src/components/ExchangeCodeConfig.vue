@@ -22,7 +22,7 @@
 
       <!-- 分享兑换码 -->
       <div v-if="sharingEnabled" class="apple-sub-header" style="margin-top: 16px">
-        <van-icon name="share-o" size="14" color="#86868B" />
+        <app-icon name="share-o" size="14" color="#86868B" />
         <span>分享兑换码</span>
       </div>
 
@@ -42,7 +42,7 @@
       </div>
 
       <div v-if="sharingEnabled" class="exchange-code-tip">
-        <van-icon name="info-o" size="13" color="#aeaeb2" />
+        <app-icon name="info-o" size="13" color="#aeaeb2" />
         <span>分享成功将奖励一天可分配时长，大家不要把专属兑换码分享了哦！</span>
       </div>
     </div>

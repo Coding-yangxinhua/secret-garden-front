@@ -38,7 +38,7 @@
             </div>
 
             <div v-if="localConfig.trade.outs.length === 0" class="trade-empty">
-              <van-icon name="shop-o" />
+              <app-icon name="shop-o" />
               <div>
                 <strong>还没有上架规则</strong>
                 <span>添加后会按规则选择库存鲜花</span>
@@ -65,7 +65,7 @@
                       <strong>{{ out.seedName || '未选择鲜花' }}</strong>
                       <small>{{ isOutRuleExpanded(index) ? '上架规则' : outRuleSummary(out) }}</small>
                     </span>
-                    <van-icon :name="isOutRuleExpanded(index) ? 'arrow-up' : 'arrow-down'" size="13" />
+                    <app-icon :name="isOutRuleExpanded(index) ? 'arrow-up' : 'arrow-down'" size="13" />
                   </button>
                   <div class="trade-rule-actions">
                     <span class="trade-rule-enabled">{{ out.enable ? '已启用' : '已停用' }}</span>
@@ -80,7 +80,7 @@
                       size="20"
                     />
                     <button class="trade-delete-btn" :aria-label="`删除上架规则 ${index + 1}`" @click="deleteTradeOut(index)">
-                      <van-icon name="delete-o" size="17" />
+                      <app-icon name="delete-o" size="17" />
                     </button>
                   </div>
                 </div>
@@ -91,7 +91,7 @@
                     <div class="trade-field-label">上架鲜花</div>
                     <button class="trade-selector" @click="editOutFlower(out)">
                       <span>{{ out.seedName || '选择鲜花' }}</span>
-                      <van-icon name="arrow" size="14" />
+                      <app-icon name="arrow" size="14" />
                     </button>
                   </div>
 
@@ -140,8 +140,8 @@
               </article>
             </div>
 
-            <button class="trade-add-btn" @click="addTradeOut">
-              <span class="trade-add-icon"><van-icon name="plus" /></span>
+            <button class="apple-add-btn trade-add-btn" @click="addTradeOut">
+              <app-icon name="add-o" size="16" />
               <span>添加上架规则</span>
             </button>
           </div>
@@ -179,7 +179,7 @@
             </div>
 
             <div v-if="localConfig.trade.ins.length === 0" class="trade-empty">
-              <van-icon name="cart-o" />
+              <app-icon name="cart-o" />
               <div>
                 <strong>还没有购买规则</strong>
                 <span>{{ restrictedTargetPolicy ? '先选择本人账号，或邀请好友授权' : '添加好友与鲜花购买条件' }}</span>
@@ -206,7 +206,7 @@
                       <strong>{{ inc.townName || '未选择账号' }}</strong>
                       <small>{{ isInRuleExpanded(index) ? (inc.seedName || '未选择鲜花') : inRuleSummary(inc) }}</small>
                     </span>
-                    <van-icon :name="isInRuleExpanded(index) ? 'arrow-up' : 'arrow-down'" size="13" />
+                    <app-icon :name="isInRuleExpanded(index) ? 'arrow-up' : 'arrow-down'" size="13" />
                   </button>
                   <div class="trade-rule-actions">
                     <span class="trade-rule-enabled">{{ inc.enable ? '已启用' : '已停用' }}</span>
@@ -221,7 +221,7 @@
                       size="20"
                     />
                     <button class="trade-delete-btn" :aria-label="`删除购买规则 ${index + 1}`" @click="deleteTradeIn(index)">
-                      <van-icon name="delete-o" size="17" />
+                      <app-icon name="delete-o" size="17" />
                     </button>
                   </div>
                 </div>
@@ -232,7 +232,7 @@
                     <div class="trade-field-label">购买账号</div>
                     <button class="trade-selector" @click="editInFriend(inc)">
                       <span>{{ inc.townName || '选择账号' }}</span>
-                      <van-icon name="arrow" size="14" />
+                      <app-icon name="arrow" size="14" />
                     </button>
                   </div>
 
@@ -240,7 +240,7 @@
                     <div class="trade-field-label">目标鲜花</div>
                     <button class="trade-selector" @click="editInFlower(inc)">
                       <span>{{ inc.seedName || '选择鲜花' }}</span>
-                      <van-icon name="arrow" size="14" />
+                      <app-icon name="arrow" size="14" />
                     </button>
                   </div>
 
@@ -290,8 +290,8 @@
               </article>
             </div>
 
-            <button class="trade-add-btn" @click="addTradeIn">
-              <span class="trade-add-icon"><van-icon name="plus" /></span>
+            <button class="apple-add-btn trade-add-btn" @click="addTradeIn">
+              <app-icon name="add-o" size="16" />
               <span>添加购买规则</span>
             </button>
           </div>
@@ -338,13 +338,13 @@
           <span>请稍候</span>
         </div>
         <div v-else-if="restrictedTargetPolicy && tradeTargetsError" class="trade-picker-state">
-          <van-icon name="warning-o" class="trade-picker-state-icon" />
+          <app-icon name="warning-o" class="trade-picker-state-icon" />
           <strong>交易账号加载失败</strong>
           <span>{{ tradeTargetsError }}</span>
           <button class="trade-picker-action" @click="loadTradeTargets">重新加载</button>
         </div>
         <div v-else-if="restrictedTargetPolicy && filteredFriends.length === 0" class="trade-picker-state">
-          <van-icon name="friends-o" class="trade-picker-state-icon" />
+          <app-icon name="friends-o" class="trade-picker-state-icon" />
           <strong>暂无可用交易账号</strong>
           <span>你可以邀请好友开放他名下的游戏账号</span>
           <button class="trade-picker-action" @click="openTradeInviteSheet">
@@ -361,7 +361,7 @@
               @click="selectTradeTarget(option)"
             >
               <span>{{ option.text }}</span>
-              <van-icon name="arrow" />
+              <app-icon name="arrow" />
             </button>
           </section>
           <section v-if="authorizedTradeTargets.length" class="trade-account-group">
@@ -373,7 +373,7 @@
               @click="selectTradeTarget(option)"
             >
               <span>{{ option.text }}</span>
-              <van-icon name="arrow" />
+              <app-icon name="arrow" />
             </button>
           </section>
           <button class="trade-invite-entry" @click="openTradeInviteSheet">
@@ -381,7 +381,7 @@
               <strong>邀请好友开放交易账号</strong>
               <small>好友授权后，可从他的摊位自动购买</small>
             </span>
-            <van-icon name="arrow" />
+            <app-icon name="arrow" />
           </button>
         </div>
         <van-picker
@@ -408,10 +408,10 @@
           </p>
 
           <div class="trade-permission-list">
-            <div><van-icon name="success" /><span>仅允许自动购买摊位商品</span></div>
-            <div><van-icon name="success" /><span>不会共享登录信息</span></div>
-            <div><van-icon name="success" /><span>不能修改对方配置</span></div>
-            <div><van-icon name="success" /><span>对方可以随时取消授权</span></div>
+            <div><app-icon name="success" /><span>仅允许自动购买摊位商品</span></div>
+            <div><app-icon name="success" /><span>不会共享登录信息</span></div>
+            <div><app-icon name="success" /><span>不能修改对方配置</span></div>
+            <div><app-icon name="success" /><span>对方可以随时取消授权</span></div>
           </div>
 
           <div class="trade-current-account">
@@ -430,7 +430,7 @@
 
         <template v-else>
           <div class="trade-invite-success">
-            <van-icon name="checked" />
+            <app-icon name="checked" />
             <strong>邀请链接已生成</strong>
             <span>请将链接发送给好友</span>
           </div>
@@ -710,7 +710,12 @@ const applySelectedFriend = (selectedOption) => {
       editingItem.value.grantId = target.grantId || null
       editingItem.value.grantVersion = target.grantVersion || null
     }
-    editingItem.value.userId = selectedOption.value
+    // `userId` is the game's stall/open ID (an Integer in the Worker
+    // protocol). The authorization target's system user ID belongs in
+    // `targetUserId` and may be a Long larger than JavaScript's safe integer.
+    editingItem.value.userId = restrictedTargetPolicy.value && target
+      ? String(target.openId)
+      : selectedOption.value
     editingItem.value.townName = selectedOption.text
     updateConfig()
   }
@@ -760,11 +765,13 @@ const addTradeIn = () => {
     seedName: '所有花',
     price: 0,
     count: 1,
-    enable: true,
+    // 深海交易规则必须先绑定本人/已授权账号，未完成时不能以启用状态提交。
+    enable: !restrictedTargetPolicy.value,
     password: '',
   })
+  const added = localConfig.value.trade.ins[localConfig.value.trade.ins.length - 1]
+  added.enable = !restrictedTargetPolicy.value
   if (restrictedTargetPolicy.value) {
-    const added = localConfig.value.trade.ins[localConfig.value.trade.ins.length - 1]
     added.userId = null
     added.townName = ''
     added.targetUserId = null
@@ -1279,32 +1286,7 @@ const deleteTradeIn = (index) => {
 }
 
 .trade-add-btn {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 48px;
   margin-top: 10px;
-  border: 0;
-  border-radius: 14px;
-  color: #007aff;
-  background: rgba(0, 122, 255, 0.08);
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.trade-add-icon {
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  border-radius: 8px;
-  color: #fff;
-  background: #007aff;
-  font-size: 13px;
 }
 
 .trade-selector,

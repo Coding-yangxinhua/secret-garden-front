@@ -3,12 +3,12 @@
     <div class="feedback-header">
       <div class="header-left">
         <button class="back-button" type="button" aria-label="返回" @click="$router.back()">
-          <van-icon name="arrow-left" size="20" />
+          <app-icon name="arrow-left" size="20" />
         </button>
         <h3 class="page-title">意见反馈</h3>
       </div>
       <button class="new-feedback-btn" type="button" @click="showSubmitSheet = true">
-        <van-icon name="plus" size="15" />
+        <app-icon name="plus" size="15" />
         <span>新建反馈</span>
       </button>
     </div>
@@ -28,7 +28,7 @@
       <template v-else>
         <div v-if="feedbackList.length === 0" class="empty-state">
           <div class="empty-icon">
-            <van-icon name="records" size="36" color="#c7c7cc" />
+            <app-icon name="records" size="36" color="#c7c7cc" />
           </div>
           <p class="empty-title">暂无反馈记录</p>
           <p class="empty-desc">遇到问题或有好的建议，都可以告诉我们</p>
@@ -60,7 +60,7 @@
               <time>{{ formatListTime(item.lastMessageTime || item.gmtCreate) }}</time>
               <span class="trailing-action">
                 <span v-if="item.unreadCount > 0" class="conversation-unread">{{ item.unreadCount }}</span>
-                <van-icon name="arrow" size="13" color="#c7c7cc" />
+                <app-icon name="arrow" size="13" color="#c7c7cc" />
               </span>
             </span>
           </button>
@@ -68,11 +68,11 @@
 
         <div v-if="totalPages > 1" class="pagination-bar">
           <button class="page-btn" type="button" :disabled="currentPage <= 1" @click="changePage(currentPage - 1)">
-            <van-icon name="arrow-left" size="14" color="#86868b" />
+            <app-icon name="arrow-left" size="14" color="#86868b" />
           </button>
           <span class="page-info">{{ currentPage }} / {{ totalPages }}</span>
           <button class="page-btn" type="button" :disabled="currentPage >= totalPages" @click="changePage(currentPage + 1)">
-            <van-icon name="arrow" size="14" color="#86868b" />
+            <app-icon name="arrow" size="14" color="#86868b" />
           </button>
         </div>
       </template>
@@ -121,7 +121,7 @@
               <span class="card-subtitle">选择一个受影响的功能</span>
             </div>
             <div class="feature-warning">
-              <van-icon name="info-o" size="14" color="#ff9500" />
+              <app-icon name="info-o" size="14" color="#ff9500" />
               <span>提交后会临时停用所有人的对应功能，问题处理完成后恢复并发放奖励时长。</span>
             </div>
 
@@ -130,9 +130,9 @@
             </div>
             <template v-else>
               <div class="feature-search-box">
-                <van-icon name="search" size="15" color="#86868b" />
+                <app-icon name="search" size="15" color="#86868b" />
                 <input v-model="featureSearchKeyword" type="text" class="feature-search-input" placeholder="搜索功能名称" />
-                <van-icon v-if="featureSearchKeyword" name="close" size="13" color="#86868b" class="search-clear" @click="featureSearchKeyword = ''" />
+                <app-icon v-if="featureSearchKeyword" name="close" size="13" color="#86868b" class="search-clear" @click="featureSearchKeyword = ''" />
               </div>
               <div class="feature-group-list">
                 <div v-for="(features, groupName) in filteredFeatureKeysMap" :key="groupName" class="feature-group">

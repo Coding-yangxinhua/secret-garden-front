@@ -19,7 +19,7 @@
             >
               {{ curCustomerText }}
             </span>
-            <van-icon name="arrow" size="12" color="#C7C7CC" />
+            <app-icon name="arrow" size="12" color="#C7C7CC" />
           </button>
         </div>
       </div>
@@ -38,7 +38,7 @@
             >
               {{ curSaleText }}
             </span>
-            <van-icon name="arrow" size="12" color="#C7C7CC" />
+            <app-icon name="arrow" size="12" color="#C7C7CC" />
           </button>
         </div>
       </div>
@@ -46,7 +46,7 @@
       <!-- 高级设置：仅当 autoSale != 0 时显示 -->
       <div v-show="local.autoSale != 0" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
-          <van-icon name="setting-o" size="14" color="#86868B" />
+          <app-icon name="setting-o" size="14" color="#86868B" />
           <span>订单高级设置</span>
         </div>
 

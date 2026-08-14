@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <main class="page-container">
     <version-checker :system-user="accountInfo.systemUser" :ready="isDataReady" />
 
@@ -29,13 +29,13 @@
           @update:current-user="handleUserChange"
           @allot-success="getConfig"
           @open-messages="openMessageCenter"
+          @open-purchase="openPurchase"
         />
       </div>
 
-      <div class="config-wrapper" v-if="currentUser && currentUser?.subscribe?.subscribeId >= 0">
-        <!-- VIP 子配置 — 滑动分页组件 -->
-        <template v-if="currentUser && currentUser?.subscribe?.subscribeId > 0">
-          <SwipeModule
+      <div class="config-wrapper" v-if="currentUser?.id != null && config">
+        <!-- 已绑定账号始终可以编辑配置；订阅资格只在启动时校验。 -->
+        <SwipeModule
             v-model="selectedModule"
             v-model:direction="swipeDirection"
             :game-id="currentUser.gameId"
@@ -100,6 +100,7 @@
               <GuildConfig
                 :user="currentUser"
                 :config="config"
+                :friends="currentUser.gameUser?.friends || []"
                 :expand-states="expandStates"
                 @update:config="handleConfigUpdate"
                 @update-expand-states="handleExpandStateUpdate"
@@ -137,34 +138,13 @@
                 @update-expand-states="handleExpandStateUpdate"
               />
             </template>
-          </SwipeModule>
-        </template>
+        </SwipeModule>
 
-        <!-- 非VIP提示 -->
-        <div
-          v-if="!currentUser?.subscribe || currentUser?.subscribe?.subscribeId < 1"
-          class="config-section non-vip-section"
-        >
-          <div class="upgrade-tip-card">
-            <div class="upgrade-icon">
-              <van-icon name="arrow-up" size="24" color="#faad14" />
-            </div>
-            <div class="upgrade-content">
-              <div class="upgrade-title">升级VIP解锁更多功能</div>
-              <div class="upgrade-desc">
-                自动种植、订单管理、社团功能、资源自动领取等更多高级功能
-              </div>
-            </div>
-            <van-button type="warning" size="small" plain class="upgrade-btn" @click="toggleExpand"
-              >立即升级</van-button
-            >
-          </div>
-        </div>
       </div>
 
-      <!-- 模块选择悬浮按钮（仅在 VIP 且有配置时显示） -->
+      <!-- 只要绑定账号即可切换配置模块。 -->
       <ModuleSelector
-        v-if="config && currentUser?.subscribe?.subscribeId > 0"
+        v-if="currentUser?.id != null && config"
         :game-id="currentUser.gameId"
         v-model:current-module="selectedModule"
         v-model:swipe-direction="swipeDirection"
@@ -197,6 +177,7 @@
       v-model="showMessageCenter"
       v-model:unread-count="stationUnreadCount"
       v-model:feedback-unread-count="feedbackUnreadCount"
+      v-model:announcement-unread-count="announcementUnreadCount"
     />
   </main>
 </template>
@@ -216,6 +197,7 @@ import NotificationPanel from '@/components/NotificationPanel.vue'
 import { filterVisibleGameIds, isGameVisible } from '@/config/gameVisibility'
 import { MODULE_GAME_IDS } from '@/config/moduleAvailability'
 import { buildConfigChanges } from '@/utils/configDiff'
+import { getSavedSwipeDirection } from '@/utils/swipeNavigation'
 
 // 异步加载组件（按需加载，减少首屏 JS 体积）
 const VersionChecker = defineAsyncComponent(() => import('@/components/VersionChecker.vue'))
@@ -264,7 +246,7 @@ const saveToast = ref()
 const selectedModule = ref(localStorage.getItem('currentSelectedModule') || 'enable')
 
 // 滑动方向（默认左右滑动，从 localStorage 恢复）
-const swipeDirection = ref(localStorage.getItem('swipeDirection') || 'horizontal')
+const swipeDirection = ref(getSavedSwipeDirection())
 
 // 用户与配置
 const currentUserId = ref(loadCurrentUserId())
@@ -277,8 +259,9 @@ const savedConfigSnapshot = ref(null)
 const showMessageCenter = ref(false)
 const stationUnreadCount = ref(0)
 const feedbackUnreadCount = ref(0)
+const announcementUnreadCount = ref(0)
 const totalMessageUnreadCount = computed(
-  () => stationUnreadCount.value + feedbackUnreadCount.value,
+  () => stationUnreadCount.value + feedbackUnreadCount.value + announcementUnreadCount.value,
 )
 
 const fetchMessageUnreadSummary = async () => {
@@ -288,6 +271,7 @@ const fetchMessageUnreadSummary = async () => {
     if (res.code !== 200 || !res.data) return
     stationUnreadCount.value = Number(res.data.stationUnread || 0)
     feedbackUnreadCount.value = Number(res.data.feedbackUnread || 0)
+    announcementUnreadCount.value = Number(res.data.announcementUnread || 0)
   } catch {
     // 消息角标属于辅助信息，网络恢复后会在下次进入首页时重新同步。
   }
@@ -349,6 +333,7 @@ const currentUser = computed(
       userName: '',
     },
 )
+
 watch(
   () => currentUser.value?.gameId,
   (gameId) => flowerUtil.ensureGameMetadata(gameId),
@@ -356,57 +341,7 @@ watch(
 )
 
 const config = computed(
-  () =>
-    accountInfo.value.config || {
-      enable: false,
-      login: {},
-      autoPlant: 0,
-      autoHarvest: 0,
-      harvestWaitingTime: 30,
-      minWaterNum: 0,
-      periods: [],
-      quality: {
-        status: 0,
-        categoryNum: 0,
-        level: 1,
-        tidy: true,
-        taskTidy: false,
-        color: [],
-        taskPlant: {
-          status: 0,
-          tasks: [],
-        },
-        elves: {
-          status: 0,
-          mainSeedId: '',
-          subSeedId: '',
-          plantTime: 0,
-          helpCount: 0,
-          clearMode: 0,
-          harvestSpeedMode: 0,
-          harvestMode: 2,
-          harvestWaitingTime: 30,
-        },
-      },
-      autoComplete: 0,
-      autoSale: 0,
-      order: {
-        orderMaxNum: 0,
-        clothOrderMaxNum: 0,
-        materialOrderMaxNum: 0,
-        autoChallenge: 0,
-        seedOnly: false,
-        color: [],
-      },
-      autoAccept: false,
-      autoSteal: false,
-      steals: [],
-      autoTradeOut: false,
-      autoTradeIn: false,
-      trade: { outs: [], ins: [] },
-      autoExchange: false,
-      // 其余已有字段由 GuildConfig 等组件通过 handleConfigUpdate 维护
-    },
+  () => accountInfo.value.config,
 )
 
 const gameId = computed(() => currentUser.value.gameId)
@@ -417,6 +352,16 @@ const systemUserTimesTotalDays = computed(() => {
   if (!times || !Array.isArray(times)) return 0
   const totalHours = times.reduce((sum, t) => sum + (t.hours || 0), 0)
   return Math.floor(totalHours / 24)
+})
+
+const currentSubscriptionUnavailable = computed(() => {
+  const subscribe = currentUser.value?.subscribe
+  if (!subscribe || Number(subscribe.subscribeId) < 0) return true
+  if (!subscribe.validUtil) return false
+  if (subscribe.effectiveRemainingMs !== null && subscribe.effectiveRemainingMs !== undefined) {
+    return Number(subscribe.effectiveRemainingMs) <= 0
+  }
+  return new Date(subscribe.validUtil).getTime() <= Date.now()
 })
 
 const shouldShowSetupGuide = computed(() => configGetCode.value === 204)
@@ -500,16 +445,7 @@ const activeSetupGuideStep = computed(() => {
 // 可用种子列表
 const availableSeeds = computed(() => {
   const staticSeeds = [...(allFlowers[gameId.value] || [])]
-  const nameMap = new Map(staticSeeds.map((seed) => [String(seed.value), seed.text]))
-  const accountSeeds = (accountInfo.value?.flowers || [])
-    .map((item) => (typeof item === 'object' ? item.id : item))
-    .filter((id) => id !== undefined && id !== null)
-    .map((id) => ({
-      text: nameMap.get(String(id)) || `鲜花${id}`,
-      value: id,
-    }))
-  if (Number(gameId.value) === 3 && accountSeeds.length) return accountSeeds
-  return staticSeeds.length ? staticSeeds : accountSeeds
+  return staticSeeds
 })
 
 // 各子配置对象（用于 v-model）
@@ -656,12 +592,16 @@ const switchFromHiddenGameIfNeeded = async (data) => {
 }
 
 // 获取可编辑配置快照。只在首次加载、账号切换和明确需要完整刷新的操作后调用。
+let configRequestSequence = 0
+
 const getConfig = async () => {
+  const requestSequence = ++configRequestSequence
   let url = '/config/get'
   if (currentUserId.value) url += `?userId=${currentUserId.value}`
   try {
     const { data, code } = await request({ method: 'get', url })
     configGetCode.value = code
+    if (requestSequence !== configRequestSequence) return
     if (code === 204) {
       accountInfo.value = {
         ...(data || {}),
@@ -676,6 +616,7 @@ const getConfig = async () => {
       return
     }
     if (await switchFromHiddenGameIfNeeded(data)) return
+    if (requestSequence !== configRequestSequence) return
     accountInfo.value = { ...data }
     savedConfigSnapshot.value = editableConfigSnapshot(accountInfo.value)
     friends.value = (currentUser.value.gameUser.friends || []).map((item) => ({
@@ -792,13 +733,19 @@ const saveConfig = async ({ silent = false } = {}) => {
     const { code, remark, data } = await request({ method: 'post', url, data: payload })
     if (code === 200) {
       if (!silent) {
-        showNotify({ type: 'success', message: data?.message || remark || '保存成功' })
+        showNotify({ type: 'success', message: data?.message || remark || '保存成功', zIndex: 10000 })
       }
       await getConfig()
       return true
     } else {
-      showNotify({ type: 'danger', message: remark || '保存失败' })
+      showNotify({ type: 'danger', message: remark || '保存失败', zIndex: 10000 })
     }
+  } catch (error) {
+    const message = error?.response?.data?.remark
+      || error?.response?.data?.message
+      || error?.message
+      || '保存失败，请检查交易中心规则后重试'
+    showNotify({ type: 'danger', message, zIndex: 10000 })
   } finally {
     saveToast.value?.close()
   }
@@ -890,6 +837,10 @@ const triggerRobot = async (isBatch = false, projectedDesiredState = null) => {
   if (!desiredState) return
 
   if (desiredState === 'RUN') {
+    if (!isBatch && currentSubscriptionUnavailable.value) {
+      userStatusCardRef.value?.openAllocationPopup()
+      return
+    }
     if (hasUnsavedChanges.value && !(await saveConfig({ silent: true }))) return
   }
 
@@ -989,6 +940,10 @@ const openAccountModal = () => {
     showNotify({ type: 'primary', message: '请点击底部「更多 → 账号绑定」' })
   }
 }
+
+const openPurchase = () => {
+  bottomNavRef.value?.openGroupBindPanel()
+}
 // 跳转到登录/注册页
 const goToLogin = () => {
   router.push({ name: 'login' })
@@ -1049,6 +1004,7 @@ const logout = () => {
   showMessageCenter.value = false
   stationUnreadCount.value = 0
   feedbackUnreadCount.value = 0
+  announcementUnreadCount.value = 0
   userStore.clearUserInfo()
   clearCurrentUserSelection()
   clearAccountInfoCache()
@@ -1062,6 +1018,7 @@ watch(
     else {
       stationUnreadCount.value = 0
       feedbackUnreadCount.value = 0
+      announcementUnreadCount.value = 0
     }
   },
   { immediate: true },

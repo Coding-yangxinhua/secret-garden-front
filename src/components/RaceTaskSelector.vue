@@ -13,8 +13,8 @@
         :class="{ checked: localAccepts.includes(option.value) }"
         @click="toggleAccept(option.value)"
       >
-        <div class="guild-checkbox-box">
-          <van-icon name="success" size="10" />
+        <div class="guild-checkbox-box" aria-hidden="true">
+          <span v-if="localAccepts.includes(option.value)" class="guild-checkbox-check"></span>
         </div>
         <span class="guild-checkbox-label">{{ option.text }}</span>
       </div>
@@ -29,8 +29,8 @@
         :class="{ checked: getStatus(item.id) }"
         @click="toggleStatus(item.id)"
       >
-        <div class="guild-checkbox-box">
-          <van-icon name="success" size="10" />
+        <div class="guild-checkbox-box" aria-hidden="true">
+          <span v-if="getStatus(item.id)" class="guild-checkbox-check"></span>
         </div>
         <span class="guild-checkbox-label">{{ item.title }}</span>
       </div>
@@ -140,20 +140,19 @@ const toggleStatus = (taskId) => {
   transition: all 0.2s ease;
 }
 
-.guild-checkbox-box .van-icon-success {
-  opacity: 0;
-  color: #fff;
-  transition: all 0.2s ease;
-}
-
 /* 选中态 */
 .guild-checkbox-item.checked .guild-checkbox-box {
   background: #c89ac8;
   border-color: #c89ac8;
 }
 
-.guild-checkbox-item.checked .guild-checkbox-box .van-icon-success {
-  opacity: 1;
+.guild-checkbox-check {
+  width: 6px;
+  height: 3px;
+  margin-top: -2px;
+  border-bottom: 1.5px solid #fff;
+  border-left: 1.5px solid #fff;
+  transform: rotate(-45deg);
 }
 
 .guild-checkbox-item.checked {

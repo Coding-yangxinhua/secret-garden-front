@@ -34,7 +34,7 @@
           border="none"
         >
           <template #left-icon>
-            <van-icon name="user-o" class="field-icon" />
+            <app-icon name="user-o" class="field-icon" />
           </template>
           <template #right-icon>
             <van-loading v-if="isGettingName" size="14px" color="#7b61ff" />
@@ -62,7 +62,7 @@
           border="none"
         >
           <template #left-icon>
-            <van-icon name="coupon-o" class="field-icon" />
+            <app-icon name="coupon-o" class="field-icon" />
           </template>
         </van-field>
       </div>

@@ -17,7 +17,7 @@
             >
               <template v-if="line.changed">
                 <span class="audit-change-before">{{ line.before }}</span>
-                <van-icon class="audit-change-arrow" name="arrow" aria-hidden="true" />
+                <app-icon class="audit-change-arrow" name="arrow" aria-hidden="true" />
                 <span class="audit-change-after">{{ line.after }}</span>
               </template>
               <span v-else class="audit-change-description">{{ line.text }}</span>

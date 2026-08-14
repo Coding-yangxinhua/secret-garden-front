@@ -26,7 +26,23 @@
           color: projectedRunningStatusDesc.color,
         }"
       >
+        <van-loading
+          v-if="projectedRunningStatusDesc.icon === 'loading'"
+          class="runtime-state-icon"
+          type="spinner"
+          :size="statusIconSize"
+          :color="projectedRunningStatusDesc.color"
+        />
+        <app-icon
+          v-else-if="statusVantIcons.includes(projectedRunningStatusDesc.icon)"
+          :name="projectedRunningStatusDesc.icon"
+          :size="statusIconSize"
+          :color="projectedRunningStatusDesc.color"
+          class="runtime-state-icon"
+          :class="{ 'is-rotating': projectedRunningStatusDesc.icon === 'replay' }"
+        />
         <cute-icon
+          v-else
           :name="projectedRunningStatusDesc.icon"
           :size="statusIconSize"
           :color="projectedRunningStatusDesc.color"
@@ -50,7 +66,10 @@
         @click="showTimeAllocationPopup = true"
       >
         <cute-icon name="vip" size="22" :color="vipStatusStyle.color" />
-        <div class="status-text vip-status-text">{{ vipStatusDisplay }}</div>
+        <div class="vip-status-copy">
+          <div class="status-text vip-status-text">{{ vipStatusDisplay }}</div>
+          <div v-if="vipStatusHint" class="vip-status-hint">{{ vipStatusHint }}</div>
+        </div>
       </div>
 
       <!-- 用户选择卡片 -->
@@ -97,7 +116,7 @@
                   <span class="user-status-badge" :class="getProjectedUserStatusClass(otherUser)">
                     {{ getProjectedUserStatusText(otherUser) }}
                   </span>
-                  <van-icon
+                  <app-icon
                     v-if="otherUser.id === currentUserValue"
                     name="success"
                     size="14"
@@ -215,12 +234,19 @@
 
             <!-- 🚀 主要操作 -->
             <button
+              v-if="hasAvailableAllocationTime"
               class="modal-primary"
               :disabled="!canConfirmAllocation || showPermissionWarning || allocationSubmitting"
               @click="confirmAllocation"
             >
               {{ allocationSubmitting ? '分配中...' : '确认分配' }}
             </button>
+            <button v-else class="modal-primary" @click="openPurchase">
+              开卡购买
+            </button>
+            <p v-if="!hasAvailableAllocationTime" class="allocation-empty-hint">
+              暂无可分配时长，开卡后可继续为该账号分配。
+            </p>
             <button class="modal-dismiss" @click="closePopup">取消</button>
           </div>
         </div>
@@ -253,7 +279,7 @@ const props = defineProps({
   systemUser: { type: Object, required: true },
   messageUnreadCount: { type: Number, default: 0 },
 })
-const emit = defineEmits(['update:currentUser', 'allot-success', 'open-messages'])
+const emit = defineEmits(['update:currentUser', 'allot-success', 'open-messages', 'open-purchase'])
 
 // 响应式数据
 const showUserDropdown = ref(false)
@@ -300,6 +326,10 @@ const realAvailableTimes = computed(() => {
     pauseableDays: Math.floor(pauseable / 24),
   }
 })
+
+const hasAvailableAllocationTime = computed(
+  () => realAvailableTimes.value.nonPauseable >= 24 || realAvailableTimes.value.pauseable >= 24,
+)
 
 // 显示用库存（分配时实时扣减）
 const availableTimes = computed(() => {
@@ -373,6 +403,22 @@ const isTimeConsuming = computed(() => {
 const isBillingTransitionPending = computed(() => {
   const sub = currentSelectedUser.value?.subscribe
   return sub?.timeConsumptionReason === 'BILLING_TRANSITION_PENDING'
+})
+
+const isBillingFrozen = computed(() => {
+  const sub = currentSelectedUser.value?.subscribe
+  return (
+    sub?.pauseEnable === 1 &&
+    sub?.timeConsumptionState === 'FROZEN' &&
+    !isFreeRunning.value &&
+    !isBillingTransitionPending.value
+  )
+})
+
+const vipStatusHint = computed(() => {
+  if (isFreeRunning.value) return '免费中 · 不计时'
+  if (isBillingFrozen.value) return '当前未计时'
+  return ''
 })
 
 // 🔥 终极修复：剩余时间计算，彻底杜绝跳变
@@ -527,13 +573,14 @@ const previewVipTimeRemaining = computed(() => {
 
 // 运行状态图标映射（适配 cute-icon）
 const runningStatusIconMap = {
-  loading: 'grid',
+  loading: 'loading',
   refreshNeed: 'login',
   stopped: 'pause',
   running: 'play',
   waiting: 'calendar-clock',
-  unknown: 'more',
+  unknown: 'question-o',
 }
+const statusVantIcons = ['question-o', 'replay']
 
 const displayRunStatus = (status) => {
   return status
@@ -664,7 +711,7 @@ const runtimePresentation = (u) => {
     STARTING: { icon: 'calendar-clock', text: '启动中', tone: 'waiting', detail: '等待 Worker 确认运行' },
     STOPPING: { icon: 'pause', text: '停止中', tone: 'stopping', detail: '等待当前任务安全退出' },
     WAITING: { icon: 'calendar-clock', text: '等待中', tone: 'waiting', detail: '' },
-    RECOVERING: { icon: 'grid', text: '恢复中', tone: 'recovering', detail: '' },
+    RECOVERING: { icon: 'replay', text: '恢复中', tone: 'recovering', detail: '' },
     ACTION_REQUIRED: { icon: 'login', text: '需要处理', tone: 'action', detail: '' },
   }
   const result = { ...(definitions[phase] || definitions.PAUSED) }
@@ -742,6 +789,12 @@ const vipStatusStyle = computed(() => {
   if (isVipExpired.value) {
     return { color: '#ff4d4f', bgColor: 'rgba(255,77,79,0.1)' }
   }
+  if (isFreeRunning.value) {
+    return { color: '#16865c', bgColor: 'rgba(22,134,92,0.12)' }
+  }
+  if (isBillingFrozen.value) {
+    return { color: '#626a78', bgColor: 'rgba(98,106,120,0.1)' }
+  }
   return { color: '#1890ff', bgColor: 'rgba(24,144,255,0.1)' }
 })
 
@@ -785,7 +838,12 @@ const updateVipStatus = () => {
   }
 
   if (isFreeRunning.value) {
-    vipStatusDisplay.value = '免费运行中 · 剩余时间不减少'
+    const remain = vipRemainingTime.value
+    const d = Math.floor(remain / 86400000)
+    const h = Math.floor((remain % 86400000) / 3600000)
+    const m = Math.floor((remain % 3600000) / 60000)
+    const s = Math.floor((remain % 60000) / 1000)
+    vipStatusDisplay.value = `${d}天${h}小时${m}分钟${s}秒后到期`
     return
   }
 
@@ -846,6 +904,10 @@ const decreaseDays = () => {
 }
 const closePopup = () => {
   showTimeAllocationPopup.value = false
+}
+const openPurchase = () => {
+  showTimeAllocationPopup.value = false
+  emit('open-purchase')
 }
 const toggleUserDropdown = () => {
   showUserDropdown.value = !showUserDropdown.value
@@ -1093,11 +1155,50 @@ defineExpose({
   font-weight: 500;
   line-height: 1.3;
 }
+.vip-status-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.vip-status-text,
+.vip-status-hint {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.vip-status-hint {
+  color: currentColor;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 1.2;
+  opacity: 0.68;
+}
 .runtime-status-copy {
   min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 2px;
+}
+
+.runtime-state-icon {
+  flex: 0 0 auto;
+}
+
+.runtime-state-icon.is-rotating {
+  animation: runtime-state-rotate 1.1s linear infinite;
+}
+
+@keyframes runtime-state-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .runtime-state-icon.is-rotating {
+    animation: none;
+  }
 }
 .runtime-status-detail {
   max-width: 100%;
@@ -1560,6 +1661,13 @@ defineExpose({
   color: #fff;
   cursor: not-allowed;
   transform: none;
+}
+.allocation-empty-hint {
+  margin: 10px 4px 2px;
+  color: #8c8c8c;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: center;
 }
 
 /* 取消 */

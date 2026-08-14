@@ -16,13 +16,12 @@ const loadSvg = async (iconName) => {
     let raw = svgModule.default
 
     // 清除 SVG 自带宽高、颜色
-    raw = raw.replace(/width="[^"]*"/g, '')
-    raw = raw.replace(/height="[^"]*"/g, '')
-    raw = raw.replace(/fill="[^"]*"/g, '')
-    raw = raw.replace(/stroke="[^"]*"/g, '')
+    raw = raw.replace(/<svg\b([^>]*)>/i, (_, attributes) => {
+      const rootAttributes = attributes.replace(/\s(?:width|height|fill)="[^"]*"/gi, '')
+      return `<svg width="100%" height="100%" fill="currentColor"${rootAttributes}>`
+    })
 
     // 支持外部修改颜色
-    raw = raw.replace(/<svg/, '<svg fill="currentColor"')
     
     svgCode.value = raw
   } catch (e) {
@@ -43,8 +42,8 @@ watch(
 
 // 样式控制
 const iconStyle = computed(() => ({
-  width: `${props.size}px`,
-  height: `${props.size}px`,
+  width: typeof props.size === 'number' || /^\d+(?:\.\d+)?$/.test(String(props.size)) ? `${props.size}px` : String(props.size),
+  height: typeof props.size === 'number' || /^\d+(?:\.\d+)?$/.test(String(props.size)) ? `${props.size}px` : String(props.size),
   color: props.color,
   display: 'inline-block',
   verticalAlign: 'middle',

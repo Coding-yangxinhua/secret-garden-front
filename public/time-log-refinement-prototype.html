@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>时长日志优化原型</title>
+    <style>
+      :root {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        color: #29272c;
+        background: #f6f4f2;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: linear-gradient(#faf9f7, #f0eeec);
+      }
+      button {
+        font: inherit;
+      }
+      .stage {
+        display: grid;
+        min-height: 100vh;
+        place-items: center;
+        padding: 34px 16px 98px;
+      }
+      .phone {
+        width: min(100%, 398px);
+        min-height: 760px;
+        padding: 19px 17px 34px;
+        border: 1px solid rgba(46, 39, 34, 0.1);
+        border-radius: 30px;
+        background: #fbfaf9;
+        box-shadow:
+          0 25px 70px rgba(52, 42, 35, 0.16),
+          0 3px 12px rgba(52, 42, 35, 0.08);
+      }
+      .head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .head h1 {
+        margin: 0;
+        font-size: 21px;
+        font-weight: 730;
+      }
+      .head button {
+        display: grid;
+        place-items: center;
+        width: 32px;
+        height: 32px;
+        border: 0;
+        border-radius: 50%;
+        color: #777177;
+        background: #efedeb;
+        font-size: 17px;
+      }
+      .tabs {
+        display: flex;
+        gap: 17px;
+        margin: 21px 0 17px;
+        border-bottom: 1px solid #e7e4e2;
+      }
+      .tabs span {
+        padding: 0 1px 10px;
+        color: #898389;
+        font-size: 13px;
+      }
+      .tabs .active {
+        position: relative;
+        color: #29272c;
+        font-weight: 700;
+      }
+      .tabs .active:after {
+        position: absolute;
+        right: 0;
+        bottom: -1px;
+        left: 0;
+        height: 2px;
+        border-radius: 99px;
+        background: #8b5cf6;
+        content: '';
+      }
+      .balance label {
+        display: block;
+        color: #777177;
+        font-size: 12px;
+        font-weight: 620;
+      }
+      .balance strong {
+        display: block;
+        margin-top: 3px;
+        font-size: 28px;
+        font-weight: 740;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+      }
+      .breakdown {
+        display: flex;
+        gap: 8px;
+        margin-top: 7px;
+        color: #858085;
+        font-size: 11px;
+      }
+      .breakdown i {
+        width: 3px;
+        height: 3px;
+        margin-top: 6px;
+        border-radius: 50%;
+        background: #aaa5a8;
+      }
+      .breakdown b {
+        color: #5e595f;
+        font-weight: 680;
+      }
+      .section {
+        margin-top: 25px;
+      }
+      .heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 9px;
+      }
+      .heading h2 {
+        margin: 0;
+        font-size: 14px;
+        font-weight: 720;
+      }
+      .heading p {
+        margin: 3px 0 0;
+        color: #878188;
+        font-size: 11px;
+      }
+      .heading strong {
+        margin-top: 2px;
+        color: #5f5a60;
+        font-size: 13px;
+        font-weight: 680;
+        font-variant-numeric: tabular-nums;
+      }
+      .allocation {
+        display: flex;
+        height: 7px;
+        overflow: hidden;
+        border-radius: 99px;
+        background: #ece9e8;
+      }
+      .allocation i {
+        display: block;
+        height: 100%;
+        border-right: 1px solid rgba(255, 255, 255, 0.78);
+      }
+      .legend {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px 13px;
+        margin-top: 10px;
+      }
+      .legend div {
+        display: grid;
+        grid-template-columns: 8px minmax(0, 1fr) auto;
+        gap: 6px;
+        align-items: center;
+        font-size: 11px;
+      }
+      .legend i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+      }
+      .legend span {
+        overflow: hidden;
+        color: #777177;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .legend b {
+        font-weight: 680;
+        font-variant-numeric: tabular-nums;
+      }
+      .grantbar {
+        display: flex;
+        height: 28px;
+        gap: 1px;
+      }
+      .grantbar i {
+        display: block;
+        height: 100%;
+        border-radius: 5px;
+      }
+      .filters {
+        display: flex;
+        gap: 7px;
+        margin-bottom: 12px;
+      }
+      .filter {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        height: 34px;
+        padding: 0 10px;
+        border: 1px solid rgba(56, 48, 44, 0.09);
+        border-radius: 9px;
+        color: #686269;
+        background: rgba(255, 255, 255, 0.76);
+        font-size: 11px;
+        font-weight: 650;
+      }
+      .filter:first-child {
+        flex: 1;
+      }
+      .filter i {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #8b5cf6;
+      }
+      .daytotal {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        padding: 0 2px 11px;
+        color: #777177;
+        font-size: 12px;
+      }
+      .daytotal strong {
+        color: #302d32;
+        font-size: 15px;
+        font-variant-numeric: tabular-nums;
+      }
+      .timeline {
+        display: grid;
+        gap: 14px;
+      }
+      .account {
+        padding: 0;
+      }
+      .accounttop {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 9px;
+        margin-bottom: 9px;
+      }
+      .name {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        font-size: 13px;
+        font-weight: 690;
+      }
+      .dot {
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: #8b5cf6;
+      }
+      .accounttop span {
+        color: #858085;
+        font-size: 11px;
+      }
+      .track {
+        display: flex;
+        height: 26px;
+        overflow: hidden;
+        border-radius: 6px;
+        background: #eeeceb;
+      }
+      .track i {
+        display: block;
+        height: 100%;
+        border-right: 2px solid #fff;
+      }
+      .dense-track {
+        gap: 1px;
+        padding: 0 1px;
+        background: #eeeceb;
+      }
+      .dense-track i {
+        min-width: 3px;
+        border-right: 0;
+        border-radius: 2px;
+      }
+      .hours {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 5px;
+        color: #979197;
+        font-size: 10px;
+      }
+      .shell-card {
+        padding: 14px;
+        border: 1px solid rgba(55, 47, 43, 0.08);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.68);
+        box-shadow: 0 5px 17px rgba(52, 42, 35, 0.035);
+      }
+      .soft-bg {
+        padding: 15px;
+        border-radius: 18px;
+        background: #f3f1ef;
+      }
+      .compact .section {
+        margin-top: 20px;
+      }
+      .compact .heading {
+        margin-bottom: 7px;
+      }
+      .compact .timeline {
+        gap: 11px;
+      }
+      .compact .accounttop {
+        margin-bottom: 7px;
+      }
+      .compact .grantbar {
+        height: 22px;
+      }
+      .compact .allocation {
+        margin-top: 15px;
+      }
+      .quiet .timeline {
+        gap: 20px;
+      }
+      .quiet .section {
+        margin-top: 28px;
+      }
+      .quiet .grantbar {
+        height: 34px;
+      }
+      .quiet .account {
+        padding: 0 2px;
+      }
+      .quiet .track {
+        height: 29px;
+      }
+      .proto-picker {
+        position: fixed;
+        top: 24px;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 2147483647;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+        padding: 4px;
+        border-radius: 999px;
+        background: rgba(10, 10, 10, 0.82);
+        -webkit-backdrop-filter: blur(12px) saturate(1.4);
+        backdrop-filter: blur(12px) saturate(1.4);
+        box-shadow:
+          0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+          0 8px 24px rgba(0, 0, 0, 0.24),
+          0 2px 6px rgba(0, 0, 0, 0.12);
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        font-size: 13px;
+        line-height: 1;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      .proto-picker-highlight {
+        position: absolute;
+        top: 4px;
+        left: 0;
+        height: 28px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        will-change: transform;
+      }
+      .proto-picker[data-ready] .proto-picker-highlight {
+        transition:
+          transform 250ms cubic-bezier(0.23, 1, 0.32, 1),
+          width 250ms cubic-bezier(0.23, 1, 0.32, 1);
+      }
+      .proto-picker-item {
+        position: relative;
+        display: flex;
+        align-items: center;
+        height: 28px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.55);
+        font: inherit;
+        cursor: pointer;
+        transition: color 150ms ease-out;
+      }
+      .proto-picker-item:hover {
+        color: rgba(255, 255, 255, 0.85);
+      }
+      .proto-picker-item:active {
+        transform: scale(0.97);
+      }
+      .proto-picker-item:focus-visible {
+        outline: 2px solid rgba(255, 255, 255, 0.4);
+        outline-offset: 2px;
+      }
+      .proto-picker-item[data-active] {
+        color: #fff;
+      }
+      .proto-picker-divider {
+        width: 1px;
+        height: 16px;
+        margin: 0 4px;
+        background: rgba(255, 255, 255, 0.12);
+      }
+      .proto-picker-replay {
+        padding: 0 10px;
+        font-size: 14px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .proto-picker[data-ready] .proto-picker-highlight {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main id="stage" class="stage"></main>
+    <nav class="proto-picker" aria-label="Prototype variants">
+      <span class="proto-picker-highlight" aria-hidden="true"></span
+      ><button class="proto-picker-item" data-active aria-current="true">柔和留白</button
+      ><button class="proto-picker-item">分区卡片</button
+      ><button class="proto-picker-item">紧凑工具</button
+      ><span class="proto-picker-divider" aria-hidden="true"></span
+      ><button class="proto-picker-item proto-picker-replay" aria-label="Replay animation (R)">
+        ↻
+      </button>
+    </nav>
+    <script>
+      const topContent = `<header class="head"><h1>日志</h1><button>⌕</button></header><nav class="tabs"><span>运行日志</span><span class="active">时长日志</span><span>配置修改</span></nav><div class="balance"><label>当前剩余</label><strong>45天 08小时</strong><div class="breakdown"><span>未分配 <b>30天</b></span><i></i><span>已分配 <b>15天 08小时</b></span></div></div>`
+      const allocation = `<section class="section"><div class="heading"><div><h2>账号分配</h2><p>时长已分配给的游戏账号</p></div><strong>15天 08小时</strong></div><div class="allocation"><i style="width:48%;background:#8b5cf6"></i><i style="width:32%;background:#e890af"></i><i style="width:20%;background:#62a89a"></i></div><div class="legend"><div><i style="background:#8b5cf6"></i><span>魏珊倩</span><b>7天10小时</b></div><div><i style="background:#e890af"></i><span>随机昵称</span><b>4天22小时</b></div><div><i style="background:#62a89a"></i><span>测试账号</span><b>3天</b></div></div></section>`
+      const grants = `<section class="section"><div class="heading"><div><h2>可追溯获得</h2><p>已记录来源的非回收时长</p></div><strong>75天</strong></div><div class="grantbar"><i style="width:42%;background:#6a90b9"></i><i style="width:31%;background:repeating-linear-gradient(135deg,#c8c5c4 0 5px,#d7d4d2 5px 10px)"></i><i style="width:27%;background:#8b5cf6"></i></div></section>`
+      const usage = `<section class="section"><div class="heading"><div><h2>使用情况</h2><p>2026/08/12 · 魏珊倩</p></div></div><div class="filters"><button class="filter"><i></i>魏珊倩⌄</button><button class="filter">◷ 08/12</button></div><div class="daytotal"><span>今日运行 · 5分钟一段</span><strong>1小时20分</strong></div><div class="timeline"><article class="account"><div class="accounttop"><div class="name"><i class="dot"></i>魏珊倩</div><span>共 16 段 · 剩余 7天10小时 · 免费</span></div><div class="track dense-track"><i style="width:4%;background:#62a89a"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#8b5cf6"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#62a89a"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#8b5cf6"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#62a89a"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#8b5cf6"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#62a89a"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#8b5cf6"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#62a89a"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#8b5cf6"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#62a89a"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#8b5cf6"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#62a89a"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#8b5cf6"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#62a89a"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#8b5cf6"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#62a89a"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#8b5cf6"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#62a89a"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#8b5cf6"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#62a89a"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#8b5cf6"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#62a89a"></i><i style="width:1%;background:#eeeceb"></i><i style="width:4%;background:#8b5cf6"></i><i style="width:1%;background:#eeeceb"></i></div><div class="hours"><span>00:00</span><span>12:00</span><span>24:00</span></div></article></div></section>`
+      const variants = [
+        `<section class="phone quiet">${topContent}${allocation}${grants}${usage}</section>`,
+        `<section class="phone"><div class="shell-card">${topContent}</div><div class="shell-card section">${allocation}</div><div class="shell-card section">${grants}</div><div class="shell-card section">${usage}</div></section>`,
+        `<section class="phone compact">${topContent}<div class="soft-bg section">${allocation}</div><div class="soft-bg section">${grants}</div>${usage}</section>`,
+      ]
+      const stage = document.getElementById('stage'),
+        picker = document.querySelector('.proto-picker'),
+        highlight = picker.querySelector('.proto-picker-highlight'),
+        items = [...picker.querySelectorAll('.proto-picker-item:not(.proto-picker-replay)')],
+        replay = picker.querySelector('.proto-picker-replay')
+      let current = 0
+      function moveHighlight() {
+        const e = items[current]
+        highlight.style.width = e.offsetWidth + 'px'
+        highlight.style.transform = `translateX(${e.offsetLeft}px)`
+      }
+      function mount(i) {
+        stage.innerHTML = ''
+        requestAnimationFrame(() => (stage.innerHTML = variants[i]))
+      }
+      function setActive(i) {
+        if (i < 0 || i >= variants.length) return
+        current = i
+        items.forEach((e, j) => {
+          e.toggleAttribute('data-active', j === i)
+          j === i ? e.setAttribute('aria-current', 'true') : e.removeAttribute('aria-current')
+        })
+        moveHighlight()
+        const u = new URL(location)
+        u.searchParams.set('v', i + 1)
+        history.replaceState(null, '', u)
+        mount(i)
+      }
+      items.forEach((e, i) => e.addEventListener('click', () => setActive(i)))
+      replay.addEventListener('click', () => mount(current))
+      window.addEventListener('resize', moveHighlight)
+      document.addEventListener('keydown', (e) => {
+        if (
+          /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) ||
+          e.target.isContentEditable ||
+          e.metaKey ||
+          e.ctrlKey ||
+          e.altKey
+        )
+          return
+        const n = parseInt(e.key, 10)
+        if (n >= 1 && n <= variants.length) setActive(n - 1)
+        else if (e.key === 'ArrowRight') setActive((current + 1) % variants.length)
+        else if (e.key === 'ArrowLeft') setActive((current - 1 + variants.length) % variants.length)
+        else if (e.key === 'r' || e.key === 'R') mount(current)
+      })
+      setActive((parseInt(new URLSearchParams(location.search).get('v'), 10) || 1) - 1)
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => picker.setAttribute('data-ready', '')),
+      )
+    </script>
+  </body>
+</html>

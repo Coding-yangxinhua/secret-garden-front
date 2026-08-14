@@ -18,7 +18,7 @@
           :class="{ active: activeKey === module.key }"
           @click="$emit('change', module.key)"
         >
-          <van-icon :name="module.icon" />
+          <app-icon :name="module.icon" />
           <span>{{ module.label }}</span>
         </button>
       </nav>
@@ -33,7 +33,7 @@
           title="刷新"
           @click="$emit('refresh')"
         >
-          <van-icon name="replay" />
+          <app-icon name="replay" />
         </button>
         <button
           type="button"
@@ -42,7 +42,7 @@
           title="返回首页"
           @click="$emit('home')"
         >
-          <van-icon name="wap-home-o" />
+          <app-icon name="wap-home-o" />
         </button>
       </div>
     </aside>

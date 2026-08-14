@@ -13,7 +13,7 @@
       <header class="announcement-header">
         <div class="announcement-heading">
           <span class="announcement-icon" aria-hidden="true">
-            <van-icon :name="updateInfo.forceRefresh ? 'replay' : 'volume-o'" size="18" />
+            <app-icon :name="updateInfo.forceRefresh ? 'replay' : 'volume-o'" size="18" />
           </span>
           <span class="announcement-eyebrow">
             {{ updateInfo.forceRefresh ? '需要更新页面' : '系统公告' }}
@@ -26,7 +26,7 @@
           aria-label="关闭公告"
           @click="handleDismiss"
         >
-          <van-icon name="cross" size="16" />
+          <app-icon name="cross" size="16" />
         </button>
       </header>
 
@@ -42,7 +42,7 @@
           @click="updateInfo.forceRefresh ? handleRefresh() : handleDismiss()"
         >
           <span>{{ updateInfo.forceRefresh ? '刷新并应用更新' : '知道了' }}</span>
-          <van-icon v-if="updateInfo.forceRefresh" name="arrow" size="16" />
+          <app-icon v-if="updateInfo.forceRefresh" name="arrow" size="16" />
         </button>
       </footer>
     </section>

@@ -48,7 +48,7 @@
         class="apple-sub-section apple-indent"
       >
         <div class="apple-sub-header">
-          <van-icon name="setting-o" size="14" color="#86868B" />
+          <app-icon name="setting-o" size="14" color="#86868B" />
           <span>计时设置</span>
         </div>
         <div class="apple-cell">
@@ -87,7 +87,7 @@
                 class="label-status-inner"
                 style="color: #faad14"
               >
-                <van-icon name="fire-o" size="14" /> 下次上号
+                <app-icon name="fire-o" size="14" /> 下次上号
                 {{ formatRemain(localLoop.startRemainMs) }}
               </span>
               <span
@@ -95,19 +95,19 @@
                 class="label-status-inner"
                 style="color: #ff4d4f"
               >
-                <van-icon name="poweroff" size="14" /> 下次下号
+                <app-icon name="poweroff" size="14" /> 下次下号
                 {{ formatRemain(localLoop.endRemainMs) }}
               </span>
               <span
                 v-if="localLoop.startRemainMs == null && localLoop.endRemainMs == null"
                 class="label-status-inner muted"
               >
-                <van-icon name="info-o" size="14" /> 暂无活跃循环
+                <app-icon name="info-o" size="14" /> 暂无活跃循环
               </span>
             </div>
             <div v-else class="schedule-label-status">
               <span class="label-status-inner muted">
-                <van-icon name="info-o" size="14" /> 每隔一段时间自动上号一段时间
+                <app-icon name="info-o" size="14" /> 每隔一段时间自动上号一段时间
               </span>
             </div>
           </div>
@@ -125,7 +125,7 @@
       <!-- 循环上号设置（子分区） -->
       <div v-show="innerLogin.loop?.status == 1" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
-          <van-icon name="setting-o" size="14" color="#86868B" />
+          <app-icon name="setting-o" size="14" color="#86868B" />
           <span>循环上号设置</span>
         </div>
         <div class="apple-cell">
@@ -180,7 +180,7 @@
                 class="label-status-inner"
                 style="color: #52c41a"
               >
-                <van-icon name="success" size="14" /> 当前在定时时段内
+                <app-icon name="success" size="14" /> 当前在定时时段内
               </span>
               <span
                 v-if="
@@ -191,7 +191,7 @@
                 class="label-status-inner"
                 style="color: #faad14"
               >
-                <van-icon name="clock-o" size="14" /> 定时结束
+                <app-icon name="clock-o" size="14" /> 定时结束
                 {{ formatRemain(localScheduled.endRemainMs) }}
               </span>
               <span
@@ -204,11 +204,11 @@
                 class="label-status-inner"
                 style="color: #ff4d4f"
               >
-                <van-icon name="pause-circle-o" size="14" /> 用户手动停止，下次上号
+                <app-icon name="pause-circle-o" size="14" /> 用户手动停止，下次上号
                 {{ formatRemain(localScheduled.startRemainMs) }}
               </span>
               <span v-if="!localScheduled.inScheduledPeriod" class="label-status-inner muted">
-                <van-icon name="pause-circle-o" size="14" /> 当前不在定时时段
+                <app-icon name="pause-circle-o" size="14" /> 当前不在定时时段
               </span>
               <span
                 v-if="
@@ -219,7 +219,7 @@
                 class="label-status-inner"
                 style="color: #1890ff"
               >
-                <van-icon name="clock-o" size="14" /> 下次上号
+                <app-icon name="clock-o" size="14" /> 下次上号
                 {{ formatRemain(localScheduled.startRemainMs) }}
               </span>
               <span
@@ -230,12 +230,12 @@
                 "
                 class="label-status-inner muted"
               >
-                <van-icon name="info-o" size="14" /> 暂无可用的定时计划，开启后可配置定时上号时间段
+                <app-icon name="info-o" size="14" /> 暂无可用的定时计划，开启后可配置定时上号时间段
               </span>
             </div>
             <div v-else class="schedule-label-status">
               <span class="label-status-inner muted">
-                <van-icon name="info-o" size="14" /> 开启后可配置定时上号时间段
+                <app-icon name="info-o" size="14" /> 开启后可配置定时上号时间段
               </span>
             </div>
           </div>
@@ -253,14 +253,14 @@
       <!-- 定时上号时段列表 -->
       <div v-show="innerLogin.scheduled.status == 1" class="scheduled-section">
         <div class="apple-sub-header" style="margin-top: 4px">
-          <van-icon name="clock-o" size="14" color="#86868B" />
+          <app-icon name="clock-o" size="14" color="#86868B" />
           <span>定时上号时段</span>
         </div>
 
         <!-- 空状态 -->
         <div v-if="innerLogin.scheduled.times.length === 0" class="apple-empty">
           <div class="apple-empty-icon">
-            <van-icon name="clock-o" size="40" color="#C7C7CC" />
+            <app-icon name="clock-o" size="40" color="#C7C7CC" />
           </div>
           <div class="apple-empty-text">暂无定时配置</div>
           <div class="apple-empty-desc">点击下方按钮添加定时时段</div>
@@ -285,7 +285,7 @@
             <div class="apple-row-label">开始</div>
             <div class="apple-row-value">
               <span>{{ formatTime(timeSlot.beginTime) }}</span>
-              <van-icon name="arrow" size="12" color="#C7C7CC" />
+              <app-icon name="arrow" size="12" color="#C7C7CC" />
             </div>
           </div>
 
@@ -293,17 +293,17 @@
             <div class="apple-row-label">结束</div>
             <div class="apple-row-value">
               <span>{{ formatTime(timeSlot.endTime) }}</span>
-              <van-icon name="arrow" size="12" color="#C7C7CC" />
+              <app-icon name="arrow" size="12" color="#C7C7CC" />
             </div>
           </div>
 
           <button class="apple-delete-btn" @click="deleteTimeSlot(index)">
-            <van-icon name="delete-o" size="16" color="#FF3B30" />
+            <app-icon name="delete-o" size="16" color="#FF3B30" />
           </button>
         </div>
 
         <button class="apple-add-btn" @click="addTimeSlot">
-          <van-icon name="add-o" size="16" />
+          <app-icon name="add-o" size="16" />
           <span>添加时间段</span>
         </button>
       </div>

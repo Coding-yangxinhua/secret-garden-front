@@ -46,7 +46,7 @@
       <!-- 收获定时设置 -->
       <div v-show="localConfig.autoHarvest == 2" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
-          <van-icon name="setting-o" size="14" color="#86868B" />
+          <app-icon name="setting-o" size="14" color="#86868B" />
           <span>收获定时设置</span>
         </div>
         <div class="apple-cell">
@@ -82,7 +82,7 @@
             >
               {{ plantText || '请选择' }}
             </span>
-            <van-icon name="arrow" size="12" color="#C7C7CC" />
+            <app-icon name="arrow" size="12" color="#C7C7CC" />
           </button>
         </div>
       </div>
@@ -106,7 +106,7 @@
       <!-- 品质种植配置 -->
       <div v-if="localConfig.autoPlant == 5" class="plant-dashed-section">
         <div class="apple-sub-header">
-          <van-icon name="star-o" size="14" color="#86868B" />
+          <app-icon name="star-o" size="14" color="#86868B" />
           <span>补仓设置</span>
         </div>
 
@@ -198,7 +198,7 @@
       <!-- 品质补仓任务种植配置 -->
       <div v-if="[2, 3].includes(Number(currentUser.gameId)) && localConfig.autoPlant == 5" class="plant-dashed-section">
         <div class="apple-sub-header">
-          <van-icon name="records-o" size="14" color="#86868B" />
+          <app-icon name="records-o" size="14" color="#86868B" />
           <span>任务种植设置</span>
         </div>
 
@@ -220,7 +220,7 @@
 
         <template v-if="localConfig.quality.taskPlant.status === 1">
           <div v-if="taskPlantList.length === 0" class="task-plant-empty">
-            <van-icon name="info-o" size="14" color="#A1A1AA" />
+            <app-icon name="info-o" size="14" color="#A1A1AA" />
             <span>暂无任务花种，添加后生效</span>
           </div>
 
@@ -259,12 +259,12 @@
             </div>
 
             <button class="apple-delete-btn" @click="deleteTaskPlant(index)">
-              <van-icon name="delete-o" size="16" color="#FF3B30" />
+              <app-icon name="delete-o" size="16" color="#FF3B30" />
             </button>
           </div>
 
           <button class="apple-add-btn" @click="addTaskPlant">
-            <van-icon name="add-o" size="16" />
+            <app-icon name="add-o" size="16" />
             <span>添加任务种植配置</span>
           </button>
         </template>
@@ -273,7 +273,7 @@
       <!-- 深海花园星灵 / 我的花园世界花灵种植配置 -->
       <div v-if="[2, 3].includes(Number(currentUser.gameId)) && localConfig.autoPlant == 5" class="plant-dashed-section">
         <div class="apple-sub-header">
-          <van-icon name="gem-o" size="14" color="#86868B" />
+          <app-icon name="gem-o" size="14" color="#86868B" />
           <span>{{ plantSpiritName }}种植设置</span>
         </div>
 
@@ -303,7 +303,7 @@
               >
                 <span class="elve-flower-label">主花</span>
                 <span class="elve-flower-value">{{ getSeedName(localConfig.quality.elves.mainSeedId) }}</span>
-                <van-icon name="arrow" size="12" color="#C7C7CC" />
+                <app-icon name="arrow" size="12" color="#C7C7CC" />
               </button>
               <button
                 class="elve-flower-btn"
@@ -311,7 +311,7 @@
               >
                 <span class="elve-flower-label">副花</span>
                 <span class="elve-flower-value">{{ getSeedName(localConfig.quality.elves.subSeedId) }}</span>
-                <van-icon name="arrow" size="12" color="#C7C7CC" />
+                <app-icon name="arrow" size="12" color="#C7C7CC" />
               </button>
             </div>
           </div>
@@ -320,7 +320,7 @@
             <div class="elve-row-label">种植时间点</div>
             <button class="apple-disclosure-btn" @click="showElveTime">
               <span class="apple-disclosure-text">{{ formatTime(localConfig.quality.elves.plantTime) }}</span>
-              <van-icon name="arrow" size="12" color="#C7C7CC" />
+              <app-icon name="arrow" size="12" color="#C7C7CC" />
             </button>
           </div>
 
@@ -406,13 +406,13 @@
         class="plant-periods-section"
       >
         <div class="apple-sub-header">
-          <van-icon name="clock-o" size="14" color="#86868B" />
+          <app-icon name="clock-o" size="14" color="#86868B" />
           <span>种植时间配置</span>
         </div>
 
         <div v-if="localConfig.periods.length === 0" class="apple-empty">
           <div class="apple-empty-icon">
-            <van-icon name="clock-o" size="40" color="#C7C7CC" />
+            <app-icon name="clock-o" size="40" color="#C7C7CC" />
           </div>
           <div class="apple-empty-text">暂无种植时段</div>
           <div class="apple-empty-desc">点击下方按钮添加种植配置</div>
@@ -433,23 +433,23 @@
             <div class="apple-row-label">开始</div>
             <div class="apple-row-value">
               <span>{{ formatTime(period.beginTime) }}</span>
-              <van-icon name="arrow" size="12" color="#C7C7CC" />
+              <app-icon name="arrow" size="12" color="#C7C7CC" />
             </div>
           </div>
           <div class="apple-row-item apple-period-time" @click="showTime(period, 'endTime')">
             <div class="apple-row-label">结束</div>
             <div class="apple-row-value">
               <span>{{ formatTime(period.endTime) }}</span>
-              <van-icon name="arrow" size="12" color="#C7C7CC" />
+              <app-icon name="arrow" size="12" color="#C7C7CC" />
             </div>
           </div>
           <button class="apple-delete-btn" @click="deletePlant(index)">
-            <van-icon name="delete-o" size="16" color="#FF3B30" />
+            <app-icon name="delete-o" size="16" color="#FF3B30" />
           </button>
         </div>
 
         <button class="apple-add-btn" @click="addPlant">
-          <van-icon name="add-o" size="16" />
+          <app-icon name="add-o" size="16" />
           <span>添加种植配置</span>
         </button>
       </div>

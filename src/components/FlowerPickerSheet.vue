@@ -6,14 +6,14 @@
   >
     <!-- 搜索框 -->
     <div class="modern-sheet-search-wrap">
-      <van-icon name="search" size="14" color="#86868B" class="modern-sheet-search-icon" />
+      <app-icon name="search" size="14" color="#86868B" class="modern-sheet-search-icon" />
       <input
         placeholder="搜索花种名称..."
         v-model="searchSeed"
         @input="filterSeed"
         class="modern-sheet-search-input"
       />
-      <van-icon
+      <app-icon
         v-if="searchSeed"
         name="close"
         size="14"

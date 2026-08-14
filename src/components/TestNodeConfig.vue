@@ -32,7 +32,7 @@
         </article>
       </div>
       <div v-else class="empty-block">
-        <van-icon name="cluster-o" size="28" />
+        <app-icon name="cluster-o" size="28" />
         <strong>还没有测试节点</strong>
         <span>请先在节点管理中将一个节点设为“测试节点”。</span>
       </div>
@@ -50,7 +50,7 @@
       </div>
 
       <div class="search-wrap">
-        <van-icon name="search" size="17" color="#8492a6" />
+        <app-icon name="search" size="17" color="#8492a6" />
         <input
           v-model.trim="keyword"
           type="search"
@@ -110,7 +110,7 @@
         </div>
       </div>
       <div v-else-if="!loading" class="empty-block account-empty">
-        <van-icon name="friends-o" size="28" />
+        <app-icon name="friends-o" size="28" />
         <strong>暂无测试账号</strong>
         <span>搜索测试人员的游戏号并加入即可。</span>
       </div>

@@ -48,15 +48,62 @@
         <div v-if="!isRegistering" class="form-section">
           <div class="input-group">
             <label class="input-label">账号</label>
-            <div class="input-wrapper">
-              <cute-icon name="user" size="18" color="#f8a1d1" style="margin-right: 5px" />
-              <input
-                v-model="loginForm.userName"
-                type="text"
-                placeholder="请输入小助手账号"
-                class="form-input"
-                @blur="validateLoginUsername"
-              />
+            <div class="saved-account-selector" @focusout="handleAccountSelectorBlur">
+              <div class="input-wrapper">
+                <cute-icon name="user" size="18" color="#f8a1d1" style="margin-right: 5px" />
+                <input
+                  ref="loginUsernameInput"
+                  v-model="loginForm.userName"
+                  type="text"
+                  placeholder="请输入小助手账号"
+                  class="form-input"
+                  autocomplete="username"
+                  @input="onLoginUsernameInput"
+                  @blur="validateLoginUsername"
+                />
+                <button
+                  v-if="savedAccounts.length"
+                  type="button"
+                  class="saved-account-toggle"
+                  :aria-expanded="showSavedAccounts"
+                  aria-label="选择已登录账号"
+                  @click="showSavedAccounts = !showSavedAccounts"
+                >
+                  <app-icon name="arrow-down" size="17" />
+                </button>
+              </div>
+              <div v-if="showSavedAccounts" class="saved-account-dropdown">
+                <div
+                  v-for="account in savedAccounts"
+                  :key="account.userName"
+                  class="saved-account-option"
+                >
+                  <button
+                    type="button"
+                    class="saved-account-select"
+                    @click="selectSavedAccount(account)"
+                  >
+                    <span class="saved-account-name">{{ account.userName }}</span>
+                    <span class="saved-account-state">
+                      {{ account.remember ? '已记住密码' : '未记住密码' }}
+                    </span>
+                    <app-icon
+                      v-if="selectedSavedUsername === account.userName"
+                      name="success"
+                      size="17"
+                      class="saved-account-selected"
+                    />
+                  </button>
+                  <button
+                    type="button"
+                    class="saved-account-delete"
+                    :aria-label="`删除账号 ${account.userName}`"
+                    @click="removeSavedAccount(account.userName)"
+                  >
+                    <app-icon name="delete-o" size="17" />
+                  </button>
+                </div>
+              </div>
             </div>
             <div v-if="loginErrors.username" class="error-message">{{ loginErrors.username }}</div>
           </div>
@@ -70,7 +117,9 @@
                 :type="showPassword ? 'text' : 'password'"
                 placeholder="请输入你的密码"
                 class="form-input"
+                autocomplete="current-password"
                 @blur="validateLoginPassword"
+                @keyup.enter="onLoginSubmit"
               />
               <button class="password-toggle" @click="togglePasswordVisibility">
                 <cute-icon
@@ -385,6 +434,10 @@ const invitedFromLink = computed(() => Boolean(initialInviteCode))
 const isRegistering = ref(false)
 const showPassword = ref(false)
 const isLoading = ref(false)
+const showSavedAccounts = ref(false)
+const loginUsernameInput = ref(null)
+const savedAccounts = ref([])
+const selectedSavedUsername = ref('')
 const captchaText = ref('ABCD')
 const showRegistrationSuccess = ref(false)
 const registrationResult = reactive({
@@ -425,60 +478,123 @@ const registerErrors = reactive({
   agreed: '',
 })
 
-// 从本地存储加载记住的登录信息
-const loadRememberedCredentials = () => {
-  try {
-    // 加载记住的账号
-    const rememberedAccount = localStorage.getItem('rememberedAccount')
-    if (rememberedAccount) {
-      loginForm.userName = rememberedAccount
-    }
+const SAVED_LOGIN_ACCOUNTS_KEY = 'savedLoginAccountsV1'
+const MAX_SAVED_LOGIN_ACCOUNTS = 6
 
-    // 加载记住的完整登录信息（包括密码）
-    const rememberedData = localStorage.getItem('rememberedLogin')
-    if (rememberedData) {
-      const parsedData = JSON.parse(rememberedData)
-      loginForm.userName = parsedData.userName || loginForm.userName // 如果已有账号则保留
-      loginForm.password = parsedData.password || ''
-      loginForm.remember = parsedData.remember || false
-
-      // 如果记住密码，则自动勾选记住密码复选框
-      if (parsedData.remember) {
-        loginForm.remember = true
-      }
-    }
-  } catch (error) {
-    console.error('加载记住的登录信息失败:', error)
+const normalizeSavedAccount = (account) => {
+  const userName = String(account?.userName || '').trim()
+  if (!userName) return null
+  const remember = Boolean(account?.remember && account?.password)
+  return {
+    userName,
+    password: remember ? String(account.password) : '',
+    remember,
+    lastUsedAt: Number(account?.lastUsedAt) || 0,
   }
 }
 
-// 保存登录信息到本地存储
-const saveRememberedCredentials = () => {
-  // 始终保存账号
-  if (loginForm.userName) {
-    try {
-      localStorage.setItem('rememberedAccount', loginForm.userName)
-    } catch (error) {
-      console.error('保存账号失败:', error)
-    }
+const persistSavedAccounts = () => {
+  localStorage.setItem(SAVED_LOGIN_ACCOUNTS_KEY, JSON.stringify(savedAccounts.value))
+}
+
+const migrateLegacyRememberedAccount = (accounts) => {
+  const rememberedAccount = String(localStorage.getItem('rememberedAccount') || '').trim()
+  let rememberedLogin = null
+  try {
+    rememberedLogin = JSON.parse(localStorage.getItem('rememberedLogin') || 'null')
+  } catch {
+    rememberedLogin = null
   }
 
-  // 只有在勾选记住密码时才保存密码
-  if (loginForm.remember && loginForm.password) {
-    const dataToSave = {
-      userName: loginForm.userName,
-      password: loginForm.password,
-      remember: loginForm.remember,
-    }
-    try {
-      localStorage.setItem('rememberedLogin', JSON.stringify(dataToSave))
-    } catch (error) {
-      console.error('保存登录信息失败:', error)
-      showNotify({ type: 'warning', message: '浏览器隐私模式下无法保存登录信息' })
-    }
-  } else {
-    // 如果没有勾选记住密码，只保存账号，清除完整登录信息
-    localStorage.removeItem('rememberedLogin')
+  const legacy = normalizeSavedAccount({
+    userName: rememberedLogin?.userName || rememberedAccount,
+    password: rememberedLogin?.password,
+    remember: rememberedLogin?.remember,
+    lastUsedAt: Date.now(),
+  })
+  if (legacy && !accounts.some((account) => account.userName === legacy.userName)) {
+    accounts.unshift(legacy)
+  }
+  localStorage.removeItem('rememberedAccount')
+  localStorage.removeItem('rememberedLogin')
+}
+
+const applySavedAccount = (account) => {
+  loginForm.userName = account.userName
+  loginForm.password = account.remember ? account.password : ''
+  loginForm.remember = account.remember
+  selectedSavedUsername.value = account.userName
+  loginErrors.username = ''
+  loginErrors.password = ''
+}
+
+// 从本地存储加载最近登录账号，并迁移旧版单账号数据。
+const loadRememberedCredentials = () => {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(SAVED_LOGIN_ACCOUNTS_KEY) || '[]')
+    const accounts = Array.isArray(parsed) ? parsed.map(normalizeSavedAccount).filter(Boolean) : []
+    migrateLegacyRememberedAccount(accounts)
+    savedAccounts.value = accounts
+      .sort((left, right) => right.lastUsedAt - left.lastUsedAt)
+      .slice(0, MAX_SAVED_LOGIN_ACCOUNTS)
+    persistSavedAccounts()
+    if (savedAccounts.value.length) applySavedAccount(savedAccounts.value[0])
+  } catch (error) {
+    console.error('加载记住的登录信息失败:', error)
+    savedAccounts.value = []
+  }
+}
+
+// 登录成功后更新该账号；未勾选记住密码时只保留账号名。
+const saveRememberedCredentials = () => {
+  const account = normalizeSavedAccount({
+    userName: loginForm.userName,
+    password: loginForm.password,
+    remember: loginForm.remember,
+    lastUsedAt: Date.now(),
+  })
+  if (!account) return
+
+  savedAccounts.value = [
+    account,
+    ...savedAccounts.value.filter((item) => item.userName !== account.userName),
+  ].slice(0, MAX_SAVED_LOGIN_ACCOUNTS)
+  selectedSavedUsername.value = account.userName
+  try {
+    persistSavedAccounts()
+  } catch (error) {
+    console.error('保存登录账号失败:', error)
+    showNotify({ type: 'warning', message: '浏览器隐私模式下无法保存登录信息' })
+  }
+}
+
+const selectSavedAccount = (account) => {
+  applySavedAccount(account)
+  showSavedAccounts.value = false
+}
+
+const removeSavedAccount = (userName) => {
+  savedAccounts.value = savedAccounts.value.filter((account) => account.userName !== userName)
+  persistSavedAccounts()
+  if (selectedSavedUsername.value === userName) {
+    selectedSavedUsername.value = ''
+    loginForm.userName = ''
+    loginForm.password = ''
+    loginForm.remember = false
+  }
+  if (!savedAccounts.value.length) showSavedAccounts.value = false
+}
+
+const handleAccountSelectorBlur = (event) => {
+  if (!event.currentTarget.contains(event.relatedTarget)) showSavedAccounts.value = false
+}
+
+const onLoginUsernameInput = () => {
+  loginErrors.username = ''
+  if (selectedSavedUsername.value && loginForm.userName !== selectedSavedUsername.value) {
+    selectedSavedUsername.value = ''
+    loginForm.password = ''
+    loginForm.remember = false
   }
 }
 
@@ -2748,5 +2864,117 @@ onMounted(() => {
   color: rgba(60, 60, 67, 0.58);
   font-size: 12px;
   line-height: 1.45;
+}
+
+.saved-account-selector {
+  position: relative;
+  z-index: 3;
+}
+
+.saved-account-toggle {
+  display: grid;
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(60, 60, 67, 0.56);
+  cursor: pointer;
+}
+
+.saved-account-toggle:active {
+  background: rgba(118, 118, 128, 0.1);
+}
+
+.saved-account-toggle[aria-expanded='true'] :deep(.van-icon) {
+  transform: rotate(180deg);
+}
+
+.saved-account-toggle :deep(.van-icon) {
+  transition: transform 0.18s ease;
+}
+
+.saved-account-dropdown {
+  position: absolute;
+  top: calc(100% + 7px);
+  right: 0;
+  left: 0;
+  max-height: 258px;
+  overflow-y: auto;
+  border: 1px solid rgba(60, 60, 67, 0.1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.98);
+  box-shadow: 0 14px 36px rgba(35, 28, 33, 0.14);
+  overscroll-behavior: contain;
+}
+
+.saved-account-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 46px;
+  min-height: 58px;
+  border-bottom: 1px solid rgba(60, 60, 67, 0.08);
+}
+
+.saved-account-option:last-child {
+  border-bottom: 0;
+}
+
+.saved-account-select {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 24px;
+  grid-template-rows: auto auto;
+  align-content: center;
+  min-width: 0;
+  padding: 8px 4px 8px 15px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.saved-account-name,
+.saved-account-state {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+
+.saved-account-name {
+  color: #241820;
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.saved-account-state {
+  color: rgba(60, 60, 67, 0.5);
+  font-size: 11px;
+}
+
+.saved-account-selected {
+  grid-column: 2;
+  grid-row: 1 / 3;
+  align-self: center;
+  color: var(--login-brand);
+}
+
+.saved-account-delete {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-self: center;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: rgba(255, 59, 48, 0.82);
+  cursor: pointer;
+}
+
+.saved-account-select:active,
+.saved-account-delete:active {
+  background: rgba(118, 118, 128, 0.08);
 }
 </style>

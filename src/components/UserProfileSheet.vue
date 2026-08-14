@@ -21,39 +21,14 @@
         <div class="user-settings-row" @click="openNicknameEditor">
           <div class="settings-row-left">
             <div class="settings-icon-box nickname-icon">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
+              <CuteIcon name="user" size="18" color="currentColor" />
             </div>
             <div class="settings-row-body">
               <span class="settings-row-label">昵称</span>
               <span class="settings-row-value">{{ systemUser?.nickName || '未设置' }}</span>
             </div>
           </div>
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#c7c7cc"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M9 18l6-6-6-6" />
-          </svg>
+          <CuteIcon name="angle-small-right" size="14" color="#c7c7cc" />
         </div>
 
         <!-- 用户名（仅可修改一次） -->
@@ -64,19 +39,7 @@
         >
           <div class="settings-row-left">
             <div class="settings-icon-box username-icon">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
+              <CuteIcon name="lock" size="18" color="currentColor" />
             </div>
             <div class="settings-row-body">
               <span class="settings-row-label">账号</span>
@@ -87,112 +50,41 @@
               </span>
             </div>
           </div>
-          <svg
-            v-if="!usernameModified"
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#c7c7cc"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M9 18l6-6-6-6" />
-          </svg>
+          <CuteIcon v-if="!usernameModified" name="angle-small-right" size="14" color="#c7c7cc" />
         </div>
 
         <!-- 密码 -->
         <div class="user-settings-row" @click="openPasswordEditor">
           <div class="settings-row-left">
             <div class="settings-icon-box password-icon">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
+              <CuteIcon name="key" size="18" color="currentColor" />
             </div>
             <div class="settings-row-body">
               <span class="settings-row-label">修改密码</span>
               <span class="settings-row-value hint">点击修改</span>
             </div>
           </div>
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#c7c7cc"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M9 18l6-6-6-6" />
-          </svg>
+          <CuteIcon name="angle-small-right" size="14" color="#c7c7cc" />
         </div>
 
         <!-- 后台管理（管理员可见） -->
         <div v-if="canOpenManage" class="user-settings-row" @click="openManagePage">
           <div class="settings-row-left">
             <div class="settings-icon-box manage-icon">
-              <svg
-                width="18"
-                height="18"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <path d="M9 12l2 2 4-4" />
-              </svg>
+              <CuteIcon name="shield" size="18" color="currentColor" />
             </div>
             <div class="settings-row-body">
               <span class="settings-row-label">后台管理</span>
               <span class="settings-row-value hint">进入管理中心</span>
             </div>
           </div>
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="#c7c7cc"
-            stroke-width="2.5"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-          >
-            <path d="M9 18l6-6-6-6" />
-          </svg>
+          <CuteIcon name="angle-small-right" size="14" color="#c7c7cc" />
         </div>
       </div>
 
       <!-- ===== 退出登录 ===== -->
       <button class="user-logout-btn" @click="handleLogout">
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
-        >
-          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
-          <polyline points="16 17 21 12 16 7" />
-          <line x1="21" y1="12" x2="9" y2="12" />
-        </svg>
+        <CuteIcon name="login" size="18" color="currentColor" />
         <span>退出登录</span>
       </button>
     </div>
@@ -366,6 +258,7 @@ import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import ModernSheet from './ModernSheet.vue'
+import CuteIcon from './CuteIcon.vue'
 import {
   updateSystemNickname,
   updateSystemPassword,

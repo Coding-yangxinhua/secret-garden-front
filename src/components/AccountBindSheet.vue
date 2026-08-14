@@ -22,24 +22,24 @@
                 @click="editAccount(index)"
               >
                 <div class="abs-row-icon">
-                  <van-icon name="apps-o" size="18" color="#ff6767" />
+                  <app-icon name="apps-o" size="18" color="#ff6767" />
                 </div>
                 <div class="abs-row-body">
-                  <span class="abs-row-title">{{ account.userName }}</span>
+                  <span class="abs-row-title">{{ account.nickName || account.userName }}</span>
                   <span class="abs-row-label">
-                    {{ getGameName(account.gameId) }}
+                    <template v-if="account.nickName">登录账号 {{ account.userName }} · </template>{{ getGameName(account.gameId) }}
                     · {{ getPlatformName(account.userType) }} · {{ account.serverId || '无区服' }}
                   </span>
                 </div>
                 <div class="abs-row-accessory">
-                  <van-icon name="arrow" size="14" color="#c7c7cc" />
+                  <app-icon name="arrow" size="14" color="#c7c7cc" />
                 </div>
               </div>
             </div>
 
             <!-- 折叠摘要 -->
             <div class="abs-summary" v-if="!showAccountsList">
-              <van-icon name="checkmark-circle" size="16" color="#ff6767" />
+              <app-icon name="checkmark-circle" size="16" color="#ff6767" />
               <span>已绑定 {{ boundAccounts.length }} 个账号</span>
             </div>
           </div>
@@ -48,7 +48,7 @@
         <!-- 空状态 -->
         <div class="abs-empty" v-else>
           <div class="abs-empty-icon">
-            <van-icon name="user-o" size="28" color="#ff6767" />
+            <app-icon name="user-o" size="28" color="#ff6767" />
           </div>
           <p class="abs-empty-title">暂无绑定账号</p>
           <p class="abs-empty-desc">点击下方按钮添加游戏账号</p>
@@ -56,7 +56,7 @@
 
         <!-- 添加按钮 -->
         <button class="abs-btn abs-btn-primary" @click="switchToBindForm">
-          <van-icon name="plus" size="16" />
+          <app-icon name="plus" size="16" />
           添加新账号
         </button>
       </div>
@@ -96,7 +96,7 @@
               <span :class="{ 'abs-placeholder': !form.gameId }">
                 {{ selectedGameName || '请选择' }}
               </span>
-              <van-icon name="arrow" size="14" color="#c7c7cc" />
+              <app-icon name="arrow" size="14" color="#c7c7cc" />
             </div>
           </div>
           <div class="abs-divider"></div>
@@ -106,7 +106,7 @@
               <span :class="{ 'abs-placeholder': !form.userType }">
                 {{ selectedPlatformName || '请选择' }}
               </span>
-              <van-icon name="arrow" size="14" color="#c7c7cc" />
+              <app-icon name="arrow" size="14" color="#c7c7cc" />
             </div>
           </div>
           <div class="abs-divider"></div>

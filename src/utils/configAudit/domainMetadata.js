@@ -84,6 +84,7 @@ const DOMAIN_FIELDS = {
     module: '公会分享', label: '鲜花分享方式', values: { 0: '按品质分享', 1: '指定鲜花' },
   },
   'config.race.accepts': { module: '公会竞赛', label: '特殊任务类型' },
+  'config.race.otherUpgradeFriendIds': { module: '公会竞赛', label: '他人升级任务好友范围' },
   'config.race.flowerIds': { module: '公会竞赛', label: '收获鲜花范围' },
   'config.race.racePoint': {
     module: '公会竞赛', label: '竞赛任务最低积分', format: (value) => Number(value) === -1 ? '不接取竞赛任务' : `${value} 积分`,
@@ -94,6 +95,7 @@ const DOMAIN_FIELDS = {
   'config.race.upPoint': {
     module: '公会竞赛', label: '任务自动升级积分', format: (value) => Number(value) === -1 ? '不自动升级' : `${value} 积分`,
   },
+  'config.race.abandonAfterUpgrade': switchField('公会竞赛', '升级后丢出任务'),
   'config.race.buyCount': numberField('公会竞赛', '购买任务次数', '次'),
   'config.race.deletePoint': numberField('公会竞赛', '自动删除任务积分上限', '积分'),
   'config.race.abandon': switchField('公会竞赛', '自动放弃无法完成的任务'),

@@ -21,7 +21,7 @@
       <div class="single-sheet-header">
         <span class="single-sheet-title">{{ title }}</span>
         <button class="single-sheet-close" @click="$emit('update:modelValue', false)">
-          <van-icon name="close" size="14" />
+          <app-icon name="close" size="14" />
         </button>
       </div>
 
@@ -37,7 +37,7 @@
         >
           <span class="single-sheet-item-text">{{ opt.text }}</span>
           <span v-if="localValue === opt.value" class="single-sheet-item-check">
-            <van-icon name="success" size="16" color="#007AFF" />
+            <app-icon name="success" size="16" color="#007AFF" />
           </span>
         </button>
       </div>

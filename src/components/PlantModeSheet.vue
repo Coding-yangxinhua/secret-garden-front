@@ -17,10 +17,10 @@
       >
         <span class="modern-sheet-item-text">{{ opt.text }}</span>
         <span v-if="opt.children" class="modern-sheet-item-chevron">
-          <van-icon name="arrow" size="14" color="#C7C7CC" />
+          <app-icon name="arrow" size="14" color="#C7C7CC" />
         </span>
         <span v-else-if="mainSelectedValue === opt.value" class="modern-sheet-item-check">
-          <van-icon name="success" size="16" color="#007AFF" />
+          <app-icon name="success" size="16" color="#007AFF" />
         </span>
       </button>
     </div>
@@ -29,7 +29,7 @@
     <div v-if="showSubOptions" class="modern-sheet-list">
       <div class="modern-sheet-sub-header">
         <button class="modern-sheet-back" @click="showSubOptions = false">
-          <van-icon name="arrow-left" size="16" color="#007AFF" />
+          <app-icon name="arrow-left" size="16" color="#007AFF" />
         </button>
         <span class="modern-sheet-sub-title">{{ subParentTitle }}</span>
       </div>
@@ -43,7 +43,7 @@
       >
         <span class="modern-sheet-item-text">{{ opt.text }}</span>
         <span v-if="modelValue === opt.value" class="modern-sheet-item-check">
-          <van-icon name="success" size="16" color="#007AFF" />
+          <app-icon name="success" size="16" color="#007AFF" />
         </span>
       </button>
     </div>

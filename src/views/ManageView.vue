@@ -24,7 +24,9 @@ import { showNotify } from 'vant'
 import ManageEmptyState from '@/components/manage/ManageEmptyState.vue'
 import ManageLayout from '@/components/manage/ManageLayout.vue'
 import CardCodeManagePanel from '@/components/manage/modules/CardCodeManagePanel.vue'
+import ChainShopManagePanel from '@/components/manage/modules/ChainShopManagePanel.vue'
 import ConfigManagePanel from '@/components/manage/modules/ConfigManagePanel.vue'
+import CenterManagePanel from '@/components/manage/modules/CenterManagePanel.vue'
 import AnnouncementManagePanel from '@/components/manage/modules/AnnouncementManagePanel.vue'
 import FeedbackManagePanel from '@/components/manage/modules/FeedbackManagePanel.vue'
 import GameUserManagePanel from '@/components/manage/modules/GameUserManagePanel.vue'
@@ -66,6 +68,15 @@ const moduleDefinitions = [
     refreshable: true,
   },
   {
+    key: 'center',
+    label: 'Center 管理',
+    description: 'Center 版本、更新与重启',
+    icon: 'upgrade',
+    component: markRaw(CenterManagePanel),
+    permission: [2],
+    refreshable: true,
+  },
+  {
     key: 'config',
     label: '配置管理',
     description: '全局配置版本与 JSON 内容',
@@ -80,6 +91,15 @@ const moduleDefinitions = [
     description: '免费运行与首次开卡奖励规则',
     icon: 'gift-card-o',
     component: markRaw(OperationPolicyPanel),
+    permission: [1, 2],
+    refreshable: true,
+  },
+  {
+    key: 'chainShop',
+    label: '链动小铺',
+    description: '销售卡密库存、自动补货与收益数据',
+    icon: 'shop-o',
+    component: markRaw(ChainShopManagePanel),
     permission: [1, 2],
     refreshable: true,
   },

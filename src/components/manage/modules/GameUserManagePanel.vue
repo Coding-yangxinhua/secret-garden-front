@@ -50,8 +50,8 @@
                 <td>{{ user.userName || '-' }}</td>
                 <td>{{ gameLabel(user.gameId) }}</td>
                 <td>
-                  <span class="manage-badge" :class="statusClass(user.runStatus)">
-                    {{ statusLabel(user.runStatus) }}
+                  <span class="manage-badge" :class="statusClass(user)">
+                    {{ statusLabel(user) }}
                   </span>
                 </td>
                 <td>
@@ -75,8 +75,8 @@
                   <div class="manage-record-title">{{ user.nickName || user.userName || '未命名账号' }}</div>
                   <div class="manage-record-meta">{{ user.userName || '-' }} · {{ gameLabel(user.gameId) }}</div>
                 </div>
-                <span class="manage-badge" :class="statusClass(user.runStatus)">
-                  {{ statusLabel(user.runStatus) }}
+                <span class="manage-badge" :class="statusClass(user)">
+                  {{ statusLabel(user) }}
                 </span>
               </div>
               <div class="manage-record-actions">
@@ -107,15 +107,15 @@
     <template v-else-if="currentUser">
       <div class="game-user-detail-toolbar">
         <button type="button" class="manage-btn manage-btn-ghost" @click="backToResults">
-          <van-icon name="arrow-left" />
+          <app-icon name="arrow-left" />
           返回查询结果
         </button>
         <div class="game-user-detail-title">
           <strong>{{ currentUser.nickName || currentUser.userName || '未命名账号' }}</strong>
           <span>{{ currentUser.userName || '-' }} · {{ gameLabel(currentUser.gameId) }}</span>
         </div>
-        <span class="manage-badge" :class="statusClass(currentUser.runStatus)">
-          {{ statusLabel(currentUser.runStatus) }}
+        <span class="manage-badge" :class="statusClass(currentUser)">
+          {{ statusLabel(currentUser) }}
         </span>
         <div class="game-user-detail-actions">
           <button type="button" class="manage-btn manage-btn-ghost" @click="viewLogs(currentUser)">
@@ -124,7 +124,7 @@
           <button
             type="button"
             class="manage-btn manage-btn-primary"
-            :disabled="operating || currentUser.runStatus !== 0"
+            :disabled="operating || !canStart(currentUser)"
             @click="changeRunState('run')"
           >
             启动
@@ -132,7 +132,7 @@
           <button
             type="button"
             class="manage-btn manage-btn-danger"
-            :disabled="operating || currentUser.runStatus === 0 || currentUser.runStatus === 3"
+            :disabled="operating || !canStop(currentUser)"
             @click="changeRunState('stop')"
           >
             停止
@@ -186,12 +186,22 @@ const currentUser = computed(() => accountInfo.value?.systemUser?.currentUser ||
 const resultDescription = computed(() => (users.value.length ? `共 ${users.value.length} 个账号` : ''))
 const gameLabel = (gameId) =>
   ({ 1: '秘密花园', 2: '深海花园', 3: '我的花园世界' })[Number(gameId)] || `游戏 ${gameId}`
-const statusLabel = (status) => ({ 0: '未运行', 1: '运行中', 2: '等待中', 3: '停止中' })[Number(status)] || '未知'
-const statusClass = (status) => {
-  if (Number(status) === 1) return 'success'
-  if ([2, 3].includes(Number(status))) return 'warning'
+const phaseLabel = (phase) => ({
+  RUNNING: '运行中', STARTING: '启动中', RECOVERING: '恢复中', WAITING: '等待中',
+  STOPPING: '停止中', ACTION_REQUIRED: '需处理', PAUSED: '已暂停',
+})[phase] || '未知'
+const statusLabel = (user) => user?.sessionState?.displayPhase
+  ? phaseLabel(user.sessionState.displayPhase)
+  : ({ 0: '未运行', 1: '运行中', 2: '等待中', 3: '停止中' })[Number(user?.runStatus)] || '未知'
+const statusClass = (user) => {
+  const phase = user?.sessionState?.displayPhase
+  if (phase === 'RUNNING') return 'success'
+  if (['STARTING', 'RECOVERING', 'WAITING', 'STOPPING'].includes(phase)) return 'warning'
+  if (phase === 'ACTION_REQUIRED') return 'danger'
   return ''
 }
+const canStart = (user) => user?.sessionState ? Boolean(user.sessionState.canStart) : Number(user?.runStatus) === 0
+const canStop = (user) => user?.sessionState ? Boolean(user.sessionState.canStop) : ![0, 3].includes(Number(user?.runStatus))
 
 const searchUsers = async () => {
   const value = keyword.value.trim()
@@ -219,6 +229,10 @@ const searchUsers = async () => {
   }
 }
 
+const refreshSearchResult = async () => {
+  if (keyword.value.trim()) await searchUsers()
+}
+
 const loadConfig = async (user) => {
   selectedUserId.value = user.id
   await loadSelectedConfig()
@@ -235,6 +249,11 @@ const loadSelectedConfig = async () => {
     })
     if (isSuccessCode(res.code) && res.data?.config) {
       accountInfo.value = res.data
+      const projected = res.data.systemUser?.currentUser
+      if (projected) {
+        const index = users.value.findIndex((item) => String(item.id) === String(projected.id))
+        if (index >= 0) users.value[index] = { ...users.value[index], ...projected }
+      }
       isDirty.value = false
     } else {
       showNotify({ type: 'danger', message: responseMessage(res, '读取配置失败') })
@@ -306,6 +325,7 @@ const changeRunState = async (action) => {
     if (isSuccessCode(res.code)) {
       showNotify({ type: 'success', message: `${actionLabel}指令已提交` })
       await loadSelectedConfig()
+      await refreshSearchResult()
     } else {
       showNotify({ type: 'danger', message: responseMessage(res, `${actionLabel}失败`) })
     }

@@ -12,7 +12,7 @@
       <cute-icon :name="currentModuleIcon" size="20" color="#c08ca8" />
     </div>
     <div class="edge-peek" v-if="isLeftEdge || isRightEdge || isTopEdge || isBottomEdge">
-      <cute-icon name="apps-o" size="16" color="rgba(255,255,255,0.7)" />
+      <cute-icon name="grid" size="16" color="rgba(255,255,255,0.7)" />
     </div>
   </div>
 
@@ -39,8 +39,8 @@
     <!-- 滑动方向切换按钮 -->
     <div class="cc-swipe-toggle-wrap">
       <button class="cc-swipe-toggle" @click="toggleSwipeDirection">
-        <cute-icon
-          :name="swipeDirection === 'horizontal' ? 'arrow-right' : 'arrow-down'"
+        <app-icon
+          :name="swipeDirection === 'horizontal' ? 'arrow' : 'arrow-down'"
           size="14"
           color="#8e8e93"
         />
@@ -56,14 +56,13 @@ import CuteIcon from './CuteIcon.vue'
 import ModernSheet from './ModernSheet.vue'
 import { filterVisibleGameIds } from '@/config/gameVisibility'
 import { MODULE_GAME_IDS } from '@/config/moduleAvailability'
+import { getSavedSwipeDirection, SWIPE_DIRECTION_STORAGE_KEY } from '@/utils/swipeNavigation'
 
 const STORAGE_KEY = 'currentSelectedModule'
 const SIZE = 44
 const PEEK = 14
 const BOTTOM_NAV_CLEARANCE = 104
 const STORAGE_POS = 'moduleFabPos'
-
-const SWIPE_DIR_STORAGE_KEY = 'swipeDirection'
 
 const props = defineProps({
   gameId: { type: Number, default: 1 },
@@ -73,12 +72,12 @@ const props = defineProps({
 
 const emit = defineEmits(['update:currentModule', 'update:swipeDirection'])
 
-const swipeDirection = ref(localStorage.getItem(SWIPE_DIR_STORAGE_KEY) || 'horizontal')
+const swipeDirection = ref(getSavedSwipeDirection())
 
 function toggleSwipeDirection() {
   const newDir = swipeDirection.value === 'horizontal' ? 'vertical' : 'horizontal'
   swipeDirection.value = newDir
-  localStorage.setItem(SWIPE_DIR_STORAGE_KEY, newDir)
+  localStorage.setItem(SWIPE_DIRECTION_STORAGE_KEY, newDir)
   emit('update:swipeDirection', newDir)
 }
 
@@ -284,7 +283,7 @@ const moduleIconMap = {
   autoAd: 'ad-slash',
   other: 'settings',
 }
-const currentModuleIcon = computed(() => moduleIconMap[props.currentModule] || 'apps-o')
+const currentModuleIcon = computed(() => moduleIconMap[props.currentModule] || 'grid')
 
 function selectModule(key) {
   console.log('[ModuleSelector] selectModule:', key, 'currentModule prop:', props.currentModule)

@@ -23,13 +23,13 @@
       <!-- 摸花配置列表 -->
       <div v-show="localConfig.autoSteal" class="steal-list-section">
         <div class="apple-sub-header">
-          <van-icon name="flower-o" size="14" color="#86868B" />
+          <app-icon name="flower-o" size="14" color="#86868B" />
           <span>摸花配置</span>
         </div>
 
         <div v-if="localConfig.steals.length === 0" class="apple-empty">
           <div class="apple-empty-icon">
-            <van-icon name="flower-o" size="40" color="#C7C7CC" />
+            <app-icon name="flower-o" size="40" color="#C7C7CC" />
           </div>
           <div class="apple-empty-text">暂无摸花配置</div>
           <div class="apple-empty-desc">点击下方按钮添加摸花配置</div>
@@ -41,7 +41,7 @@
             <div class="steal-field-label">目标好友</div>
             <div class="steal-field-value clickable" @click="openStealFriendPicker(steal)">
               <span class="value-text">{{ steal.townName || '未选择' }}</span>
-              <van-icon name="arrow" size="14" class="arrow-icon" />
+              <app-icon name="arrow" size="14" class="arrow-icon" />
             </div>
           </div>
 
@@ -50,7 +50,7 @@
             <div class="steal-field-label">摸花花种</div>
             <div class="steal-field-value clickable" @click="openStealFlowerPicker(steal)">
               <span class="value-text">{{ steal.seedName || '未选择' }}</span>
-              <van-icon name="arrow" size="14" class="arrow-icon" />
+              <app-icon name="arrow" size="14" class="arrow-icon" />
             </div>
           </div>
 
@@ -86,12 +86,12 @@
 
           <!-- 删除按钮 -->
           <button class="apple-delete-btn" @click="deleteSteal(index)">
-            <van-icon name="delete-o" size="16" color="#FF3B30" />
+            <app-icon name="delete-o" size="16" color="#FF3B30" />
           </button>
         </div>
 
         <button class="apple-add-btn" @click="addSteal">
-          <van-icon name="add-o" size="16" />
+          <app-icon name="add-o" size="16" />
           <span>添加摸花配置</span>
         </button>
       </div>
@@ -101,7 +101,7 @@
     <van-popup v-model:show="showFriendPicker" round position="bottom" class="custom-popup">
       <div class="popup-header">
         <span class="popup-title">选择好友</span>
-        <van-icon name="cross" class="close-icon" @click="showFriendPicker = false" />
+        <app-icon name="cross" class="close-icon" @click="showFriendPicker = false" />
       </div>
       <van-field
         placeholder="搜索好友名称..."
@@ -125,7 +125,7 @@
     <van-popup v-model:show="showFlowerPicker" round position="bottom" class="custom-popup">
       <div class="popup-header">
         <span class="popup-title">选择花种</span>
-        <van-icon name="cross" class="close-icon" @click="showFlowerPicker = false" />
+        <app-icon name="cross" class="close-icon" @click="showFlowerPicker = false" />
       </div>
       <van-field
         placeholder="搜索花种名称..."

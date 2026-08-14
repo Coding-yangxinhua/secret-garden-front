@@ -1,4 +1,4 @@
-<template>
+﻿<template>
   <ModernSheet
     :model-value="modelValue"
     title="消息中心"
@@ -11,43 +11,33 @@
   >
     <template #header-actions>
       <button
-        v-if="activeTab === 'station' && unreadCount > 0"
+        v-if="currentUnreadCount > 0"
         class="read-all-button"
         type="button"
         :disabled="markingAllRead"
         @click="markAllRead"
       >
-        <van-loading v-if="markingAllRead" size="14" color="#ec4899" />
+        <van-loading v-if="markingAllRead" size="14" color="#65717d" />
         <span v-else>全部已读</span>
       </button>
     </template>
 
     <div class="message-tabs" role="tablist" aria-label="消息分类">
-      <button
-        type="button"
-        role="tab"
-        :aria-selected="activeTab === 'station'"
-        :class="{ active: activeTab === 'station' }"
-        @click="activeTab = 'station'"
-      >
-        站内信
+      <button type="button" role="tab" :aria-selected="activeTab === 'announcements'" :class="{ active: activeTab === 'announcements' }" @click="selectTab('announcements')">
+        系统公告
+        <span v-if="announcementUnreadCount > 0" class="tab-badge">{{ formatBadge(announcementUnreadCount) }}</span>
+      </button>
+      <button type="button" role="tab" :aria-selected="activeTab === 'station'" :class="{ active: activeTab === 'station' }" @click="selectTab('station')">
+        通知
         <span v-if="unreadCount > 0" class="tab-badge">{{ formatBadge(unreadCount) }}</span>
       </button>
-      <button
-        type="button"
-        role="tab"
-        :aria-selected="activeTab === 'feedback'"
-        :class="{ active: activeTab === 'feedback' }"
-        @click="activeTab = 'feedback'"
-      >
+      <button type="button" role="tab" :aria-selected="activeTab === 'feedback'" :class="{ active: activeTab === 'feedback' }" @click="selectTab('feedback')">
         反馈与回复
-        <span v-if="feedbackUnreadCount > 0" class="tab-badge">
-          {{ formatBadge(feedbackUnreadCount) }}
-        </span>
+        <span v-if="feedbackUnreadCount > 0" class="tab-badge">{{ formatBadge(feedbackUnreadCount) }}</span>
       </button>
     </div>
 
-    <section v-if="activeTab === 'station'" class="notification-shell" aria-label="站内信">
+    <section v-if="activeTab === 'station'" class="notification-shell" aria-label="通知">
       <div ref="listRef" class="notification-scroll" data-sheet-scroll @scroll="handleScroll">
         <div v-if="loading" class="notification-skeleton" aria-label="正在加载站内信">
           <div v-for="index in 5" :key="index" class="skeleton-row">
@@ -61,7 +51,7 @@
 
         <div v-else-if="loadError" class="panel-state">
           <div class="state-icon error-icon">
-            <van-icon name="warning-o" size="24" />
+            <app-icon name="warning-o" size="24" />
           </div>
           <h3>暂时无法加载</h3>
           <p>请检查网络后重试</p>
@@ -72,7 +62,7 @@
           <div class="state-icon empty-icon">
             <CuteIcon name="envelope" size="25" color="#8e8e93" />
           </div>
-          <h3>暂无站内信</h3>
+          <h3>暂无通知</h3>
           <p>新的通知会显示在这里</p>
         </div>
 
@@ -100,7 +90,7 @@
                   {{ expandedId === item.id ? item.content : getPreview(item.content) }}
                 </span>
               </span>
-              <van-icon
+              <app-icon
                 v-if="expandableIds.has(item.id)"
                 class="disclosure-icon"
                 name="arrow-down"
@@ -119,6 +109,25 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <section v-else-if="activeTab === 'announcements'" class="notification-shell" aria-label="系统公告">
+        <div class="notification-scroll" data-sheet-scroll>
+          <div v-if="announcementLoading" class="notification-skeleton" aria-label="正在加载系统公告">
+            <div v-for="index in 3" :key="index" class="skeleton-row"><span class="skeleton-dot"></span><div class="skeleton-copy"><span class="skeleton-line skeleton-title"></span><span class="skeleton-line skeleton-preview"></span></div></div>
+          </div>
+          <div v-else-if="announcementError" class="panel-state"><div class="state-icon error-icon"><app-icon name="warning-o" size="24" /></div><h3>暂时无法加载</h3><p>请检查网络后重试</p><button type="button" class="retry-button" @click="loadAnnouncements">重新加载</button></div>
+          <div v-else-if="announcements.length === 0" class="panel-state"><div class="state-icon empty-icon"><CuteIcon name="bell" size="25" color="#8e8e93" /></div><h3>暂无系统公告</h3><p>平台公告会显示在这里</p></div>
+          <div v-else class="notification-list announcement-list">
+            <article v-for="item in announcements" :key="item.id" class="notification-item" :class="{ unread: item.isRead === 0, expanded: expandedAnnouncementId === item.id }">
+              <button class="notification-summary" type="button" @click="toggleAnnouncement(item)">
+                <span class="status-column"><span v-if="item.isRead === 0" class="unread-dot"></span></span>
+                <span class="message-copy"><span class="message-heading"><span class="message-title">{{ item.title }}</span><time class="message-time">{{ formatTime(item.publishedAt) }}</time></span><span class="message-preview" :class="{ 'message-preview-expanded': expandedAnnouncementId === item.id }">{{ expandedAnnouncementId === item.id ? item.content : getPreview(item.content) }}</span></span>
+                <CuteIcon name="angle-small-right" size="14" color="#8e8e93" />
+              </button>
+            </article>
+          </div>
+        </div>
     </section>
 
     <FeedbackReplyList
@@ -140,12 +149,14 @@ const props = defineProps({
   modelValue: { type: Boolean, default: false },
   unreadCount: { type: Number, default: 0 },
   feedbackUnreadCount: { type: Number, default: 0 },
+  announcementUnreadCount: { type: Number, default: 0 },
 })
 
 const emit = defineEmits([
   'update:modelValue',
   'update:unreadCount',
   'update:feedbackUnreadCount',
+  'update:announcementUnreadCount',
 ])
 
 const PAGE_SIZE = 20
@@ -157,6 +168,10 @@ const loadingMore = ref(false)
 const loadError = ref(false)
 const markingAllRead = ref(false)
 const activeTab = ref('station')
+const announcements = ref([])
+const announcementLoading = ref(false)
+const announcementError = ref(false)
+const expandedAnnouncementId = ref(null)
 const expandedId = ref(null)
 const listRef = ref(null)
 const previewRefs = new Map()
@@ -169,6 +184,9 @@ const popupStyle = computed(() =>
   isMobile.value ? { height: '82dvh', maxHeight: '760px' } : { width: '440px', height: '100%' },
 )
 const hasMore = computed(() => currentPage.value < totalPages.value)
+const currentUnreadCount = computed(() => activeTab.value === 'announcements'
+  ? props.announcementUnreadCount
+  : activeTab.value === 'station' ? props.unreadCount : props.feedbackUnreadCount)
 const formatBadge = (count) => (count > 99 ? '99+' : count)
 
 const updateViewportWidth = () => {
@@ -235,7 +253,7 @@ const fetchPage = async (page, append) => {
   const res = await request({
     url: '/system/notification/page',
     method: 'GET',
-    params: { page, size: PAGE_SIZE, category: 'STATION' },
+    params: { page, size: PAGE_SIZE, category: 'NOTIFICATION' },
   })
   if (res.code !== 200) throw new Error(res.remark || '站内信加载失败')
 
@@ -314,20 +332,57 @@ const markAllRead = async () => {
   if (markingAllRead.value) return
   markingAllRead.value = true
   try {
-    const res = await request({
-      url: '/system/notification/readAll',
-      method: 'POST',
-      params: { category: 'STATION' },
-    })
+    const isAnnouncements = activeTab.value === 'announcements'
+    const res = await request(isAnnouncements
+      ? { url: '/system/notification/announcements/readAll', method: 'POST' }
+      : { url: '/system/notification/readAll', method: 'POST', params: { category: 'NOTIFICATION' } })
     if (res.code !== 200) throw new Error(res.remark || '操作失败')
-    notifications.value.forEach((item) => {
-      item.isRead = 1
-    })
-    emit('update:unreadCount', 0)
+    if (isAnnouncements) {
+      announcements.value.forEach((item) => { item.isRead = 1 })
+      emit('update:announcementUnreadCount', 0)
+    } else {
+      notifications.value.forEach((item) => { item.isRead = 1 })
+      emit('update:unreadCount', 0)
+    }
   } catch (error) {
     showNotify({ type: 'warning', message: error.message || '操作失败' })
   } finally {
     markingAllRead.value = false
+  }
+}
+
+const loadAnnouncements = async () => {
+  announcementLoading.value = true
+  announcementError.value = false
+  try {
+    const res = await request({ url: '/system/notification/announcements', method: 'GET' })
+    if (res.code !== 200 || !Array.isArray(res.data)) throw new Error(res.remark || '系统公告加载失败')
+    announcements.value = res.data
+  } catch {
+    announcementError.value = true
+  } finally {
+    announcementLoading.value = false
+  }
+}
+
+const selectTab = (tab) => {
+  activeTab.value = tab
+  expandedId.value = null
+  expandedAnnouncementId.value = null
+  if (tab === 'announcements' && announcements.value.length === 0) loadAnnouncements()
+  if (tab === 'station' && notifications.value.length === 0) loadFirstPage()
+}
+
+const toggleAnnouncement = async (item) => {
+  expandedAnnouncementId.value = expandedAnnouncementId.value === item.id ? null : item.id
+  if (item.isRead !== 0) return
+  try {
+    const res = await request({ url: '/system/notification/announcements/read', method: 'POST', params: { id: item.id } })
+    if (res.code !== 200) throw new Error(res.remark || '标记已读失败')
+    item.isRead = 1
+    emit('update:announcementUnreadCount', Math.max(0, props.announcementUnreadCount - 1))
+  } catch (error) {
+    showNotify({ type: 'warning', message: error.message || '标记已读失败' })
   }
 }
 
@@ -358,8 +413,8 @@ watch(
   () => props.modelValue,
   (visible) => {
     if (visible) {
-      activeTab.value = 'station'
-      loadFirstPage()
+      activeTab.value = 'announcements'
+      loadAnnouncements()
     }
   },
 )
@@ -393,7 +448,7 @@ onUpdated(observePreviews)
 
 .message-tabs {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 3px;
   margin: 0 12px 10px;
   padding: 3px;
@@ -670,16 +725,19 @@ onUpdated(observePreviews)
 .retry-button {
   margin-top: 18px;
   padding: 9px 16px;
-  color: #fff;
-  background: var(--notification-accent);
+  color: #3f4853;
+  background: #fff;
+  border: 1px solid #cfd5dc;
   border-radius: 10px;
   font-size: 13px;
   font-weight: 600;
-  transition: transform 100ms ease-out;
+  box-shadow: 0 1px 2px rgba(24, 32, 43, 0.05);
+  transition: transform 100ms ease-out, background-color 150ms ease-out;
 }
 
 .retry-button:active {
   transform: scale(0.96);
+  background: #f1f3f5;
 }
 
 .notification-skeleton {
@@ -772,3 +830,4 @@ onUpdated(observePreviews)
   }
 }
 </style>
+

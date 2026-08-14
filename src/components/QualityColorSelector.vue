@@ -1,7 +1,7 @@
 <template>
   <div class="quality-color-selector">
     <div class="section-title" v-if="showTitle">
-      <van-icon name="check-circle-o" size="16" color="#8c8c8c" />
+      <app-icon name="check-circle-o" size="16" color="#8c8c8c" />
       <span>{{ title || '选择品质' }}</span>
     </div>
 

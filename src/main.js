@@ -76,11 +76,13 @@ import 'vant/es/toast/style'
 import 'vant/es/uploader/style'
 
 import CuteIcon from '@/components/CuteIcon.vue'
+import AppIcon from '@/components/AppIcon.vue'
 
 setNotifyDefaultOptions({ zIndex: 6000 })
 
 const app = createApp(App)
 app.component('cute-icon', CuteIcon)
+app.component('app-icon', AppIcon)
 const pinia = createPinia()
 
 app.use(pinia)

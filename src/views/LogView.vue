@@ -3,7 +3,7 @@
     <!-- 顶部导航栏 -->
     <div class="top-nav">
       <div class="nav-back" @click="goBack">
-        <van-icon name="arrow-left" size="20" />
+        <app-icon name="arrow-left" size="20" />
         <span>返回</span>
       </div>
       <h2 class="page-title">{{ logTitle }}</h2>
@@ -11,8 +11,39 @@
     </div>
 
     <section class="controls-panel">
-      <!-- 搜索栏 -->
-      <div class="search-section">
+      <!-- Tab 切换区域 -->
+      <div class="tab-area">
+        <div class="tab-switch">
+          <button
+            v-if="!manageAccess"
+            class="tab-btn"
+            :class="{ active: activeTab === 'run' }"
+            @click="switchTab('run')"
+          >
+            <app-icon name="records-o" size="15" />
+            <span>运行日志</span>
+          </button>
+          <button
+            class="tab-btn"
+            :class="{ active: activeTab === 'time' }"
+            @click="switchTab('time')"
+          >
+            <app-icon name="clock-o" size="15" />
+            <span>时长日志</span>
+          </button>
+          <button
+            class="tab-btn"
+            :class="{ active: activeTab === 'config' }"
+            @click="switchTab('config')"
+          >
+            <app-icon name="edit" size="15" />
+            <span>配置记录</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 运行日志搜索，仅在运行日志下显示 -->
+      <div v-if="activeTab === 'run'" class="search-section">
         <van-search
           v-model="keyword"
           placeholder="搜索日志内容"
@@ -31,37 +62,6 @@
         </van-search>
       </div>
 
-      <!-- Tab 切换区域 -->
-      <div class="tab-area">
-        <div class="tab-switch">
-          <button
-            v-if="!manageAccess"
-            class="tab-btn"
-            :class="{ active: activeTab === 'run' }"
-            @click="switchTab('run')"
-          >
-            <van-icon name="records-o" size="15" />
-            <span>运行日志</span>
-          </button>
-          <button
-            class="tab-btn"
-            :class="{ active: activeTab === 'time' }"
-            @click="switchTab('time')"
-          >
-            <van-icon name="clock-o" size="15" />
-            <span>时长日志</span>
-          </button>
-          <button
-            class="tab-btn"
-            :class="{ active: activeTab === 'config' }"
-            @click="switchTab('config')"
-          >
-            <van-icon name="edit" size="15" />
-            <span>配置记录</span>
-          </button>
-        </div>
-      </div>
-
       <!-- 运行日志筛选 -->
       <div v-if="activeTab === 'run'" class="run-filter-area">
         <button
@@ -70,15 +70,19 @@
           :disabled="runAccountOptions.length <= 1"
           @click="openRunAccountPicker"
         >
-          <van-icon name="contact-o" size="15" />
+          <app-icon name="contact-o" size="15" />
           <span>{{ selectedRunAccountName }}</span>
-          <van-icon v-if="runAccountOptions.length > 1" name="arrow-down" size="11" />
+          <app-icon v-if="runAccountOptions.length > 1" name="arrow-down" size="11" />
         </button>
         <div class="date-popover-wrap">
-          <button class="run-filter-trigger date-trigger" type="button" @click.stop="toggleDatePopover">
-            <van-icon name="calendar-o" size="15" />
+          <button
+            class="run-filter-trigger date-trigger"
+            type="button"
+            @click.stop="toggleDatePopover"
+          >
+            <app-icon name="calendar-o" size="15" />
             <span>{{ selectedDateLabel }}</span>
-            <van-icon name="arrow-down" size="13" class="date-trigger-icon" />
+            <app-icon name="arrow-down" size="13" class="date-trigger-icon" />
           </button>
           <transition name="date-popover">
             <div v-if="showDatePopover" class="date-popover">
@@ -91,7 +95,7 @@
                 @click.stop="selectDate(option.value)"
               >
                 <span>{{ option.text }}</span>
-                <van-icon v-if="option.value === selectedDate" name="success" size="14" />
+                <app-icon v-if="option.value === selectedDate" name="success" size="14" />
               </button>
             </div>
           </transition>
@@ -103,7 +107,24 @@
     <div class="main-content">
       <!-- 运行日志列表 -->
       <div v-if="activeTab === 'run'" class="log-list-container">
-        <div v-if="logs.length === 0 && !loading" class="empty-state">
+        <div
+          v-if="logQueryError"
+          class="empty-state log-error-state"
+          role="status"
+          aria-live="polite"
+        >
+          <div class="log-error-content">
+            <span class="log-error-icon" aria-hidden="true">
+              <app-icon name="warning-o" size="17" />
+            </span>
+            <div class="log-error-copy">
+              <strong>日志暂时无法加载</strong>
+              <span>请检查网络后重试</span>
+            </div>
+            <button type="button" class="retry-log-button" @click="fetchLogs">重试</button>
+          </div>
+        </div>
+        <div v-else-if="logs.length === 0 && !loading" class="empty-state">
           <van-empty
             :image="keyword ? 'search' : 'search'"
             :description="keyword ? '未找到相关日志' : '暂无日志记录'"
@@ -113,7 +134,7 @@
         <div v-else class="log-list">
           <div v-for="(log, index) in logs" :key="index" class="log-item run-log-item">
             <div class="log-date">
-              <van-icon name="clock-o" size="14" />
+              <app-icon name="clock-o" size="14" />
               <span class="log-time">{{ log.toDate }}</span>
             </div>
             <div class="log-content" v-html="formatContent(log.content)"></div>
@@ -125,88 +146,132 @@
       <!-- 时长分配与实际消耗 -->
       <div v-if="activeTab === 'time'" class="time-log-list-container">
         <template v-if="timeDashboard">
-          <section class="time-hero-section">
-            <div class="time-summary-grid">
-              <div><span>未分配</span><strong>{{ formatDuration(timeDashboard.unallocatedSeconds) }}</strong></div>
-              <div><span>账号剩余</span><strong>{{ formatAccountRemaining() }}</strong></div>
-              <div><span>运行总计</span><strong>{{ formatDuration(timeDashboard.rangeRuntimeSeconds) }}</strong></div>
-              <div><span>计费总计</span><strong>{{ formatDuration(timeDashboard.rangeConsumedSeconds) }}</strong></div>
-              <div><span>免费运行</span><strong>{{ formatDuration(timeDashboard.rangeFreeSeconds) }}</strong></div>
-            </div>
-            <div class="time-section-heading">
-              <div><h3>当前可用时长分布</h3><p>灰色为尚未分配的时长</p></div>
-              <strong>{{ formatDuration(totalAvailableSeconds) }}</strong>
-            </div>
-            <div class="allocation-bar" aria-label="当前可用时长分布">
-              <div
-                v-for="segment in allocationBarSegments"
-                :key="segment.key"
-                class="allocation-segment"
-                :style="segment.style"
-                :title="`${segment.name}：${formatDuration(segment.seconds)}`"
-              ></div>
-            </div>
-            <div class="allocation-legend">
-              <div v-for="segment in allocationSegments" :key="`legend-${segment.key}`" class="allocation-legend-item">
-                <span class="legend-dot" :style="{ background: segment.color }"></span>
-                <span class="legend-name">{{ segment.name }}</span>
-                <strong>{{ formatDuration(segment.seconds) }}</strong>
+          <section class="time-assets-section">
+            <div class="time-balance-summary">
+              <span class="time-balance-label">当前剩余</span>
+              <strong class="time-balance-value">{{
+                formatDuration(totalAvailableSeconds)
+              }}</strong>
+              <div class="time-balance-breakdown">
+                <span
+                  >未分配
+                  <strong>{{ formatDuration(timeDashboard.unallocatedSeconds) }}</strong></span
+                >
+                <span class="balance-divider" aria-hidden="true"></span>
+                <span
+                  >已分配
+                  <strong>{{ formatDuration(timeDashboard.accountRemainingSeconds) }}</strong></span
+                >
               </div>
-            </div>
-          </section>
-
-          <section class="time-chart-section">
-            <div class="time-section-heading">
-              <div><h3>{{ usageConsumptionLabel }}</h3><p>选择日期查看当天消耗和运行明细</p></div>
-              <button type="button" class="daily-date-filter" @click="openUsageDatePicker">
-                <van-icon name="calendar-o" size="15" />
-                <span>{{ usageDate }}</span>
-              </button>
-            </div>
-            <div v-if="selectedDayHasData" class="daily-chart">
-              <div
-                v-for="day in timeDashboard.daily"
-                :key="day.date"
-                class="daily-chart-row"
-              >
-                <span class="daily-track">
-                  <span
-                    v-for="segment in dailySegments(day)"
-                    :key="`${day.date}-${segment.userId}`"
-                    class="daily-segment"
+              <div class="allocation-detail-card">
+                <div class="allocation-heading">
+                  <div>
+                    <h3>账号分配</h3>
+                    <p>时长已分配给的游戏账号</p>
+                  </div>
+                  <strong>{{ formatDuration(timeDashboard.accountRemainingSeconds) }}</strong>
+                </div>
+                <div class="allocation-bar" aria-label="当前可用时长分布">
+                  <div
+                    v-for="segment in allocationBarSegments"
+                    :key="segment.key"
+                    class="allocation-segment"
                     :style="segment.style"
-                  ></span>
-                </span>
-                <strong>{{ formatDuration(day.runtimeSeconds) }}</strong>
+                    :title="`${segment.name}：${formatDuration(segment.seconds)}`"
+                  ></div>
+                </div>
+                <div class="allocation-legend">
+                  <div
+                    v-for="segment in allocationSegments"
+                    :key="`legend-${segment.key}`"
+                    class="allocation-legend-item"
+                  >
+                    <span class="legend-dot" :style="{ background: segment.color }"></span>
+                    <span class="legend-name">{{ segment.name }}</span>
+                    <strong>{{ formatDuration(segment.seconds) }}</strong>
+                  </div>
+                </div>
               </div>
             </div>
-            <div v-else class="time-empty">暂无数据</div>
+
+            <div class="tracked-grants compact-section-card">
+              <div class="time-section-heading grant-heading">
+                <div>
+                  <h3>可追溯获得</h3>
+                  <p>已记录来源的非回收时长</p>
+                </div>
+                <strong>{{ formatDuration(timeDashboard.trackedGrantSeconds) }}</strong>
+              </div>
+              <div v-if="grantDisplaySegments.length" class="grant-bar" aria-label="可追溯获得时长">
+                <button
+                  v-for="segment in grantDisplaySegments"
+                  :key="segment.key"
+                  type="button"
+                  class="grant-segment"
+                  :class="{ compressed: segment.compressed }"
+                  :style="segment.style"
+                  :aria-label="grantSegmentLabel(segment)"
+                  @click="openGrantDetails(segment)"
+                >
+                  <span v-if="segment.compressed">已用完 {{ segment.items.length }} 笔</span>
+                </button>
+              </div>
+              <div v-else class="grant-empty">暂无可追溯记录</div>
+            </div>
           </section>
 
-          <section class="time-chart-section timeline-section">
-            <div class="time-section-heading timeline-heading">
-              <div><h3>使用明细</h3><p>每段均为实际运行记录，空闲时间已折叠</p></div>
+          <section class="time-usage-section">
+            <div class="time-section-heading usage-heading">
+              <div>
+                <h3>使用情况</h3>
+                <p>{{ usageSummaryLabel }}</p>
+              </div>
+              <div class="usage-filters">
+                <button
+                  type="button"
+                  class="usage-account-filter"
+                  :disabled="timelineAccountOptions.length <= 1"
+                  @click="openTimelineAccountPicker"
+                >
+                  <span
+                    class="timeline-account-dot"
+                    :style="{ background: accountColor(selectedTimelineUserId) }"
+                  ></span>
+                  <span>{{ selectedTimelineAccountName }}</span>
+                  <app-icon v-if="timelineAccountOptions.length > 1" name="arrow-down" size="10" />
+                </button>
+                <button type="button" class="daily-date-filter" @click="openUsageDatePicker">
+                  <app-icon name="calendar-o" size="15" />
+                  <span>{{ usageDate }}</span>
+                </button>
+              </div>
+            </div>
+            <div class="usage-day-total">
+              <span>{{ usageDayLabel }}</span>
+              <strong>{{ formatDuration(selectedDayRuntimeSeconds) }}</strong>
             </div>
             <div v-if="timelineAccounts.length" class="account-timelines">
-              <div v-for="account in timelineAccounts" :key="account.userId" class="account-timeline-row">
+              <div
+                v-for="account in timelineAccounts"
+                :key="account.userId"
+                class="account-timeline-row"
+              >
                 <div class="timeline-account-name">
-                  <button
-                    v-if="timelineAccountOptions.length > 1"
-                    type="button"
-                    class="timeline-account-selector"
-                    @click="openTimelineAccountPicker"
-                  >
-                    <span class="timeline-account-dot" :style="{ background: accountColor(account.userId) }"></span>
-                    <span>{{ account.accountName }}</span>
-                    <van-icon name="arrow-down" size="10" />
-                  </button>
-                  <span v-else class="timeline-account-label">
-                    <span class="timeline-account-dot" :style="{ background: accountColor(account.userId) }"></span>
+                  <span class="timeline-account-label">
+                    <span
+                      class="timeline-account-dot"
+                      :style="{ background: accountColor(account.userId) }"
+                    ></span>
                     <span>{{ account.accountName }}</span>
                   </span>
-                  <strong>{{ formatDuration(account.dayConsumedSeconds) }}</strong>
+                  <div class="timeline-account-time">
+                    <span>剩余 {{ formatAccountRemainingValue(account) }}</span>
+                    <strong v-if="timelineAccountOptions.length > 1"
+                      >运行 {{ formatDuration(account.dayConsumedSeconds) }}</strong
+                    >
+                  </div>
                 </div>
-                <div class="timeline-visual">
+                <div class="timeline-visual" :class="{ scrollable: account.timelineScrollable }">
                   <div ref="timelineViewport" class="timeline-scroll-viewport">
                     <div
                       class="timeline-scroll-content"
@@ -224,12 +289,22 @@
                             v-else
                             type="button"
                             class="timeline-period"
-                            :class="{ live: item.period.open, free: item.period.usageMode === 'FREE', selected: selectedUsagePeriod?.id === item.period.id }"
+                            :class="{
+                              live: item.period.open,
+                              free: item.period.usageMode === 'FREE',
+                              selected: selectedUsagePeriod?.id === item.period.id,
+                            }"
                             :style="timelinePeriodStyle(item.period, account.userId)"
                             :title="timelinePeriodTitle(item.period)"
                             :aria-label="timelinePeriodTitle(item.period)"
                             @click="openUsagePeriodDetails(account, item.period)"
-                          >{{ item.period.usageMode === 'FREE' ? `免费 ${formatTimelineDuration(item.period.runtimeSeconds)}` : formatTimelineDuration(item.period.billedSeconds) }}</button>
+                          >
+                            {{
+                              item.period.usageMode === 'FREE'
+                                ? `免费 ${formatTimelineDuration(item.period.runtimeSeconds)}`
+                                : formatTimelineDuration(item.period.billedSeconds)
+                            }}
+                          </button>
                         </template>
                       </div>
                       <div class="timeline-range">
@@ -245,16 +320,13 @@
                             :style="{ flexGrow: Math.max(1, item.period.runtimeSeconds || 0) }"
                           >
                             <span>{{ formatClock(item.period.startedAt) }}</span>
-                            <span>{{ item.period.open ? '当前' : formatClock(item.period.endedAt) }}</span>
+                            <span>{{
+                              item.period.open ? '当前' : formatClock(item.period.endedAt)
+                            }}</span>
                           </span>
                         </template>
                       </div>
                     </div>
-                  </div>
-                  <div v-if="account.timelineScrollable" class="timeline-scroll-hint">
-                    <span aria-hidden="true">←</span>
-                    <span>左右滑动查看全部时段</span>
-                    <span aria-hidden="true">→</span>
                   </div>
                 </div>
               </div>
@@ -271,17 +343,18 @@
       <!-- 配置修改记录 -->
       <div v-if="activeTab === 'config'" class="config-log-list-container">
         <div v-if="logs.length === 0 && !configLoading" class="empty-state">
-          <van-empty
-            image="records"
-            :description="keyword ? '未找到相关配置记录' : '暂无配置修改记录'"
-            class="empty-content"
-          />
+          <div class="quiet-empty-content">
+            <span class="quiet-empty-icon" aria-hidden="true">
+              <app-icon name="records-o" size="22" />
+            </span>
+            <p>{{ keyword ? '未找到相关配置记录' : '暂无配置修改记录' }}</p>
+          </div>
         </div>
         <div v-else class="log-list">
           <div v-for="(item, index) in logs" :key="item.id" class="log-item config-log-item">
             <div class="config-log-header">
               <div class="log-date">
-                <van-icon name="clock-o" size="14" />
+                <app-icon name="clock-o" size="14" />
                 <span class="log-time">{{ formatTime(item.gmtCreate) }}</span>
               </div>
               <div class="config-log-actions">
@@ -293,7 +366,7 @@
                   @click="toggleConfigExpanded(item, index)"
                 >
                   <span>{{ item.changeCount }} 项修改</span>
-                  <van-icon
+                  <app-icon
                     name="arrow-down"
                     size="13"
                     :class="{ expanded: isConfigExpanded(item, index) }"
@@ -301,7 +374,13 @@
                 </button>
               </div>
             </div>
-            <div class="config-actor">{{ formatActor(item) }}</div>
+            <div v-if="isNonSelfConfigActor(item)" class="config-actor">
+              {{ formatActor(item) }}
+            </div>
+            <div class="config-record-summary">
+              <span class="config-summary-module">{{ configRecordSummary(item).module }}</span>
+              <span class="config-summary-text">{{ configRecordSummary(item).text }}</span>
+            </div>
             <Transition name="config-details">
               <div v-if="isConfigExpanded(item, index)" class="config-change-details">
                 <ConfigChangeDetails :changes="item.changes" :game-id="configGameId" compact />
@@ -370,55 +449,143 @@
       :options="timelineAccountOptions"
     />
 
-    <ModernSheet v-model="showUsagePeriodDetails" title="使用时段详情" @closed="selectedUsagePeriod = null">
+    <ModernSheet
+      v-model="showUsagePeriodDetails"
+      title="使用时段详情"
+      @closed="selectedUsagePeriod = null"
+    >
       <div v-if="selectedUsagePeriod" class="usage-period-details">
         <div class="period-detail-summary">
-          <span class="period-detail-dot" :style="{ background: accountColor(selectedUsagePeriod.userId) }"></span>
+          <span
+            class="period-detail-dot"
+            :style="{ background: accountColor(selectedUsagePeriod.userId) }"
+          ></span>
           <div>
             <strong>{{ selectedUsagePeriod.accountName }}</strong>
-            <span>{{ usageModeLabel(selectedUsagePeriod) }} · 运行 {{ formatTimelineDuration(selectedUsagePeriod.runtimeSeconds) }}</span>
+            <span
+            >{{ usageModeLabel(selectedUsagePeriod) }} · 运行
+              {{ formatTimelineDuration(selectedUsagePeriod.runtimeSeconds) }}</span
+            >
           </div>
         </div>
-          <div class="period-detail-card">
-          <div class="period-detail-row">
-            <span>类型</span>
-            <strong>{{ usageModeLabel(selectedUsagePeriod) }}</strong>
-          </div>
-          <div class="period-detail-divider"></div>
-          <div class="period-detail-row">
+        <div class="period-detail-metrics">
+          <div>
             <span>运行时长</span>
             <strong>{{ formatTimelineDuration(selectedUsagePeriod.runtimeSeconds) }}</strong>
           </div>
-          <div class="period-detail-divider"></div>
-          <div class="period-detail-row">
-            <span>计费时长</span>
-            <strong>{{ formatTimelineDuration(selectedUsagePeriod.billedSeconds) }}</strong>
-          </div>
-          <div class="period-detail-divider"></div>
-          <div class="period-detail-row">
-            <span>开始时间</span>
-            <strong>{{ formatPeriodDateTime(selectedUsagePeriod.actualStartedAt) }}</strong>
-          </div>
-          <div class="period-detail-row">
-            <span>开始原因</span>
-            <strong>{{ usageReasonLabel(selectedUsagePeriod.startReason, 'start') }}</strong>
-          </div>
-          <div class="period-detail-divider"></div>
-          <div class="period-detail-row">
-            <span>结束时间</span>
-            <strong>{{ selectedUsagePeriod.actualEndedAt ? formatPeriodDateTime(selectedUsagePeriod.actualEndedAt) : '仍在运行' }}</strong>
-          </div>
-          <div class="period-detail-row">
-            <span>结束原因</span>
-            <strong>{{ selectedUsagePeriod.actualEndedAt ? usageReasonLabel(selectedUsagePeriod.endReason, 'end') : '当前仍在计时' }}</strong>
+          <div>
+            <span>实际计费</span>
+            <strong :class="{ free: selectedUsagePeriod.usageMode === 'FREE' }">{{
+              formatTimelineDuration(selectedUsagePeriod.billedSeconds)
+            }}</strong>
           </div>
         </div>
-        <p v-if="selectedUsagePeriod.clippedAtDayStart || selectedUsagePeriod.clippedAtDayEnd" class="period-detail-note">
-          时间轴只展示所选日期内的部分，上方为该时段的真实开始与结束时间。
-        </p>
-        <div v-if="selectedUsagePeriod.nodeId" class="period-detail-meta">
-          <span>运行节点</span><span>{{ selectedUsagePeriod.nodeId }}</span>
+        <section class="period-event-section" aria-label="运行过程">
+          <div class="period-event-heading">
+            <h3>运行过程</h3>
+            <span>{{ selectedUsagePeriod.actualEndedAt ? '已结束' : '正在运行' }}</span>
+          </div>
+          <div class="period-event-timeline">
+            <article class="period-event">
+              <div class="period-event-topline">
+                <strong>开始运行</strong>
+                <time>{{ formatPeriodDateTime(selectedUsagePeriod.actualStartedAt) }}</time>
+              </div>
+              <p>{{ usageReasonLabel(selectedUsagePeriod.startReason, 'start') }}</p>
+            </article>
+            <article class="period-event end" :class="{ live: !selectedUsagePeriod.actualEndedAt }">
+              <div class="period-event-topline">
+                <strong>{{ selectedUsagePeriod.actualEndedAt ? '结束运行' : '仍在运行' }}</strong>
+                <time>{{
+                  selectedUsagePeriod.actualEndedAt
+                    ? formatPeriodDateTime(selectedUsagePeriod.actualEndedAt)
+                    : '当前'
+                }}</time>
+              </div>
+              <p>{{
+                selectedUsagePeriod.actualEndedAt
+                  ? usageReasonLabel(selectedUsagePeriod.endReason, 'end')
+                  : '当前运行仍在持续计时'
+              }}</p>
+            </article>
+          </div>
+        </section>
+        <div
+          v-if="selectedUsagePeriod.clippedAtDayStart || selectedUsagePeriod.clippedAtDayEnd || selectedUsagePeriod.nodeId"
+          class="period-detail-context"
+        >
+          <p v-if="selectedUsagePeriod.clippedAtDayStart || selectedUsagePeriod.clippedAtDayEnd">
+            时间轴仅展示所选日期内的部分。
+          </p>
+          <span v-if="selectedUsagePeriod.nodeId">运行节点 · {{ selectedUsagePeriod.nodeId }}</span>
         </div>
+        <div class="modern-sheet-safe-bottom"></div>
+      </div>
+    </ModernSheet>
+
+    <ModernSheet
+      v-model="showGrantDetails"
+      :title="selectedGrantSegment?.compressed ? '已用完时长' : '获得详情'"
+      @closed="selectedGrantSegment = null"
+    >
+      <div v-if="selectedGrantSegment" class="grant-details" data-sheet-scroll>
+        <template v-if="selectedGrantSegment.compressed">
+          <div class="grant-detail-summary">
+            <span>已用完 {{ selectedGrantSegment.items.length }} 笔</span>
+            <strong>{{ formatDuration(selectedGrantSegment.initialSeconds) }}</strong>
+          </div>
+          <div class="used-grant-list">
+            <div
+              v-for="grant in selectedGrantSegment.items"
+              :key="grant.id"
+              class="used-grant-item"
+            >
+              <div>
+                <span class="grant-source-type">{{ grantSourceTypeLabel(grant) }}</span>
+                <strong>{{ grant.sourceDesc || '无补充备注' }}</strong>
+                <span>{{ formatGrantDate(grant.acquiredAt) }}</span>
+              </div>
+              <strong>{{ formatDuration(grant.initialSeconds) }}</strong>
+            </div>
+          </div>
+        </template>
+        <template v-else>
+          <div class="grant-timeline-hero">
+            <span class="grant-source-type">{{ grantSourceTypeLabel(selectedGrantSegment) }}</span>
+            <strong>{{ formatDuration(selectedGrantSegment.initialSeconds) }}</strong>
+            <p>{{ grantStatusLabel(selectedGrantSegment) }}</p>
+            <div class="grant-usage-track" aria-label="时长使用进度">
+              <span :style="{ width: `${Math.min(100, Math.max(0, (1 - selectedGrantSegment.projectedRemainingSeconds / Math.max(1, selectedGrantSegment.initialSeconds)) * 100))}%` }"></span>
+            </div>
+            <div class="grant-usage-caption">
+              <span>已使用 {{ formatDuration(Math.max(0, selectedGrantSegment.initialSeconds - selectedGrantSegment.projectedRemainingSeconds)) }}</span>
+              <span>剩余 {{ formatDuration(Math.max(0, selectedGrantSegment.projectedRemainingSeconds)) }}</span>
+            </div>
+          </div>
+          <section class="grant-event-section" aria-label="获得记录">
+            <div class="period-event-heading"><h3>获得记录</h3></div>
+            <div class="period-event-timeline grant-event-timeline">
+              <article class="period-event">
+                <div class="period-event-topline">
+                  <strong>时长已到账</strong>
+                  <time>{{ formatGrantDate(selectedGrantSegment.acquiredAt, true) }}</time>
+                </div>
+                <p>{{ selectedGrantSegment.sourceDesc || '系统已将该时长加入账户时长池' }}</p>
+              </article>
+              <article v-if="grantSourceReference(selectedGrantSegment)" class="period-event end">
+                <div class="period-event-topline">
+                  <strong>{{ grantSourceReference(selectedGrantSegment).label }}</strong>
+                  <time>来源凭证</time>
+                </div>
+                <p class="grant-reference">{{ grantSourceReference(selectedGrantSegment).value }}</p>
+              </article>
+            </div>
+          </section>
+          <div class="grant-detail-context">
+            <span>有效期 · {{ formatGrantValidUntil(selectedGrantSegment.validUntil) }}</span>
+          </div>
+        </template>
+        <p class="grant-projection-note">使用状态按时长先进先出的顺序展示。</p>
         <div class="modern-sheet-safe-bottom"></div>
       </div>
     </ModernSheet>
@@ -451,6 +618,11 @@ import flowerUtil from '@/utils/flowerUtil'
 import ModernSheet from '@/components/ModernSheet.vue'
 import SingleSelectSheet from '@/components/SingleSelectSheet.vue'
 import ConfigChangeDetails from '@/components/ConfigChangeDetails.vue'
+import {
+  configChangeLabel,
+  configChangeModule,
+  configChangeSummary,
+} from '@/utils/configAuditDisplay'
 
 const router = useRouter()
 const route = useRoute()
@@ -460,6 +632,7 @@ const selectedDate = ref('')
 const currentPage = ref(1)
 const totalItems = ref(0)
 const logs = ref([])
+const logQueryError = ref(false)
 const loading = ref(false)
 const keyword = ref('')
 const currentPageSize = ref(10)
@@ -480,6 +653,8 @@ const showTimelineAccountPicker = ref(false)
 const timelineViewport = ref(null)
 const selectedUsagePeriod = ref(null)
 const showUsagePeriodDetails = ref(false)
+const selectedGrantSegment = ref(null)
+const showGrantDetails = ref(false)
 const configLoading = ref(false)
 const showDatePopover = ref(false)
 const expandedConfigLogs = ref(new Set())
@@ -487,21 +662,33 @@ const expandedConfigLogs = ref(new Set())
 const userId = ref(route.query.userId || '')
 const manageAccess = computed(() => route.query.manageAccess === 'true')
 const logTitle = computed(() =>
-  manageAccess.value && route.query.accountName ? `${route.query.accountName} · 日志记录` : '日志记录',
+  manageAccess.value && route.query.accountName
+    ? `${route.query.accountName} · 日志记录`
+    : '日志记录',
 )
 
 const totalPages = computed(() => Math.ceil(totalItems.value / currentPageSize.value))
 const selectedDateLabel = computed(
   () => dateOptions.value.find((option) => option.value === selectedDate.value)?.text || '选择日期',
 )
-const runAccountOptions = computed(() => runAccounts.value.map((account) => ({
-  text: account.accountName,
-  value: account.userId,
-})))
-const selectedRunAccountName = computed(() => runAccounts.value
-  .find((account) => account.userId === selectedRunUserId.value)?.accountName || route.query.accountName || '当前账号')
-const configGameId = computed(() => route.query.gameId || runAccounts.value
-  .find((account) => account.userId === String(userId.value))?.gameId || '')
+const runAccountOptions = computed(() =>
+  runAccounts.value.map((account) => ({
+    text: account.accountName,
+    value: account.userId,
+  })),
+)
+const selectedRunAccountName = computed(
+  () =>
+    runAccounts.value.find((account) => account.userId === selectedRunUserId.value)?.accountName ||
+    route.query.accountName ||
+    '当前账号',
+)
+const configGameId = computed(
+  () =>
+    route.query.gameId ||
+    runAccounts.value.find((account) => account.userId === String(userId.value))?.gameId ||
+    '',
+)
 
 // ---------- Tab 切换（重置页码并重新计算页大小） ----------
 const switchTab = (tab) => {
@@ -510,6 +697,7 @@ const switchTab = (tab) => {
   currentPage.value = 1
   currentPageSize.value = calculateDynamicPageSize()
   logs.value = []
+  logQueryError.value = false
   expandedConfigLogs.value = new Set()
   totalItems.value = 0
   fetchActiveTab()
@@ -538,6 +726,7 @@ const fetchLogs = async () => {
     return
   }
   loading.value = true
+  logQueryError.value = false
   try {
     const response = await request({
       method: 'GET',
@@ -558,10 +747,10 @@ const fetchLogs = async () => {
         showNotify({ type: 'primary', message: '未找到匹配的日志' })
       }
     } else {
-      showNotify({ type: 'danger', message: response.remark || '获取日志失败' })
+      logQueryError.value = true
     }
   } catch {
-    showNotify({ type: 'danger', message: '网络错误，请重试' })
+    logQueryError.value = true
   } finally {
     loading.value = false
   }
@@ -612,7 +801,9 @@ const fetchTimeLogs = async () => {
     const accountIds = dashboard.accounts.map((account) => account.userId)
     if (!accountIds.includes(selectedTimelineUserId.value)) {
       const preferredId = String(userId.value || '')
-      selectedTimelineUserId.value = accountIds.includes(preferredId) ? preferredId : (accountIds[0] || '')
+      selectedTimelineUserId.value = accountIds.includes(preferredId)
+        ? preferredId
+        : accountIds[0] || ''
     }
     await scrollTimelineToLatest()
     totalItems.value = 0
@@ -624,13 +815,23 @@ const fetchTimeLogs = async () => {
   }
 }
 
-const ACCOUNT_COLORS = ['#ec4899', '#3b82f6', '#22a06b', '#f59e0b', '#8b5cf6', '#ef4444', '#06b6d4', '#64748b']
-const asNumber = (value) => value === null || value === undefined ? null : Number(value)
+const ACCOUNT_COLORS = [
+  '#ec4899',
+  '#3b82f6',
+  '#22a06b',
+  '#f59e0b',
+  '#8b5cf6',
+  '#ef4444',
+  '#06b6d4',
+  '#64748b',
+]
+const asNumber = (value) => (value === null || value === undefined ? null : Number(value))
 const normalizeTimeDashboard = (data) => ({
   ...data,
   serverNow: asNumber(data.serverNow),
   unallocatedSeconds: asNumber(data.unallocatedSeconds) || 0,
   accountRemainingSeconds: asNumber(data.accountRemainingSeconds) || 0,
+  trackedGrantSeconds: asNumber(data.trackedGrantSeconds) || 0,
   rangeRuntimeSeconds: asNumber(data.rangeRuntimeSeconds) || 0,
   rangeConsumedSeconds: asNumber(data.rangeConsumedSeconds) || 0,
   rangeFreeSeconds: asNumber(data.rangeFreeSeconds) || 0,
@@ -649,13 +850,22 @@ const normalizeTimeDashboard = (data) => ({
     runtimeSeconds: asNumber(day.runtimeSeconds) || 0,
     freeSeconds: asNumber(day.freeSeconds) || 0,
     accountSeconds: Object.fromEntries(
-      Object.entries(day.accountSeconds || {}).map(([userId, seconds]) => [String(userId), asNumber(seconds) || 0]),
+      Object.entries(day.accountSeconds || {}).map(([userId, seconds]) => [
+        String(userId),
+        asNumber(seconds) || 0,
+      ]),
     ),
     accountRuntimeSeconds: Object.fromEntries(
-      Object.entries(day.accountRuntimeSeconds || {}).map(([userId, seconds]) => [String(userId), asNumber(seconds) || 0]),
+      Object.entries(day.accountRuntimeSeconds || {}).map(([userId, seconds]) => [
+        String(userId),
+        asNumber(seconds) || 0,
+      ]),
     ),
     accountFreeSeconds: Object.fromEntries(
-      Object.entries(day.accountFreeSeconds || {}).map(([userId, seconds]) => [String(userId), asNumber(seconds) || 0]),
+      Object.entries(day.accountFreeSeconds || {}).map(([userId, seconds]) => [
+        String(userId),
+        asNumber(seconds) || 0,
+      ]),
     ),
   })),
   selectedDayPeriods: (data.selectedDayPeriods || []).map((period) => ({
@@ -672,23 +882,52 @@ const normalizeTimeDashboard = (data) => ({
     runtimeSeconds: asNumber(period.runtimeSeconds) || asNumber(period.billedSeconds) || 0,
     usageMode: period.usageMode || 'BILLED',
   })),
+  grants: (data.grants || []).map((grant) => ({
+    ...grant,
+    id: String(grant.id),
+    changeType: grant.changeType || '',
+    sourceKey: grant.sourceKey || '',
+    initialSeconds: asNumber(grant.initialSeconds) || 0,
+    projectedRemainingSeconds: asNumber(grant.projectedRemainingSeconds) || 0,
+    acquiredAt: asNumber(grant.acquiredAt) || 0,
+    validUntil: asNumber(grant.validUntil) || 0,
+  })),
 })
 const accountColor = (userId) => {
-  const hash = [...String(userId)].reduce((value, char) => ((value * 31) + char.charCodeAt(0)) >>> 0, 0)
+  const hash = [...String(userId)].reduce(
+    (value, char) => (value * 31 + char.charCodeAt(0)) >>> 0,
+    0,
+  )
   return ACCOUNT_COLORS[hash % ACCOUNT_COLORS.length]
 }
 const maxUsageDate = computed(() => formatDateForApi(new Date()))
 const minUsageDate = new Date(2020, 0, 1)
 const maxUsageDateObject = computed(() => new Date())
-const usageConsumptionLabel = computed(() => usageDate.value === maxUsageDate.value ? '今日消耗' : `${usageDate.value} 消耗`)
-const selectedDayHasData = computed(() => (timeDashboard.value?.daily || [])
-  .some((day) => day.date === usageDate.value && day.runtimeSeconds > 0))
-const timelineAccountOptions = computed(() => (timeDashboard.value?.accounts || []).map((account) => ({
-  text: account.accountName,
-  value: account.userId,
-})))
-const totalAvailableSeconds = computed(() =>
-  (timeDashboard.value?.unallocatedSeconds || 0) + (timeDashboard.value?.accountRemainingSeconds || 0),
+const selectedUsageDay = computed(() =>
+  (timeDashboard.value?.daily || []).find((day) => day.date === usageDate.value),
+)
+const selectedDayRuntimeSeconds = computed(() => selectedUsageDay.value?.runtimeSeconds || 0)
+const usageDayLabel = computed(() =>
+  usageDate.value === maxUsageDate.value ? '今日运行' : '当日运行',
+)
+const usageSummaryLabel = computed(() =>
+  usageDate.value === maxUsageDate.value ? '今日运行记录' : `${usageDate.value} 运行记录`,
+)
+const timelineAccountOptions = computed(() =>
+  (timeDashboard.value?.accounts || []).map((account) => ({
+    text: account.accountName,
+    value: account.userId,
+  })),
+)
+const selectedTimelineAccountName = computed(
+  () =>
+    timelineAccountOptions.value.find((account) => account.value === selectedTimelineUserId.value)
+      ?.text || '选择账号',
+)
+const totalAvailableSeconds = computed(
+  () =>
+    (timeDashboard.value?.unallocatedSeconds || 0) +
+    (timeDashboard.value?.accountRemainingSeconds || 0),
 )
 const allocationSegments = computed(() => {
   if (!timeDashboard.value) return []
@@ -705,7 +944,7 @@ const allocationSegments = computed(() => {
       .map((account) => ({
         key: account.userId,
         name: account.accountName,
-        seconds: account.unlimited ? null : (account.remainingSeconds || 0),
+        seconds: account.unlimited ? null : account.remainingSeconds || 0,
         color: accountColor(account.userId),
         unlimited: account.unlimited,
       })),
@@ -715,15 +954,101 @@ const allocationSegments = computed(() => {
     style: { width: `${((segment.seconds || 0) / total) * 100}%`, background: segment.color },
   }))
 })
-const allocationBarSegments = computed(() => allocationSegments.value.filter((segment) => !segment.unlimited))
-const maxDailySeconds = computed(() => Math.max(1, ...(timeDashboard.value?.daily || []).map((day) => day.runtimeSeconds || 0)))
-const dailySegments = (day) => Object.entries(day.accountRuntimeSeconds || {}).map(([userId, seconds]) => ({
-  userId,
-  style: {
-    width: `${(seconds / maxDailySeconds.value) * 100}%`,
-    background: accountColor(userId),
-  },
-}))
+const allocationBarSegments = computed(() =>
+  allocationSegments.value.filter((segment) => !segment.unlimited),
+)
+const GRANT_COLORS = ['#4f7cac', '#4d908e', '#7a6fa8', '#c4775b', '#6f8f72']
+const grantDisplaySegments = computed(() => {
+  const grants = timeDashboard.value?.grants || []
+  const used = grants.filter((grant) => grant.projectedRemainingSeconds <= 0)
+  const active = grants.filter((grant) => grant.projectedRemainingSeconds > 0)
+  const segments = []
+  if (used.length) {
+    segments.push({
+      key: 'used-grants',
+      compressed: true,
+      items: used,
+      initialSeconds: used.reduce((sum, grant) => sum + grant.initialSeconds, 0),
+      style: { flex: active.length ? '0 0 min(28%, 112px)' : '1 1 100%' },
+    })
+  }
+  active.forEach((grant, index) => {
+    const usedPercent =
+      grant.initialSeconds > 0
+        ? ((grant.initialSeconds - grant.projectedRemainingSeconds) / grant.initialSeconds) * 100
+        : 0
+    const color = GRANT_COLORS[index % GRANT_COLORS.length]
+    segments.push({
+      ...grant,
+      key: `grant-${grant.id}`,
+      compressed: false,
+      items: [grant],
+      style: {
+        flex: `${Math.max(1, grant.initialSeconds)} 1 24px`,
+        '--grant-fill': `linear-gradient(90deg, #c9c9ce 0 ${usedPercent}%, ${color} ${usedPercent}% 100%)`,
+      },
+    })
+  })
+  return segments
+})
+const grantSegmentLabel = (segment) =>
+  segment.compressed
+    ? `已用完 ${segment.items.length} 笔，共 ${formatDuration(segment.initialSeconds)}`
+    : `${grantSourceTypeLabel(segment)}，${segment.sourceDesc || '无补充备注'}，获得 ${formatDuration(segment.initialSeconds)}，${grantStatusLabel(segment)}`
+const GRANT_TYPE_LABELS = {
+  COMPENSATE: '系统补偿',
+  GIFT: '系统赠送',
+  EXCHANGE: '卡密兑换',
+  INVITE_REWARD: '邀请奖励',
+  SYSTEM_ADD: '系统增加',
+}
+const grantSourceTypeLabel = (grant) => {
+  const key = grant?.sourceKey || ''
+  if (key.startsWith('CARD_CODE:')) return '卡密兑换'
+  if (key.startsWith('INVITE_CLAIM:')) return '邀请活动'
+  if (key.startsWith('EXTRA_REWARD:')) return '开卡活动'
+  if (key.startsWith('GROUP_BIND:')) return '绑定活动'
+  if (key.startsWith('EXCHANGE_CODE_PROVIDE:')) return '兑换码分享奖励'
+  if (key.startsWith('FEEDBACK:')) return '问题补偿'
+  return GRANT_TYPE_LABELS[grant?.changeType] || '系统发放'
+}
+const grantSourceReference = (grant) => {
+  const key = grant?.sourceKey || ''
+  if (key.startsWith('CARD_CODE:'))
+    return { label: '兑换码', value: key.slice('CARD_CODE:'.length) }
+  return null
+}
+const grantStatusLabel = (grant) => {
+  if (grant.projectedRemainingSeconds <= 0) return '已用完'
+  if (grant.projectedRemainingSeconds < grant.initialSeconds) {
+    return `剩余 ${formatDuration(grant.projectedRemainingSeconds)}`
+  }
+  return '尚未使用'
+}
+const openGrantDetails = (segment) => {
+  selectedGrantSegment.value = segment
+  showGrantDetails.value = true
+}
+const formatGrantDate = (timestamp, withTime = false) => {
+  if (!timestamp) return '--'
+  return new Date(timestamp).toLocaleString(
+    'zh-CN',
+    withTime
+      ? {
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+          hour: '2-digit',
+          minute: '2-digit',
+          hour12: false,
+        }
+      : { year: 'numeric', month: '2-digit', day: '2-digit' },
+  )
+}
+const formatGrantValidUntil = (timestamp) => {
+  if (!timestamp || timestamp >= 4_000_000_000_000) return '长期有效'
+  return formatGrantDate(timestamp, true)
+}
 const timelineAccounts = computed(() => {
   const periods = timeDashboard.value?.selectedDayPeriods || []
   return (timeDashboard.value?.accounts || [])
@@ -745,7 +1070,10 @@ const timelineAccounts = computed(() => {
         timelineItems,
         timelineMinWidth: minWidth,
         timelineScrollable: minWidth > TIMELINE_SCROLL_THRESHOLD,
-        dayConsumedSeconds: accountPeriods.reduce((sum, period) => sum + (period.runtimeSeconds || 0), 0),
+        dayConsumedSeconds: accountPeriods.reduce(
+          (sum, period) => sum + (period.runtimeSeconds || 0),
+          0,
+        ),
         firstStartedAt: timelinePeriods[0]?.startedAt,
         lastEndedAt: timelinePeriods[timelinePeriods.length - 1]?.endedAt,
         lastOpen: timelinePeriods[timelinePeriods.length - 1]?.open,
@@ -773,12 +1101,10 @@ const formatTimelineDuration = (seconds) => {
   }
   return formatDuration(safe)
 }
-const formatAccountRemaining = () => {
-  const unlimitedCount = (timeDashboard.value?.accounts || []).filter((account) => account.unlimited).length
-  const finite = formatDuration(timeDashboard.value?.accountRemainingSeconds || 0)
-  return unlimitedCount > 0 ? `${unlimitedCount}个永久 · ${finite}` : finite
-}
-const compressedIdleWidth = (seconds) => Math.min(14, Math.max(4, 4 + Math.log10(Math.max(1, seconds / 60)) * 3))
+const formatAccountRemainingValue = (account) =>
+  account?.unlimited ? '永久' : formatDuration(account?.remainingSeconds || 0)
+const compressedIdleWidth = (seconds) =>
+  Math.min(14, Math.max(4, 4 + Math.log10(Math.max(1, seconds / 60)) * 3))
 const TIMELINE_PERIOD_MIN_WIDTH = 88
 const TIMELINE_SCROLL_THRESHOLD = 560
 const buildTimelineItems = (periods) => {
@@ -806,9 +1132,13 @@ const buildTimelineItems = (periods) => {
   addIdle('idle-after-last', previousEnd, elapsedDayEnd)
   return items
 }
-const timelineMinWidth = (items) => Math.ceil(items.reduce((width, item) => (
-  width + (item.type === 'period' ? TIMELINE_PERIOD_MIN_WIDTH : item.width)
-), Math.max(0, items.length - 1) * 2))
+const timelineMinWidth = (items) =>
+  Math.ceil(
+    items.reduce(
+      (width, item) => width + (item.type === 'period' ? TIMELINE_PERIOD_MIN_WIDTH : item.width),
+      Math.max(0, items.length - 1) * 2,
+    ),
+  )
 const timelinePeriodStyle = (period, userId) => {
   return {
     flexGrow: Math.max(1, period.runtimeSeconds || 0),
@@ -817,13 +1147,17 @@ const timelinePeriodStyle = (period, userId) => {
 }
 const formatClock = (timestamp) => {
   if (!Number.isFinite(timestamp)) return '--:--'
-  return new Date(timestamp).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false })
+  return new Date(timestamp).toLocaleTimeString('zh-CN', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  })
 }
 const timelinePeriodTitle = (period) => {
   const end = period.open ? '当前' : formatTime(period.endedAt)
   return `${formatTime(period.startedAt)} - ${end}，${usageModeLabel(period)}，运行 ${formatTimelineDuration(period.runtimeSeconds)}，计费 ${formatTimelineDuration(period.billedSeconds)}`
 }
-const usageModeLabel = (period) => period?.usageMode === 'FREE' ? '免费运行' : '计费运行'
+const usageModeLabel = (period) => (period?.usageMode === 'FREE' ? '免费运行' : '计费运行')
 const scrollTimelineToLatest = async () => {
   await nextTick()
   const viewport = Array.isArray(timelineViewport.value)
@@ -866,7 +1200,12 @@ const usageReasonLabel = (reason, boundary) => {
 const formatPeriodDateTime = (timestamp) => {
   if (!Number.isFinite(timestamp)) return '--'
   return new Date(timestamp).toLocaleString('zh-CN', {
-    month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
   })
 }
 const openUsagePeriodDetails = (account, period) => {
@@ -1013,7 +1352,11 @@ const onSearch = async () => {
   if (isSearching.value) return
   currentPage.value = 1
   isSearching.value = true
-  try { await fetchActiveTab() } finally { isSearching.value = false }
+  try {
+    await fetchActiveTab()
+  } finally {
+    isSearching.value = false
+  }
 }
 const onClear = async () => {
   keyword.value = ''
@@ -1075,6 +1418,28 @@ const formatActor = (item) => {
   if (item.actorType === 'IP_AUTH') return 'IP 认证修改'
   return '本人修改'
 }
+const isNonSelfConfigActor = (item) => item?.actorType === 'MANAGE' || item?.actorType === 'IP_AUTH'
+
+const configRecordSummary = (item) => {
+  const changes = Array.isArray(item?.changes) ? item.changes : []
+  if (!changes.length) return { module: '配置设置', text: '配置内容已调整' }
+
+  const modules = [...new Set(changes.map((change) =>
+    configChangeModule(change, { gameId: configGameId.value }),
+  ))]
+  const visible = changes.slice(0, 2).map((change) => {
+    const label = configChangeLabel(change, { gameId: configGameId.value })
+    const summary = String(configChangeSummary(change, { gameId: configGameId.value }) || '')
+      .split('\n')[0]
+      .trim()
+    return summary ? `${label}：${summary}` : label
+  })
+  const remaining = changes.length - visible.length
+  return {
+    module: modules.length === 1 ? modules[0] : `${modules[0]}等 ${modules.length} 个模块`,
+    text: `${visible.join('；')}${remaining > 0 ? `；还有 ${remaining} 项` : ''}`,
+  }
+}
 
 // ---------- 生命周期 ----------
 onMounted(async () => {
@@ -1097,25 +1462,22 @@ onBeforeUnmount(() => {
 <style scoped>
 /* 整体容器 */
 .log-page-container {
-  --log-brand: #ec4899;
+  --log-brand: #e85b83;
   --log-coral: #ff6767;
-  --log-text: #1d1d1f;
-  --log-secondary: #6b6b70;
-  --log-muted: #8c8c8c;
-  --log-border: rgba(255, 255, 255, 0.48);
+  --log-primary: #1c1c1e;
+  --log-text: #2c2c2e;
+  --log-secondary: #68686d;
+  --log-muted: #929297;
+  --log-border: rgba(60, 60, 67, 0.08);
   --log-separator: rgba(60, 60, 67, 0.08);
-  --log-glass:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.74), rgba(255, 255, 255, 0.48)),
-    rgba(255, 255, 255, 0.58);
-  --log-card:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.88), rgba(255, 250, 252, 0.76)),
-    rgba(255, 255, 255, 0.72);
-  --log-shadow: 0 8px 28px rgba(180, 120, 140, 0.11);
+  --log-glass: rgba(255, 255, 255, 0.76);
+  --log-card: rgba(255, 255, 255, 0.82);
+  --log-shadow: 0 4px 18px rgba(44, 44, 46, 0.045);
   min-height: 100vh;
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(170deg, #fef6f9 0%, #fdf1f5 42%, #f8f4f7 100%);
+  background: linear-gradient(170deg, #fff8fa 0%, #fff3f7 48%, #fbf7f9 100%);
   color: var(--log-text);
   font-family:
     -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', Roboto,
@@ -1129,44 +1491,40 @@ onBeforeUnmount(() => {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  min-height: 56px;
-  padding: 8px 14px;
-  background: rgba(255, 255, 255, 0.72);
-  backdrop-filter: blur(22px) saturate(1.35);
-  -webkit-backdrop-filter: blur(22px) saturate(1.35);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.5);
+  min-height: 54px;
+  padding: 7px 14px;
+  background: rgba(255, 249, 251, 0.86);
+  backdrop-filter: blur(18px) saturate(1.18);
+  -webkit-backdrop-filter: blur(18px) saturate(1.18);
   position: sticky;
   top: 0;
   z-index: 100;
-  box-shadow:
-    0 4px 20px rgba(180, 120, 140, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.86);
+  box-shadow: 0 8px 22px rgba(44, 44, 46, 0.025);
   flex-shrink: 0;
 }
 .nav-back {
   display: flex;
   align-items: center;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 4px;
   min-width: 64px;
-  min-height: 38px;
+  min-height: 44px;
   color: var(--log-brand);
   font-size: 14px;
-  font-weight: 600;
+  font-weight: 550;
   cursor: pointer;
-  padding: 7px 10px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.46);
-  border: 1px solid rgba(255, 255, 255, 0.58);
+  padding: 6px 4px;
+  border-radius: 8px;
+  background: transparent;
   -webkit-tap-highlight-color: transparent;
 }
 .nav-back:active {
-  background: rgba(255, 255, 255, 0.72);
+  background: rgba(118, 118, 128, 0.08);
 }
 .page-title {
   margin: 0;
-  font-size: 18px;
-  font-weight: 600;
+  font-size: 17px;
+  font-weight: 650;
   color: var(--log-text);
   letter-spacing: 0;
 }
@@ -1175,14 +1533,8 @@ onBeforeUnmount(() => {
 }
 
 .controls-panel {
-  margin: 12px 14px 8px;
-  padding: 10px;
-  border-radius: 18px;
-  background: var(--log-glass);
-  border: 1px solid var(--log-border);
-  box-shadow: var(--log-shadow);
-  backdrop-filter: blur(24px) saturate(1.36);
-  -webkit-backdrop-filter: blur(24px) saturate(1.36);
+  margin: 8px 14px 9px;
+  padding: 0;
   flex-shrink: 0;
   overflow: visible;
   position: relative;
@@ -1191,7 +1543,7 @@ onBeforeUnmount(() => {
 
 /* 搜索栏 */
 .search-section {
-  padding: 0;
+  padding: 9px 0 0;
 }
 .search-input {
   padding: 0;
@@ -1202,12 +1554,12 @@ onBeforeUnmount(() => {
 }
 .search-input :deep(.van-search__content) {
   min-height: 40px;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.92), rgba(255, 250, 252, 0.74)),
-    rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(236, 72, 153, 0.1);
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(60, 60, 67, 0.055);
   border-radius: 999px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  box-shadow:
+    0 1px 3px rgba(44, 44, 46, 0.035),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72);
 }
 .search-input :deep(.van-search__action) {
   padding-right: 2px;
@@ -1233,16 +1585,15 @@ onBeforeUnmount(() => {
 
 /* Tab 切换（紧凑） */
 .tab-area {
-  padding: 10px 0 0;
+  padding: 0;
 }
 .tab-switch {
   display: flex;
-  min-height: 42px;
-  background: rgba(242, 242, 247, 0.58);
-  border: 1px solid rgba(255, 255, 255, 0.48);
-  border-radius: 999px;
-  padding: 4px;
-  gap: 4px;
+  min-height: 40px;
+  padding: 3px;
+  gap: 2px;
+  border-radius: 10px;
+  background: rgba(118, 118, 128, 0.075);
 }
 .tab-btn {
   flex: 1;
@@ -1252,39 +1603,40 @@ onBeforeUnmount(() => {
   gap: 5px;
   text-align: center;
   min-height: 34px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: none;
-  border-radius: 999px;
+  border-radius: 8px;
   background: transparent;
   color: var(--log-secondary);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   transition:
-    background 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 180ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
   -webkit-tap-highlight-color: transparent;
 }
 .tab-btn.active {
-  background: rgba(255, 255, 255, 0.92);
   color: var(--log-brand);
+  background: rgba(255, 255, 255, 0.9);
   box-shadow:
-    0 4px 12px rgba(236, 72, 153, 0.12),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    0 1px 3px rgba(44, 44, 46, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 0.82);
+}
+.tab-btn:active {
+  transform: scale(0.98);
 }
 
 /* 运行日志筛选 */
 .run-filter-area {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 42px;
-  padding: 6px;
-  margin-top: 10px;
-  background: rgba(255, 255, 255, 0.54);
-  border: 1px solid rgba(255, 255, 255, 0.58);
-  border-radius: 14px;
+  gap: 7px;
+  min-height: 38px;
+  margin-top: 9px;
+  padding: 0;
 }
 .date-popover-wrap {
   position: relative;
@@ -1299,24 +1651,20 @@ onBeforeUnmount(() => {
   gap: 8px;
   width: 100%;
   min-width: 0;
-  min-height: 34px;
+  min-height: 38px;
   padding: 0 12px;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.9), rgba(255, 250, 252, 0.72)),
-    rgba(255, 255, 255, 0.68);
-  border: 1px solid rgba(236, 72, 153, 0.12);
-  border-radius: 999px;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    0 3px 10px rgba(180, 120, 140, 0.08);
+  background: rgba(255, 255, 255, 0.68);
+  border: 1px solid rgba(60, 60, 67, 0.055);
+  border-radius: 8px;
+  box-shadow: 0 1px 3px rgba(44, 44, 46, 0.025);
   color: var(--log-text);
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition:
-    background 0.18s cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+    background-color 160ms ease,
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 .run-filter-trigger > span {
   overflow: hidden;
@@ -1324,7 +1672,8 @@ onBeforeUnmount(() => {
   white-space: nowrap;
 }
 .run-filter-trigger:active {
-  background: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.9);
+  transform: scale(0.98);
 }
 .run-filter-trigger:disabled {
   cursor: default;
@@ -1344,15 +1693,12 @@ onBeforeUnmount(() => {
   z-index: 321;
   width: min(220px, calc(100vw - 44px));
   max-height: 48vh;
-  border-radius: 18px;
+  border-radius: 12px;
   overflow: hidden;
-  background:
-    linear-gradient(135deg, rgba(255, 255, 255, 0.94), rgba(255, 250, 252, 0.86)),
-    rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.7);
+  background: rgba(250, 250, 251, 0.94);
+  border: 1px solid rgba(60, 60, 67, 0.08);
   box-shadow:
-    0 18px 40px rgba(98, 70, 82, 0.18),
-    0 6px 18px rgba(236, 72, 153, 0.08),
+    0 18px 40px rgba(44, 44, 46, 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(22px) saturate(1.28);
   -webkit-backdrop-filter: blur(22px) saturate(1.28);
@@ -1413,7 +1759,7 @@ onBeforeUnmount(() => {
 .log-list-container,
 .time-log-list-container,
 .config-log-list-container {
-  padding: 6px 14px;
+  padding: 5px 14px;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -1431,27 +1777,18 @@ onBeforeUnmount(() => {
 .log-item {
   position: relative;
   background: var(--log-card);
-  border-radius: 15px;
-  padding: 10px 13px 11px;
-  box-shadow:
-    0 3px 14px rgba(180, 120, 140, 0.07),
-    inset 0 1px 0 rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(255, 255, 255, 0.58);
+  border-radius: 8px;
+  padding: 12px 14px 14px;
+  box-shadow: var(--log-shadow);
+  border: 1px solid rgba(60, 60, 67, 0.045);
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
   overflow: hidden;
 }
 .run-log-item::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 13px;
-  bottom: 13px;
-  width: 2px;
-  border-radius: 0 999px 999px 0;
-  background: linear-gradient(180deg, rgba(236, 72, 153, 0.55), rgba(255, 103, 103, 0.28));
+  content: none;
 }
 .time-log-item::before {
   content: '';
@@ -1465,14 +1802,7 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 0 5px color-mix(in srgb, var(--log-accent, var(--log-brand)) 14%, transparent);
 }
 .config-log-item::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 13px;
-  bottom: 13px;
-  width: 2px;
-  border-radius: 0 999px 999px 0;
-  background: linear-gradient(180deg, #8b5cf6, rgba(236, 72, 153, 0.38));
+  content: none;
 }
 .config-log-header {
   display: flex;
@@ -1516,9 +1846,39 @@ onBeforeUnmount(() => {
   transform: scale(0.97);
 }
 .config-actor {
+  margin-top: 5px;
   color: var(--log-secondary);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: 10px;
+  font-weight: 550;
+}
+.config-record-summary {
+  display: flex;
+  align-items: baseline;
+  min-width: 0;
+  gap: 7px;
+  margin-top: 7px;
+  color: var(--log-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.config-summary-module {
+  flex: 0 0 auto;
+  max-width: 38%;
+  overflow: hidden;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: rgba(232, 91, 131, 0.09);
+  color: var(--log-brand);
+  font-size: 10px;
+  font-weight: 650;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.config-summary-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .config-change-details {
   --config-audit-accent: var(--log-brand);
@@ -1557,18 +1917,23 @@ onBeforeUnmount(() => {
   font-size: 11px;
   color: var(--log-muted);
 }
+.run-log-item .log-date {
+  padding-bottom: 2px;
+}
 .log-time {
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 .log-content {
-  padding: 1px 2px;
+  padding: 0 2px;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.16);
+  background: transparent;
   font-size: 13px;
   color: #2f2a2d;
-  line-height: 1.52;
-  word-break: break-word;
+  line-height: 1.68;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  text-wrap: pretty;
 }
 
 /* 时长可视化 */
@@ -1576,40 +1941,59 @@ onBeforeUnmount(() => {
   gap: 0;
   overflow-y: auto;
 }
-.time-hero-section,
-.time-chart-section {
-  padding: 14px 2px;
-  border-bottom: 1px solid var(--log-separator);
+.time-assets-section,
+.time-usage-section {
+  padding: 18px 3px;
+  border-bottom: 0;
 }
-.time-summary-grid {
+.time-assets-section {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 8px;
-  margin-bottom: 18px;
+  gap: 20px;
 }
-.time-summary-grid > div {
+.time-balance-summary {
   min-width: 0;
-  padding: 10px;
-  background: rgba(255, 255, 255, 0.58);
-  border: 1px solid rgba(60, 60, 67, 0.07);
-  border-radius: 8px;
 }
-.time-summary-grid span,
+.time-balance-label {
+  display: block;
+  color: var(--log-secondary);
+  font-size: 12px;
+  font-weight: 550;
+}
+.time-balance-value {
+  display: block;
+  margin-top: 3px;
+  color: var(--log-primary);
+  font-size: 25px;
+  font-weight: 680;
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.time-balance-breakdown {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 7px;
+  color: var(--log-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.time-balance-breakdown strong {
+  color: var(--log-secondary);
+  font-weight: 600;
+}
+.balance-divider {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: rgba(60, 60, 67, 0.28);
+}
 .time-section-heading p {
   display: block;
   margin: 0;
   color: var(--log-muted);
   font-size: 11px;
   line-height: 1.4;
-}
-.time-summary-grid strong {
-  display: block;
-  margin-top: 5px;
-  color: var(--log-text);
-  font-size: 14px;
-  line-height: 1.35;
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
 }
 .time-section-heading {
   display: flex;
@@ -1625,15 +2009,130 @@ onBeforeUnmount(() => {
   letter-spacing: 0;
 }
 .time-section-heading > strong {
-  color: var(--log-brand);
+  color: var(--log-secondary);
   font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.allocation-detail-card,
+.compact-section-card {
+  padding: 15px;
+  border: 1px solid rgba(55, 47, 43, 0.035);
+  border-radius: 16px;
+  background: rgba(60, 60, 67, 0.045);
+}
+.allocation-detail-card {
+  margin-top: 18px;
+}
+.allocation-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.allocation-heading h3 {
+  margin: 0 0 2px;
+  color: var(--log-primary);
+  font-size: 14px;
+  font-weight: 650;
+}
+.allocation-heading p {
+  margin: 0;
+  color: var(--log-muted);
+  font-size: 11px;
+  line-height: 1.4;
+}
+.allocation-heading > strong {
+  flex: 0 0 auto;
+  padding-top: 1px;
+  color: var(--log-secondary);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.tracked-grants {
+  margin-top: 0;
+  padding-top: 15px;
+}
+.grant-heading {
+  margin-bottom: 8px;
+}
+.grant-bar {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 30px;
+  overflow: visible;
+}
+.grant-segment {
+  position: relative;
+  min-width: 0;
+  height: 30px;
+  padding: 0;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  color: #5f6368;
+  cursor: pointer;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    filter 120ms ease,
+    transform 120ms ease;
+}
+.grant-segment::before {
+  position: absolute;
+  inset: 11px 0;
+  border-right: 1px solid rgba(255, 255, 255, 0.84);
+  background: var(--grant-fill, #d5d5d9);
+  content: '';
+}
+.grant-segment:first-child::before {
+  border-radius: 5px 0 0 5px;
+}
+.grant-segment:last-child::before {
+  border-right: 0;
+  border-radius: 0 5px 5px 0;
+}
+.grant-segment:only-child::before {
+  border-radius: 5px;
+}
+.grant-segment.compressed {
+  padding: 0 8px;
+}
+.grant-segment.compressed::before {
+  background: repeating-linear-gradient(135deg, #c8c8cd 0 5px, #d5d5d9 5px 10px);
+}
+.grant-segment.compressed span {
+  position: relative;
+  z-index: 1;
+  display: block;
+  overflow: hidden;
+  font-size: 9px;
+  font-weight: 650;
+  line-height: 30px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.grant-segment:active {
+  filter: brightness(0.92);
+  transform: scale(0.98);
+}
+.grant-empty {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  background: rgba(60, 60, 67, 0.05);
+  color: var(--log-muted);
+  font-size: 11px;
 }
 .allocation-bar {
   display: flex;
   width: 100%;
-  height: 18px;
+  height: 6px;
+  margin-top: 15px;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 3px;
   background: #ececf0;
 }
 .allocation-segment {
@@ -1644,8 +2143,8 @@ onBeforeUnmount(() => {
 .allocation-legend {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 14px;
-  margin-top: 12px;
+  gap: 7px 14px;
+  margin-top: 10px;
 }
 .allocation-legend-item {
   display: grid;
@@ -1655,9 +2154,9 @@ onBeforeUnmount(() => {
   font-size: 11px;
 }
 .legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
 }
 .legend-name {
   overflow: hidden;
@@ -1668,61 +2167,148 @@ onBeforeUnmount(() => {
 .allocation-legend-item strong {
   font-variant-numeric: tabular-nums;
 }
-.daily-chart {
+.grant-details {
+  max-height: min(62vh, 520px);
+  padding: 0 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.grant-detail-summary {
   display: flex;
-  flex-direction: column;
-  gap: 5px;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 2px 16px;
 }
-.daily-chart-row {
-  display: grid;
-  grid-template-columns: minmax(80px, 1fr) 68px;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 32px;
-  padding: 3px 5px;
-  border: 1px solid rgba(236, 72, 153, 0.16);
-  border-radius: 6px;
-  background: rgba(236, 72, 153, 0.06);
+.grant-detail-summary span {
   color: var(--log-secondary);
-  text-align: left;
+  font-size: 13px;
 }
-.daily-chart-row strong {
-  font-size: 11px;
+.grant-detail-summary strong {
+  color: #355f8a;
+  font-size: 20px;
   font-variant-numeric: tabular-nums;
 }
-.daily-chart-row strong { text-align: right; }
-.daily-track {
-  display: flex;
-  height: 12px;
+.used-grant-list {
   overflow: hidden;
-  border-radius: 3px;
-  background: rgba(60, 60, 67, 0.06);
+  border: 1px solid rgba(60, 60, 67, 0.08);
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.58);
 }
-.daily-segment { height: 100%; }
+.used-grant-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 54px;
+  padding: 8px 12px;
+  border-bottom: 1px solid rgba(60, 60, 67, 0.07);
+}
+.used-grant-item:last-child {
+  border-bottom: 0;
+}
+.used-grant-item > div {
+  min-width: 0;
+}
+.used-grant-item > div strong,
+.used-grant-item > div span {
+  display: block;
+}
+.used-grant-item > div strong {
+  overflow: hidden;
+  color: var(--log-text);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.used-grant-item .grant-source-type {
+  display: inline-flex;
+  width: fit-content;
+  margin-bottom: 4px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(79, 124, 172, 0.1);
+  color: #355f8a;
+  font-size: 10px;
+  font-weight: 650;
+}
+.used-grant-item > div span {
+  margin-top: 3px;
+  color: var(--log-muted);
+  font-size: 11px;
+}
+.used-grant-item > strong {
+  flex: 0 0 auto;
+  color: var(--log-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.grant-projection-note {
+  margin: 12px 2px 4px;
+  color: var(--log-muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+.grant-reference {
+  max-width: min(68%, 360px);
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+  font-size: 12px !important;
+}
+.usage-filters {
+  display: flex;
+  align-items: center;
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  gap: 7px;
+}
+.usage-account-filter,
 .daily-date-filter {
   position: relative;
   display: inline-flex;
   align-items: center;
   flex: 0 0 auto;
-  height: 32px;
-  padding: 0 11px;
-  border: 1px solid rgba(236, 72, 153, 0.18);
-  border-radius: 9px;
-  color: var(--log-brand);
-  background: rgba(236, 72, 153, 0.07);
+  height: 36px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 1px solid rgba(60, 60, 67, 0.05);
+  border-radius: 8px;
+  color: var(--log-secondary);
+  background: rgba(255, 255, 255, 0.7);
   font-size: 11px;
-  font-weight: 650;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   gap: 6px;
   cursor: pointer;
-  box-shadow: 0 1px 2px rgba(236, 72, 153, 0.06);
   font-family: inherit;
   -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    background 140ms ease;
 }
+.usage-account-filter {
+  flex: 1 1 0;
+  max-width: none;
+  justify-content: flex-start;
+}
+.daily-date-filter {
+  flex: 0 0 auto;
+}
+.usage-account-filter > span:not(.timeline-account-dot),
+.daily-date-filter > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.usage-account-filter:active,
 .daily-date-filter:active {
-  background: rgba(236, 72, 153, 0.14);
+  background: rgba(255, 255, 255, 0.94);
   transform: scale(0.98);
+}
+.usage-account-filter:disabled {
+  cursor: default;
+  opacity: 1;
 }
 .modern-date-picker {
   padding: 0 14px 8px;
@@ -1743,11 +2329,32 @@ onBeforeUnmount(() => {
   color: #1d1d1f;
   font-weight: 550;
 }
-.timeline-section {
-  padding-top: 4px;
+.time-usage-section {
   border-bottom: 0;
 }
-.timeline-heading > div { flex: 1; }
+.usage-heading {
+  align-items: flex-start;
+  flex-direction: column;
+  margin-bottom: 15px;
+}
+.usage-heading > div {
+  flex: 0 0 auto;
+}
+.usage-day-total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 0 2px 12px;
+  color: var(--log-secondary);
+  font-size: 12px;
+}
+.usage-day-total strong {
+  color: var(--log-primary);
+  font-size: 15px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
 .timeline-account-dot {
   flex: 0 0 auto;
   width: 7px;
@@ -1758,16 +2365,19 @@ onBeforeUnmount(() => {
 .account-timelines {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 16px;
+  margin-top: 15px;
 }
 .account-timeline-row {
-  display: grid;
-  grid-template-columns: 78px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
+  min-width: 0;
 }
 .timeline-account-name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   min-width: 0;
+  gap: 10px;
+  margin-bottom: 8px;
 }
 .timeline-account-name strong {
   display: block;
@@ -1783,7 +2393,7 @@ onBeforeUnmount(() => {
   max-width: 100%;
   gap: 5px;
   color: var(--log-text);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
 }
 .timeline-account-selector {
@@ -1803,9 +2413,47 @@ onBeforeUnmount(() => {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.timeline-account-name strong { margin-top: 2px; color: var(--log-muted); font-size: 9px; }
+.timeline-account-name strong {
+  margin-top: 2px;
+  color: var(--log-muted);
+  font-size: 9px;
+}
+.timeline-account-time {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 3px 9px;
+  margin-top: 0;
+  color: var(--log-muted);
+  font-size: 10px;
+  line-height: 1.35;
+  text-align: right;
+}
+.timeline-account-time strong {
+  margin-top: 0;
+  color: var(--log-secondary);
+  font-weight: 600;
+}
 .timeline-visual {
   min-width: 0;
+}
+.timeline-visual.scrollable .timeline-scroll-viewport {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 10px,
+    #000 calc(100% - 18px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 10px,
+    #000 calc(100% - 18px),
+    transparent
+  );
 }
 .timeline-scroll-viewport {
   width: 100%;
@@ -1829,9 +2477,9 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 2px;
-  height: 20px;
+  height: 22px;
   overflow: hidden;
-  border-radius: 4px;
+  border-radius: 6px;
   background: rgba(60, 60, 67, 0.05);
 }
 .timeline-range {
@@ -1868,16 +2516,16 @@ onBeforeUnmount(() => {
 .timeline-period {
   flex-basis: 0;
   flex-shrink: 1;
-  height: 16px;
+  height: 18px;
   min-width: 88px;
   padding: 0;
   border: 0;
-  border-radius: 3px;
+  border-radius: 4px;
   overflow: hidden;
   color: #ffffff;
   font-size: 9px;
   font-weight: 650;
-  line-height: 16px;
+  line-height: 18px;
   text-align: center;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1885,21 +2533,34 @@ onBeforeUnmount(() => {
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
 }
 .timeline-period.live {
-  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.18) 0 4px, transparent 4px 8px) !important;
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.18) 0 4px,
+    transparent 4px 8px
+  ) !important;
 }
 .timeline-period.free {
-  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.22) 0 5px, transparent 5px 10px);
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.22) 0 5px,
+    transparent 5px 10px
+  );
 }
 .timeline-period {
   cursor: pointer;
-  transition: transform 140ms ease, box-shadow 140ms ease, filter 140ms ease;
+  transition:
+    transform 140ms ease,
+    box-shadow 140ms ease,
+    filter 140ms ease;
 }
 .timeline-period:active {
   transform: scale(0.97);
   filter: brightness(0.94);
 }
 .timeline-period.selected {
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.9), 0 0 0 2px rgba(139, 92, 246, 0.2);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255, 255, 255, 0.9),
+    0 0 0 2px rgba(139, 92, 246, 0.2);
 }
 .usage-period-details {
   padding: 2px 16px 0;
@@ -1923,64 +2584,192 @@ onBeforeUnmount(() => {
   flex-direction: column;
   gap: 3px;
 }
-.period-detail-summary strong { color: var(--log-primary); font-size: 15px; }
-.period-detail-summary span { color: var(--log-secondary); font-size: 12px; }
-.period-detail-card {
-  overflow: hidden;
-  padding: 2px 14px;
-  border: 1px solid rgba(60, 60, 67, 0.08);
-  border-radius: 16px;
-  background: rgba(118, 118, 128, 0.07);
+.period-detail-summary strong {
+  color: var(--log-primary);
+  font-size: 15px;
 }
-.period-detail-row {
+.period-detail-summary span {
+  color: var(--log-secondary);
+  font-size: 12px;
+}
+.period-detail-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.period-detail-metrics > div {
+  min-width: 0;
+  padding: 14px;
+  border-radius: 15px;
+  background: rgba(255, 255, 255, 0.72);
+  box-shadow: 0 1px 1px rgba(42, 36, 39, 0.04);
+}
+.period-detail-metrics span,
+.period-detail-metrics strong {
+  display: block;
+}
+.period-detail-metrics span {
+  color: var(--log-secondary);
+  font-size: 11px;
+}
+.period-detail-metrics strong {
+  margin-top: 7px;
+  color: var(--log-primary);
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.period-detail-metrics strong.free {
+  color: #377c6a;
+}
+.period-event-section,
+.grant-event-section {
+  margin-top: 22px;
+}
+.period-event-heading {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 18px;
-  min-height: 43px;
-  padding: 12px 0;
-  box-sizing: border-box;
-  font-size: 13px;
+  min-height: 20px;
+  margin: 0 3px 11px;
 }
-.period-detail-row > span { flex: 0 0 auto; color: var(--log-secondary); }
-.period-detail-row > strong { color: var(--log-primary); font-weight: 580; text-align: right; }
-.period-detail-divider { height: 1px; margin-left: 0; background: rgba(60, 60, 67, 0.1); }
-.period-detail-note {
-  margin: 12px 4px 0;
+.period-event-heading h3 {
+  margin: 0;
+  color: var(--log-primary);
+  font-size: 13px;
+  font-weight: 700;
+}
+.period-event-heading span {
   color: var(--log-muted);
   font-size: 11px;
-  line-height: 1.55;
 }
-.period-detail-meta {
+.period-event-timeline {
+  position: relative;
+  padding: 1px 2px 3px 24px;
+}
+.period-event-timeline::before {
+  position: absolute;
+  top: 10px;
+  bottom: 13px;
+  left: 7px;
+  width: 1px;
+  background: rgba(60, 60, 67, 0.18);
+  content: '';
+}
+.period-event {
+  position: relative;
+  padding: 0 0 19px;
+}
+.period-event:last-child {
+  padding-bottom: 0;
+}
+.period-event::before {
+  position: absolute;
+  top: 4px;
+  left: -21px;
+  width: 9px;
+  height: 9px;
+  box-sizing: border-box;
+  border: 2px solid rgba(139, 92, 246, 0.2);
+  border-radius: 50%;
+  background: #8b5cf6;
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.07);
+  content: '';
+}
+.period-event.end::before {
+  border-color: rgba(60, 60, 67, 0.15);
+  background: #858085;
+  box-shadow: 0 0 0 3px rgba(60, 60, 67, 0.06);
+}
+.period-event.live::before {
+  background: #4e9681;
+}
+.period-event-topline {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+.period-event-topline strong {
+  color: var(--log-primary);
+  font-size: 13px;
+  font-weight: 680;
+}
+.period-event-topline time {
+  flex: 0 0 auto;
+  color: var(--log-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.period-event p {
+  margin: 5px 0 0;
+  color: var(--log-secondary);
+  font-size: 12px;
+  line-height: 1.5;
+}
+.period-detail-context,
+.grant-detail-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  margin: 17px 3px 0;
+  color: var(--log-muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+.period-detail-context p {
+  margin: 0;
+}
+.grant-timeline-hero {
+  padding: 16px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.74);
+  box-shadow: 0 5px 18px rgba(42, 36, 39, 0.045);
+}
+.grant-timeline-hero > strong {
+  display: block;
+  margin-top: 10px;
+  color: #355f8a;
+  font-size: 23px;
+  font-weight: 720;
+  font-variant-numeric: tabular-nums;
+}
+.grant-timeline-hero > p {
+  margin: 4px 0 0;
+  color: var(--log-secondary);
+  font-size: 12px;
+}
+.grant-usage-track {
+  height: 7px;
+  margin-top: 17px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e4ebf2;
+}
+.grant-usage-track > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #5781ad;
+  transition: width 180ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.grant-usage-caption {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  margin: 14px 4px 0;
-  color: var(--log-muted);
-  font-size: 10px;
+  margin-top: 8px;
+  color: var(--log-secondary);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
 }
-.period-detail-meta span:last-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.grant-usage-caption span:last-child {
+  color: var(--log-primary);
+  font-weight: 650;
 }
 @media (prefers-reduced-motion: reduce) {
-  .timeline-period { transition: none; }
-}
-.timeline-scroll-hint {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: fit-content;
-  margin: 4px 0 0 auto;
-  padding: 2px 8px;
-  border-radius: 999px;
-  color: var(--log-secondary);
-  background: rgba(139, 92, 246, 0.07);
-  font-size: 9px;
-  line-height: 1.5;
-  gap: 5px;
-  user-select: none;
+  .timeline-period {
+    transition: none;
+  }
 }
 .time-empty {
   padding: 20px 0 22px;
@@ -2007,9 +2796,79 @@ onBeforeUnmount(() => {
   justify-content: center;
   align-items: center;
   margin: 8px 0;
-  border-radius: 18px;
-  background: var(--log-card);
-  border: 1px solid rgba(255, 255, 255, 0.58);
+  border-radius: 8px;
+  background: transparent;
+  border: 0;
+}
+
+.log-error-state {
+  flex: 0 0 auto;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.74);
+  border: 1px solid rgba(60, 60, 67, 0.05);
+  box-shadow: var(--log-shadow);
+}
+.log-error-content {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.log-error-icon {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--log-brand);
+  background: rgba(223, 77, 145, 0.09);
+  border-radius: 50%;
+}
+.log-error-copy {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+}
+.log-error-copy strong {
+  color: var(--log-primary);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.log-error-copy span {
+  color: var(--log-muted);
+  font-size: 12px;
+  line-height: 1.35;
+}
+
+.retry-log-button {
+  flex: 0 0 auto;
+  border: 0;
+  border-radius: 8px;
+  padding: 7px 13px;
+  color: var(--log-brand);
+  background: rgba(223, 77, 145, 0.09);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    background-color 160ms ease,
+    transform 160ms ease;
+}
+.retry-log-button:active {
+  transform: scale(0.96);
+  background: rgba(236, 72, 153, 0.16);
+}
+@media (prefers-reduced-motion: reduce) {
+  .retry-log-button {
+    transition: none;
+  }
 }
 .empty-content :deep(.van-empty__image) {
   width: 100px;
@@ -2019,6 +2878,30 @@ onBeforeUnmount(() => {
   font-size: 14px;
   color: var(--log-muted);
   margin-top: 12px;
+}
+.quiet-empty-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--log-muted);
+  text-align: center;
+}
+.quiet-empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: rgba(118, 118, 128, 0.075);
+  color: var(--log-secondary);
+}
+.quiet-empty-content p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
 }
 :deep(.van-dropdown-menu__bar) {
   box-shadow: none;
@@ -2039,14 +2922,8 @@ onBeforeUnmount(() => {
 
 /* 分页 */
 .pagination-container {
-  margin: 8px 14px calc(12px + env(safe-area-inset-bottom));
-  background: var(--log-glass);
-  backdrop-filter: blur(20px) saturate(1.28);
-  -webkit-backdrop-filter: blur(20px) saturate(1.28);
-  border: 1px solid var(--log-border);
-  border-radius: 18px;
-  padding: 8px;
-  box-shadow: var(--log-shadow);
+  margin: 6px 14px calc(12px + env(safe-area-inset-bottom));
+  padding: 4px 0;
   flex-shrink: 0;
 }
 .custom-pagination-wrapper {
@@ -2058,10 +2935,10 @@ onBeforeUnmount(() => {
 .pagination-btn {
   min-height: 36px;
   padding: 6px 13px;
-  border: 1px solid rgba(236, 72, 153, 0.14);
+  border: 1px solid rgba(60, 60, 67, 0.05);
   background-color: rgba(255, 255, 255, 0.72);
   color: var(--log-brand);
-  border-radius: 999px;
+  border-radius: 8px;
   cursor: pointer;
   font-size: 13px;
   font-weight: 600;
@@ -2093,8 +2970,8 @@ onBeforeUnmount(() => {
   width: 48px;
   min-height: 32px;
   padding: 4px 5px;
-  border: 1px solid rgba(236, 72, 153, 0.12);
-  border-radius: 10px;
+  border: 1px solid rgba(60, 60, 67, 0.08);
+  border-radius: 8px;
   text-align: center;
   font-size: 13px;
   color: var(--log-text);
@@ -2106,45 +2983,69 @@ onBeforeUnmount(() => {
   box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.12);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .tab-btn,
+  .run-filter-trigger,
+  .usage-account-filter,
+  .daily-date-filter,
+  .date-popover-enter-active,
+  .date-popover-leave-active {
+    transition: none;
+  }
+}
+
 /* 移动端适配 */
 @media (max-width: 600px) {
-  .account-timeline-row {
-    grid-template-columns: minmax(0, 1fr);
-    align-items: stretch;
-    gap: 6px;
-  }
   .timeline-account-name {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 8px;
     padding: 0 2px;
   }
   .timeline-account-name strong {
     display: inline;
-  }
-  .timeline-account-name strong {
     flex: 0 0 auto;
     margin-top: 0;
-  }
-  .timeline-scroll-hint {
-    margin-right: auto;
   }
 }
 
 @media (max-width: 375px) {
-  .top-nav { padding: 8px 12px; }
-  .page-title { font-size: 16px; }
-  .controls-panel { margin: 10px 12px 7px; padding: 9px; }
-  .tab-btn { font-size: 12px; padding: 0 6px; }
-  .run-filter-area { padding: 6px; }
+  .top-nav {
+    padding: 8px 12px;
+  }
+  .page-title {
+    font-size: 16px;
+  }
+  .controls-panel {
+    margin: 8px 12px 8px;
+    padding: 0;
+  }
+  .tab-btn {
+    font-size: 12px;
+    padding: 0 6px;
+  }
+  .run-filter-area {
+    padding: 0;
+  }
   .log-list-container,
   .time-log-list-container,
-  .config-log-list-container { padding: 5px 12px; }
-  .log-item { padding: 11px 12px 12px; }
-  .log-content { font-size: 13px; }
-  .pagination-btn { padding: 5px 9px; font-size: 12px; min-width: 54px; }
-  .page-input { width: 42px; }
-  .current-page-info { font-size: 12px; }
+  .config-log-list-container {
+    padding: 5px 12px;
+  }
+  .log-item {
+    padding: 12px 14px 14px;
+  }
+  .log-content {
+    font-size: 13px;
+    line-height: 1.68;
+  }
+  .pagination-btn {
+    padding: 5px 9px;
+    font-size: 12px;
+    min-width: 54px;
+  }
+  .page-input {
+    width: 42px;
+  }
+  .current-page-info {
+    font-size: 12px;
+  }
 }
 </style>

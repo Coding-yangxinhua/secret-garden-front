@@ -5,7 +5,7 @@
       <!-- Hero 区域 -->
       <div class="ec-hero">
         <div class="ec-hero-icon">
-          <van-icon name="coupon-o" size="28" color="#ff6767" />
+          <app-icon name="coupon-o" size="28" color="#ff6767" />
         </div>
         <p class="ec-hero-desc">输入兑换码领取奖励</p>
       </div>
@@ -44,7 +44,7 @@
 
       <!-- 用户名反馈 -->
       <div class="ec-user-feedback" v-if="userName !== '' && openId !== ''">
-        <van-icon
+        <app-icon
           :name="userName !== '用户不存在！' ? 'success' : 'cross'"
           :color="userName !== '用户不存在！' ? '#ff6767' : '#ff3b30'"
           size="14"

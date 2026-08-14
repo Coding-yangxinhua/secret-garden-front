@@ -35,7 +35,7 @@
           <label class="form-label">代理销售（可选）</label>
           <div class="agent-search-box">
             <div class="agent-search-inner">
-              <van-icon name="search" size="16" color="#999" />
+              <app-icon name="search" size="16" color="#999" />
               <input
                 v-model="agentKeyword"
                 type="text"
@@ -59,7 +59,7 @@
             <div class="selected-agent" v-if="selectedAgent">
               <span class="agent-tag">
                 {{ selectedAgent.nickName || selectedAgent.userName }}
-                <van-icon name="close" size="12" color="#999" @click.stop="clearAgent" />
+                <app-icon name="close" size="12" color="#999" @click.stop="clearAgent" />
               </span>
             </div>
           </div>

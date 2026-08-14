@@ -20,7 +20,7 @@
 
       <div v-show="autoAccept" class="alt-list-section">
         <div class="section-title">
-          <van-icon name="user-o" size="16" color="#8c8c8c" />
+          <app-icon name="user-o" size="16" color="#8c8c8c" />
           <span>小号列表</span>
         </div>
 
@@ -33,7 +33,7 @@
             <div class="config-item-label">小号名称</div>
             <div class="config-item-value clickable" @click="openFriendPicker(alt)">
               <span class="value-text">{{ alt.userName || '未选择' }}</span>
-              <van-icon name="arrow" size="14" class="arrow-icon" />
+              <app-icon name="arrow" size="14" class="arrow-icon" />
             </div>
           </div>
 
@@ -60,7 +60,10 @@
           </div>
         </div>
 
-        <van-button class="add-button" block type="primary" icon="add-o" @click="addAlt">
+        <van-button class="add-button" block type="primary" @click="addAlt">
+          <template #icon>
+            <app-icon name="add-o" />
+          </template>
           添加小号配置
         </van-button>
       </div>

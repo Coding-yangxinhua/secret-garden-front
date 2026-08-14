@@ -53,7 +53,7 @@
         class="apple-sub-section apple-indent"
       >
         <div class="apple-sub-header">
-          <van-icon name="setting-o" size="14" color="#86868B" />
+          <app-icon name="setting-o" size="14" color="#86868B" />
           <span>种植配置</span>
         </div>
 
@@ -136,7 +136,7 @@
 
           <div v-else class="apple-flower-select-wrap">
             <div class="apple-sub-header">
-              <van-icon name="flower-o" size="14" color="#86868B" />
+              <app-icon name="flower-o" size="14" color="#86868B" />
               <span>自选鲜花</span>
             </div>
             <FlowerSelect
@@ -159,7 +159,7 @@
 
         <div class="apple-sub-section apple-indent club-share-section">
           <div class="apple-sub-header">
-            <van-icon name="flower-o" size="14" color="#86868B" />
+            <app-icon name="flower-o" size="14" color="#86868B" />
             <span>鲜花领取与分享</span>
           </div>
 
@@ -206,7 +206,7 @@
 
             <div v-else class="apple-flower-select-wrap">
               <div class="apple-sub-header">
-                <van-icon name="flower-o" size="14" color="#86868B" />
+                <app-icon name="flower-o" size="14" color="#86868B" />
                 <span>指定领取鲜花</span>
               </div>
               <FlowerSelect
@@ -260,7 +260,7 @@
 
             <div v-else class="apple-flower-select-wrap">
               <div class="apple-sub-header">
-                <van-icon name="flower-o" size="14" color="#86868B" />
+                <app-icon name="flower-o" size="14" color="#86868B" />
                 <span>指定分享鲜花</span>
               </div>
               <FlowerSelect
@@ -328,7 +328,7 @@
       <!-- 竞赛详细配置（子分区） -->
       <div v-show="localConfig.autoRace" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
-          <van-icon name="setting-o" size="14" color="#86868B" />
+          <app-icon name="setting-o" size="14" color="#86868B" />
           <span>竞赛配置</span>
         </div>
 
@@ -347,6 +347,49 @@
           @update:accepts="(v) => (localConfig.race.accepts = v)"
           @update:task-statuses="() => {}"
         />
+
+        <div v-if="localConfig.race.accepts.includes(3)" class="race-friend-scope">
+          <div class="apple-sub-header popup-section-label">
+            <app-icon name="friends-o" size="14" color="#86868B" />
+            <span>他人升级范围</span>
+          </div>
+          <p class="race-friend-hint">留空表示接取所有其他人升级的任务</p>
+          <button class="race-friend-summary" type="button" @click="openRaceFriendSelector">
+            <div class="race-friend-avatar-stack" aria-hidden="true">
+              <span v-for="friend in selectedRaceFriends.slice(0, 3)" :key="friend.userId" class="race-friend-avatar">
+                {{ friend.townName?.slice(0, 1) || '?' }}
+              </span>
+              <span class="race-friend-avatar race-friend-avatar-add">+</span>
+            </div>
+            <span class="race-friend-copy">
+              <strong>{{ selectedRaceFriends.length ? `已指定 ${selectedRaceFriends.length} 位好友` : '所有其他人' }}</strong>
+              <small>{{ selectedRaceFriendNames || '点击选择指定好友' }}</small>
+            </span>
+            <app-icon name="angle-small-right" size="16" color="#A7AAB4" />
+          </button>
+        </div>
+
+        <ModernSheet v-model="showRaceFriendSelector" title="选择升级任务好友">
+          <template #header-actions><span class="race-sheet-selected-count">已选 {{ tempRaceFriendIds.length }} 人</span></template>
+          <div class="race-friend-sheet" data-sheet-scroll>
+            <div class="race-friend-search">
+              <app-icon name="search" size="15" color="#86868B" />
+              <input v-model="raceFriendSearch" type="search" placeholder="搜索好友" />
+            </div>
+            <div class="race-friend-list">
+              <button v-for="friend in filteredRaceFriends" :key="friend.userId" type="button" class="race-friend-row" :class="{ selected: tempRaceFriendIds.includes(friend.userId) }" @click="toggleRaceFriend(friend.userId)">
+                <span class="race-friend-avatar">{{ friend.townName?.slice(0, 1) || '?' }}</span>
+                <span class="race-friend-name">{{ friend.townName || friend.userId }}</span>
+                <span class="race-friend-check" aria-hidden="true"></span>
+              </button>
+              <div v-if="filteredRaceFriends.length === 0" class="race-friend-empty">没有找到匹配的好友</div>
+            </div>
+            <div class="race-friend-actionbar">
+              <span>仅接取这些好友升级的任务</span>
+              <button type="button" @click="confirmRaceFriends">完成</button>
+            </div>
+          </div>
+        </ModernSheet>
 
         <!-- ② 积分配置 -->
         <div class="apple-cell">
@@ -393,6 +436,16 @@
               v-model="localConfig.race.upPoint"
               class="apple-stepper-wrap"
             />
+          </div>
+        </div>
+
+        <div v-if="localConfig.race.upPoint !== -1" class="apple-cell">
+          <div class="apple-cell-left">
+            <div class="apple-cell-title">升级后丢出</div>
+            <div class="apple-cell-label">任务升级成功后自动放弃，便于其他账号接取</div>
+          </div>
+          <div class="apple-cell-right">
+            <van-switch v-model="localConfig.race.abandonAfterUpgrade" size="22" />
           </div>
         </div>
 
@@ -458,7 +511,7 @@
 
         <!-- ③ 收获鲜花 -->
         <div class="apple-sub-header" style="margin-top: 16px">
-          <van-icon name="flower-o" size="14" color="#86868B" />
+          <app-icon name="flower-o" size="14" color="#86868B" />
           <span>收获鲜花</span>
         </div>
         <div class="apple-cell">
@@ -483,7 +536,7 @@
 
         <!-- ④ 任务配置 -->
         <div class="apple-sub-header" style="margin-top: 16px">
-          <van-icon name="list-o" size="14" color="#86868B" />
+          <app-icon name="list-o" size="14" color="#86868B" />
           <span>任务配置 — 优先接取积分更高的任务</span>
         </div>
         <RaceTaskSelector
@@ -505,10 +558,12 @@ import CustomArrayStepper from './CustomArrayStepper.vue'
 import FlowerSelect from './FlowerSelect.vue'
 import QualityColorSelector from './QualityColorSelector.vue'
 import RaceTaskSelector from './RaceTaskSelector.vue'
+import ModernSheet from './ModernSheet.vue'
 
 const props = defineProps({
   user: { type: Object, required: true },
   config: { type: Object, required: true },
+  friends: { type: Array, default: () => [] },
   expandStates: { type: Object, required: true },
 })
 const emit = defineEmits(['update:config', 'update-expand-states'])
@@ -517,6 +572,7 @@ const localConfig = ref({})
 const syncLocalConfig = (newConfig) => {
   localConfig.value = JSON.parse(JSON.stringify(newConfig))
   if (!localConfig.value.race.flowerIds) localConfig.value.race.flowerIds = []
+  if (!Array.isArray(localConfig.value.race.otherUpgradeFriendIds)) localConfig.value.race.otherUpgradeFriendIds = []
   const clubPlant = localConfig.value.club?.clubPlant
   if (clubPlant) {
     if (clubPlant.plantMode == null) clubPlant.plantMode = 0
@@ -613,6 +669,39 @@ const normalTaskList = [
 ]
 
 const currentUser = computed(() => props.user)
+
+const showRaceFriendSelector = ref(false)
+const raceFriendSearch = ref('')
+const tempRaceFriendIds = ref([])
+const normalizedFriends = computed(() => props.friends.map((friend) => ({
+  userId: Number(friend.userId ?? friend.value),
+  townName: friend.townName ?? friend.text ?? '',
+})).filter((friend) => Number.isInteger(friend.userId)))
+const selectedRaceFriends = computed(() => {
+  const selected = new Set(localConfig.value.race.otherUpgradeFriendIds || [])
+  return normalizedFriends.value.filter((friend) => selected.has(friend.userId))
+})
+const selectedRaceFriendNames = computed(() => selectedRaceFriends.value.map((friend) => friend.townName).filter(Boolean).join('、'))
+const filteredRaceFriends = computed(() => {
+  const query = raceFriendSearch.value.trim().toLowerCase()
+  if (!query) return normalizedFriends.value
+  return normalizedFriends.value.filter((friend) => friend.townName.toLowerCase().includes(query) || String(friend.userId).includes(query))
+})
+const openRaceFriendSelector = () => {
+  tempRaceFriendIds.value = [...(localConfig.value.race.otherUpgradeFriendIds || [])]
+  raceFriendSearch.value = ''
+  showRaceFriendSelector.value = true
+}
+const toggleRaceFriend = (friendId) => {
+  const index = tempRaceFriendIds.value.indexOf(friendId)
+  if (index >= 0) tempRaceFriendIds.value.splice(index, 1)
+  else tempRaceFriendIds.value.push(friendId)
+}
+const confirmRaceFriends = () => {
+  localConfig.value.race.otherUpgradeFriendIds = [...new Set(tempRaceFriendIds.value)]
+  showRaceFriendSelector.value = false
+  raceFriendSearch.value = ''
+}
 
 // 获取任务状态（通用方法）
 const getTaskStatus = (taskId) => {
@@ -735,6 +824,32 @@ const onTaskStatusesChange = (newMap) => {
 .apple-flower-select-wrap :deep(.flower-select) {
   max-width: 100%;
 }
+
+.race-friend-scope { margin: -2px 0 12px; padding: 0 12px 12px; border: 1px solid rgba(180, 160, 180, 0.22); border-top: 0; border-radius: 0 0 12px 12px; background: rgba(250, 248, 250, 0.55); }
+.race-friend-hint { margin: 2px 0 8px; color: #8e8e93; font-size: 12px; }
+.race-friend-summary { display: flex; width: 100%; min-height: 54px; align-items: center; gap: 11px; padding: 8px 11px; border: 1px solid #e8e9ef; border-radius: 13px; color: #252631; text-align: left; background: #fff; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms ease-out, background-color 150ms ease-out; }
+.race-friend-summary:active { transform: scale(0.985); border-color: #c4d5e9; background: #fbfdff; }
+.race-friend-avatar-stack { display: flex; min-width: 54px; padding-left: 6px; }
+.race-friend-avatar { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; margin-left: -6px; border: 2px solid #fff; border-radius: 50%; color: #596579; font-size: 12px; font-weight: 600; background: #edf2f7; }
+.race-friend-avatar-add { color: #7c8798; background: #f4f5f7; }
+.race-friend-copy { min-width: 0; flex: 1; }
+.race-friend-copy strong { display: block; font-size: 14px; font-weight: 640; }
+.race-friend-copy small { display: block; margin-top: 2px; overflow: hidden; color: #9295a0; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.race-sheet-selected-count { color: #8e8e93; font-size: 12px; }
+.race-friend-sheet { display: flex; max-height: min(72vh, 620px); flex-direction: column; padding: 0 16px env(safe-area-inset-bottom, 12px); }
+.race-friend-search { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 10px; background: rgba(118, 118, 128, 0.1); }
+.race-friend-search input { min-width: 0; flex: 1; border: 0; outline: 0; color: #252631; font-size: 14px; background: transparent; }
+.race-friend-list { overflow-y: auto; margin: 10px 0; }
+.race-friend-row { display: flex; width: 100%; align-items: center; gap: 10px; padding: 9px 4px; border: 0; border-bottom: 1px solid rgba(60, 60, 67, 0.08); text-align: left; background: transparent; transition: background-color 140ms ease, transform 140ms cubic-bezier(0.23, 1, 0.32, 1); }
+.race-friend-row:active { transform: scale(0.99); background: rgba(118, 118, 128, 0.06); }
+.race-friend-name { min-width: 0; flex: 1; overflow: hidden; color: #252631; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+.race-friend-check { width: 20px; height: 20px; border: 1.5px solid #c7c9ce; border-radius: 50%; }
+.race-friend-row.selected .race-friend-check { border-color: #7189a6; background: #7189a6; box-shadow: inset 0 0 0 5px #fff; }
+.race-friend-empty { padding: 32px 0; color: #9295a0; font-size: 13px; text-align: center; }
+.race-friend-actionbar { display: flex; align-items: center; gap: 12px; padding-top: 10px; border-top: 1px solid rgba(60, 60, 67, 0.1); }
+.race-friend-actionbar span { flex: 1; color: #8e8e93; font-size: 12px; }
+.race-friend-actionbar button { min-width: 76px; padding: 9px 18px; border: 0; border-radius: 10px; color: #fff; font-size: 14px; font-weight: 600; background: #7189a6; transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), background-color 140ms ease; }
+.race-friend-actionbar button:active { transform: scale(0.97); background: #647c99; }
 
 /* ---------- 子分区内子分区缩进 ---------- */
 .apple-sub-section .apple-sub-section {

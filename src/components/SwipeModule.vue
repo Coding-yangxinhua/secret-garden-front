@@ -63,6 +63,7 @@ const VELOCITY_SAMPLE_INTERVAL_MS = 12
 const VELOCITY_SAMPLE_COUNT = 5
 const MOMENTUM_PROJECTION_MS = 220
 const SPRING_OMEGA = 14
+const READING_ANCHOR_TOLERANCE_PX = 2
 const INTERACTIVE_CONTROL_SELECTOR = [
   'button',
   'a[href]',
@@ -82,10 +83,15 @@ const isAnimating = ref(false)
 const pageRefMap = new Map()
 
 let resizeObserver = null
+let layoutResizeObserver = null
 let heightFrame = 0
 let animationFrame = 0
+let verticalScrollFrame = 0
+let verticalScrollSettleTimer = 0
 let animationToken = 0
 let presentationX = 0
+let observedModuleKey = null
+let verticalNavigationTarget = null
 let activePointerId = null
 let tracking = false
 let axis = null
@@ -318,7 +324,7 @@ function swipeToModule(index) {
 
   if (!isHorizontal.value) {
     emit('update:modelValue', module.key)
-    nextTick(() => scrollToModule(index))
+    navigateVerticallyToModule(module.key)
     return
   }
 
@@ -337,10 +343,100 @@ function getStickyTopOffset() {
 }
 
 function scrollToModule(index) {
-  const page = swipeAreaRef.value?.querySelectorAll('.swipe-page')?.[index]
+  const module = moduleList.value[index]
+  const page = module && pageRefMap.get(module.key)
   if (!page) return
   const top = page.getBoundingClientRect().top + window.scrollY - getStickyTopOffset()
   window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
+}
+
+function getReadingAnchorY() {
+  return Math.min(getViewportHeight() - 24, getStickyTopOffset())
+}
+
+function getModuleAtReadingAnchor() {
+  const anchorY = getReadingAnchorY()
+  let candidate = null
+
+  for (const module of moduleList.value) {
+    const page = pageRefMap.get(module.key)
+    if (!page) continue
+    const rect = page.getBoundingClientRect()
+    if (rect.top <= anchorY + READING_ANCHOR_TOLERANCE_PX && rect.bottom > anchorY - READING_ANCHOR_TOLERANCE_PX) {
+      return module
+    }
+    if (rect.top <= anchorY + READING_ANCHOR_TOLERANCE_PX) candidate = module
+  }
+
+  return candidate || moduleList.value[0] || null
+}
+
+function updateActiveModuleFromReadingPosition() {
+  if (isHorizontal.value || verticalNavigationTarget) return
+  const module = getModuleAtReadingAnchor()
+  if (!module || module.key === props.modelValue) return
+  observedModuleKey = module.key
+  emit('update:modelValue', module.key)
+}
+
+function hasReachedVerticalNavigationTarget(key) {
+  if (getModuleAtReadingAnchor()?.key === key) return true
+  const page = pageRefMap.get(key)
+  if (!page) return true
+  const maxScrollY = Math.max(0, document.documentElement.scrollHeight - getViewportHeight())
+  return window.scrollY >= maxScrollY - READING_ANCHOR_TOLERANCE_PX
+}
+
+function settleVerticalNavigation() {
+  if (verticalScrollSettleTimer) clearTimeout(verticalScrollSettleTimer)
+  verticalScrollSettleTimer = 0
+  const target = verticalNavigationTarget
+  if (target && !hasReachedVerticalNavigationTarget(target)) {
+    scheduleVerticalNavigationSettlement()
+    return
+  }
+  verticalNavigationTarget = null
+  updateActiveModuleFromReadingPosition()
+}
+
+function scheduleVerticalNavigationSettlement() {
+  if (verticalScrollSettleTimer) clearTimeout(verticalScrollSettleTimer)
+  verticalScrollSettleTimer = window.setTimeout(settleVerticalNavigation, 140)
+}
+
+function navigateVerticallyToModule(key, behavior) {
+  const index = moduleList.value.findIndex((module) => module.key === key)
+  if (index < 0) return
+  verticalNavigationTarget = key
+  nextTick(() => {
+    if (isHorizontal.value || verticalNavigationTarget !== key) return
+    const page = pageRefMap.get(key)
+    if (!page) return
+    const top = page.getBoundingClientRect().top + window.scrollY - getStickyTopOffset()
+    window.scrollTo({
+      top,
+      behavior: behavior || (prefersReducedMotion() ? 'auto' : 'smooth'),
+    })
+    scheduleVerticalNavigationSettlement()
+  })
+}
+
+function onVerticalScroll() {
+  if (isHorizontal.value) return
+  if (verticalScrollFrame) return
+  verticalScrollFrame = requestAnimationFrame(() => {
+    verticalScrollFrame = 0
+    if (!verticalNavigationTarget) updateActiveModuleFromReadingPosition()
+  })
+  if (verticalNavigationTarget) scheduleVerticalNavigationSettlement()
+}
+
+function onVerticalUserIntent() {
+  if (!verticalNavigationTarget) return
+  verticalNavigationTarget = null
+  if (verticalScrollSettleTimer) clearTimeout(verticalScrollSettleTimer)
+  verticalScrollSettleTimer = 0
+  onVerticalScroll()
 }
 
 function setPageRef(element, key) {
@@ -348,17 +444,36 @@ function setPageRef(element, key) {
   else pageRefMap.delete(key)
 }
 
+function getViewportHeight() {
+  return window.visualViewport?.height || window.innerHeight
+}
+
+function getWorkingAreaMinimumHeight(area) {
+  const navHeight = document.querySelector('.bottom-nav')?.getBoundingClientRect().height || 0
+  // Use the layout origin, not its scroll-shifted viewport position. Otherwise
+  // switching from a scrolled long page makes that scroll distance part of a short page.
+  const documentTop = area.getBoundingClientRect().top + window.scrollY
+  const visibleSpace = getViewportHeight() - documentTop - navHeight
+  return Math.max(0, Math.floor(visibleSpace))
+}
+
 function updateSwipeAreaHeight() {
-  if (!isHorizontal.value || tracking) return
+  if (!isHorizontal.value) {
+    if (swipeAreaRef.value) swipeAreaRef.value.style.height = ''
+    if (swipeTrackRef.value) swipeTrackRef.value.style.height = ''
+    return
+  }
+  if (tracking) return
   if (heightFrame) cancelAnimationFrame(heightFrame)
   heightFrame = requestAnimationFrame(() => {
     heightFrame = 0
     const area = swipeAreaRef.value
+    const track = swipeTrackRef.value
     const page = pageRefMap.get(props.modelValue)
-    if (!area || !page) return
-    const topReserve = (document.querySelector('.fixed-top-card')?.offsetHeight || 0) + 176
-    const minimum = Math.max(200, window.innerHeight - topReserve)
-    area.style.minHeight = `${Math.max(page.scrollHeight, minimum)}px`
+    if (!area || !track || !page) return
+    const height = `${Math.max(page.scrollHeight, getWorkingAreaMinimumHeight(area))}px`
+    area.style.height = height
+    track.style.height = height
   })
 }
 
@@ -387,7 +502,13 @@ watch(
   () => props.modelValue,
   () => {
     nextTick(() => {
-      if (isHorizontal.value && !isAnimating.value && !tracking) syncToCurrentIndex(true)
+      if (observedModuleKey === props.modelValue) {
+        observedModuleKey = null
+      } else if (isHorizontal.value && !isAnimating.value && !tracking) {
+        syncToCurrentIndex(true)
+      } else if (!isHorizontal.value && verticalNavigationTarget !== props.modelValue) {
+        navigateVerticallyToModule(props.modelValue)
+      }
       observeCurrentPage()
       updateSwipeAreaHeight()
     })
@@ -398,9 +519,15 @@ watch(
   () => props.direction,
   () => {
     cancelSpring()
+    verticalNavigationTarget = null
+    if (verticalScrollSettleTimer) clearTimeout(verticalScrollSettleTimer)
+    verticalScrollSettleTimer = 0
     nextTick(() => {
       if (isHorizontal.value) syncToCurrentIndex(false)
-      else if (swipeTrackRef.value) swipeTrackRef.value.style.transform = 'none'
+      else {
+        if (swipeTrackRef.value) swipeTrackRef.value.style.transform = 'none'
+        navigateVerticallyToModule(props.modelValue, 'auto')
+      }
       observeCurrentPage()
       updateSwipeAreaHeight()
     })
@@ -411,19 +538,37 @@ watch(moduleList, () => nextTick(() => syncToCurrentIndex(false)))
 
 onMounted(() => {
   resizeObserver = new ResizeObserver(() => updateSwipeAreaHeight())
+  layoutResizeObserver = new ResizeObserver(() => updateSwipeAreaHeight())
   nextTick(() => {
     syncToCurrentIndex(false)
     observeCurrentPage()
+    const fixedTopCard = document.querySelector('.fixed-top-card')
+    const indicator = document.querySelector('.swipe-indicator')
+    const bottomNav = document.querySelector('.bottom-nav')
+    if (fixedTopCard) layoutResizeObserver?.observe(fixedTopCard)
+    if (indicator) layoutResizeObserver?.observe(indicator)
+    if (bottomNav) layoutResizeObserver?.observe(bottomNav)
     updateSwipeAreaHeight()
   })
   window.addEventListener('resize', onWindowResize)
+  window.addEventListener('scroll', onVerticalScroll, { passive: true })
+  window.addEventListener('wheel', onVerticalUserIntent, { passive: true })
+  window.addEventListener('touchstart', onVerticalUserIntent, { passive: true })
+  window.visualViewport?.addEventListener('resize', onWindowResize)
 })
 
 onUnmounted(() => {
   cancelSpring()
   resizeObserver?.disconnect()
+  layoutResizeObserver?.disconnect()
   if (heightFrame) cancelAnimationFrame(heightFrame)
+  if (verticalScrollFrame) cancelAnimationFrame(verticalScrollFrame)
+  if (verticalScrollSettleTimer) clearTimeout(verticalScrollSettleTimer)
   window.removeEventListener('resize', onWindowResize)
+  window.removeEventListener('scroll', onVerticalScroll)
+  window.removeEventListener('wheel', onVerticalUserIntent)
+  window.removeEventListener('touchstart', onVerticalUserIntent)
+  window.visualViewport?.removeEventListener('resize', onWindowResize)
 })
 </script>
 
@@ -433,6 +578,7 @@ onUnmounted(() => {
   width: 100%;
   margin-top: 4px;
   overflow: hidden;
+  transition: height 220ms cubic-bezier(0.23, 1, 0.32, 1);
   touch-action: pan-y pinch-zoom;
   overscroll-behavior-x: contain;
 }
@@ -447,6 +593,7 @@ onUnmounted(() => {
   flex-flow: row nowrap;
   align-items: flex-start;
   width: 100%;
+  transition: height 220ms cubic-bezier(0.23, 1, 0.32, 1);
   will-change: transform;
   backface-visibility: hidden;
   contain: layout style;
@@ -509,7 +656,9 @@ onUnmounted(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .swipe-dot {
+  .swipe-dot,
+  .swipe-area,
+  .swipe-track {
     transition: none;
   }
 }

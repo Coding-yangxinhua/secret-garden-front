@@ -24,13 +24,13 @@
       <!-- 摸花配置列表 -->
       <div v-show="localConfig.autoSteal" class="steal-list-section">
         <div class="apple-sub-header">
-          <van-icon name="flower-o" size="14" color="#86868B" />
+          <app-icon name="flower-o" size="14" color="#86868B" />
           <span>摸花配置</span>
         </div>
 
         <div v-if="localConfig.steals.length === 0" class="apple-empty">
           <div class="apple-empty-icon">
-            <van-icon name="flower-o" size="40" color="#C7C7CC" />
+            <app-icon name="flower-o" size="40" color="#C7C7CC" />
           </div>
           <div class="apple-empty-text">暂无摸花配置</div>
           <div class="apple-empty-desc">点击下方按钮添加摸花配置</div>
@@ -41,7 +41,7 @@
             <div class="apple-row-label">配置名称</div>
             <div class="apple-row-value">
               <span class="apple-row-text">{{ steal.name || '未命名配置' }}</span>
-              <van-icon name="arrow" size="12" color="#C7C7CC" />
+              <app-icon name="arrow" size="12" color="#C7C7CC" />
             </div>
           </div>
 
@@ -58,12 +58,12 @@
           </div>
 
           <button class="apple-delete-btn" @click="deleteSteal(index)">
-            <van-icon name="delete-o" size="16" color="#FF3B30" />
+            <app-icon name="delete-o" size="16" color="#FF3B30" />
           </button>
         </div>
 
         <button class="apple-add-btn" @click="addSteal">
-          <van-icon name="add-o" size="16" />
+          <app-icon name="add-o" size="16" />
           <span>添加摸花配置</span>
         </button>
       </div>
@@ -78,7 +78,7 @@
           <span class="popup-title">{{
             editingIndex === -1 ? '新增摸花配置' : '编辑摸花配置'
           }}</span>
-          <van-icon name="cross" class="close-icon" @click="closePopup" />
+          <app-icon name="cross" class="close-icon" @click="closePopup" />
         </div>
         <div class="popup-content">
           <!-- 配置名称 -->
@@ -97,7 +97,7 @@
 
           <!-- 摸花对象 -->
           <div class="apple-sub-header popup-section-label">
-            <van-icon name="contact-o" size="14" color="#86868B" />
+            <app-icon name="contact-o" size="14" color="#86868B" />
             <span>摸花对象</span>
           </div>
 
@@ -119,94 +119,52 @@
           <!-- 指定好友 -->
           <div v-if="editingSteal.type.includes(4)" class="friend-selection">
             <div class="apple-sub-header popup-section-label">
-              <van-icon name="friends-o" size="14" color="#86868B" />
+              <app-icon name="friends-o" size="14" color="#86868B" />
               <span>指定好友</span>
             </div>
 
-            <div class="selected-friends-container">
-              <div
-                v-for="selectedFriend in selectedFriendsList"
-                :key="`selected-${selectedFriend.userId}`"
-                class="friend-chip"
-              >
-                {{ selectedFriend.townName }}
-                <van-icon
-                  name="cross"
-                  class="remove-friend-icon"
-                  @click="removeSelectedFriend(selectedFriend.userId)"
-                />
+            <p class="friend-selection-hint">同时对这些好友进行摸花</p>
+            <button class="friend-selector-summary" type="button" @click="openFriendSelector">
+              <div class="friend-avatar-stack" aria-hidden="true">
+                <span v-for="selectedFriend in selectedFriendsList.slice(0, 3)" :key="`selected-avatar-${selectedFriend.userId}`" class="friend-avatar">
+                  {{ selectedFriend.townName?.slice(0, 1) || '?' }}
+                </span>
+                <span class="friend-avatar friend-avatar-add">+</span>
               </div>
-
-              <div class="friend-dropdown-wrapper" v-click-outside="handleClickOutside">
-                <van-field
-                  readonly
-                  clickable
-                  label=""
-                  placeholder="点击添加好友"
-                  @click="toggleFriendDropdown"
-                  class="friend-selector-field"
-                />
-
-                <div v-show="showFriendDropdown" class="friend-dropdown">
-                  <div class="dropdown-search">
-                    <van-field
-                      v-model="searchQuery"
-                      placeholder="搜索好友..."
-                      left-icon="search"
-                      clearable
-                    />
-                  </div>
-
-                  <div class="dropdown-options">
-                    <div
-                      v-for="friend in filteredFriends"
-                      :key="`friend-${friend.userId}`"
-                      class="friend-option"
-                      @click="toggleFriendSelection(friend.userId)"
-                    >
-                      <label class="checkbox-label">
-                        <input
-                          type="checkbox"
-                          :checked="tempFriendIds.includes(friend.userId)"
-                          @change="updateFriendSelection(friend.userId)"
-                          class="native-checkbox"
-                        />
-                        <span class="custom-checkbox"></span>
-                      </label>
-                      <span class="friend-name">{{ friend.townName }}</span>
-                    </div>
-
-                    <div v-if="filteredFriends.length === 0" class="no-results">
-                      没有找到匹配的好友
-                    </div>
-                  </div>
-
-                  <div class="dropdown-footer" v-if="showFriendDropdown">
-                    <van-button
-                      type="primary"
-                      block
-                      round
-                      @click="confirmFriendSelection"
-                      class="confirm-button"
-                    >
-                      确定
-                    </van-button>
-                  </div>
-                </div>
-              </div>
-            </div>
+              <span class="friend-selector-copy">
+                <strong>{{ selectedFriendsList.length ? `已选择 ${selectedFriendsList.length} 位好友` : '选择指定好友' }}</strong>
+                <small>{{ selectedFriendNames || '暂未选择，点击开始选择' }}</small>
+              </span>
+              <app-icon name="angle-small-right" size="16" color="#A7AAB4" />
+            </button>
           </div>
+
+          <ModernSheet v-model="showFriendSelector" title="选择指定好友">
+            <template #header-actions><span class="friend-sheet-selected-count">已选 {{ tempFriendIds.length }} 人</span></template>
+            <div class="friend-sheet" data-sheet-scroll>
+              <div class="friend-sheet-search"><app-icon name="search" size="15" color="#86868B" /><input v-model="searchQuery" type="search" placeholder="搜索好友" /></div>
+              <div class="friend-sheet-list">
+                <button v-for="friend in filteredFriends" :key="`friend-${friend.userId}`" type="button" class="friend-sheet-row" :class="{ selected: tempFriendIds.includes(friend.userId) }" @click="toggleFriendSelection(friend.userId)">
+                  <span class="friend-sheet-avatar">{{ friend.townName?.slice(0, 1) || '?' }}</span>
+                  <span class="friend-sheet-name">{{ friend.townName }}</span>
+                  <span class="friend-sheet-check" aria-hidden="true"></span>
+                </button>
+                <div v-if="filteredFriends.length === 0" class="friend-sheet-empty">没有找到匹配的好友</div>
+              </div>
+              <div class="friend-sheet-actionbar"><span>同时对这些好友进行摸花</span><button type="button" class="friend-sheet-confirm" @click="confirmFriendSelection">完成</button></div>
+            </div>
+          </ModernSheet>
 
           <!-- 摸花品质 -->
           <div class="apple-sub-header popup-section-label">
-            <van-icon name="star-o" size="14" color="#86868B" />
+            <app-icon name="star-o" size="14" color="#86868B" />
             <span>摸花品质</span>
           </div>
           <quality-color-selector v-model="editingSteal.color" class="color-selector" />
 
           <!-- 具体配置 -->
           <div class="apple-sub-header popup-section-label">
-            <van-icon name="setting-o" size="14" color="#86868B" />
+            <app-icon name="setting-o" size="14" color="#86868B" />
             <span>具体配置</span>
           </div>
 
@@ -274,6 +232,7 @@ import { ref, computed, watch } from 'vue'
 import { showNotify } from 'vant'
 import QualityColorSelector from '@/components/QualityColorSelector.vue'
 import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
+import ModernSheet from './ModernSheet.vue'
 
 // 模拟request函数，实际项目中需要替换为真实的API调用
 const request = async ({ method, url }) => {
@@ -284,21 +243,6 @@ const request = async ({ method, url }) => {
       exchangeCount: 15,
     },
   }
-}
-
-// 自定义指令：点击外部关闭下拉框
-const vClickOutside = {
-  beforeMount(el, binding) {
-    el.clickOutsideEvent = (event) => {
-      if (!(el === event.target || el.contains(event.target))) {
-        binding.value()
-      }
-    }
-    document.addEventListener('click', el.clickOutsideEvent)
-  },
-  unmounted(el) {
-    document.removeEventListener('click', el.clickOutsideEvent)
-  },
 }
 
 const props = defineProps({
@@ -353,7 +297,7 @@ const editingSteal = ref({
 })
 
 // 好友选择相关状态
-const showFriendDropdown = ref(false)
+const showFriendSelector = ref(false)
 const searchQuery = ref('')
 const tempFriendIds = ref([])
 
@@ -369,6 +313,11 @@ const typeOptions = [
 const selectedFriendsList = computed(() => {
   return props.friends.filter((friend) => editingSteal.value.friendIds.includes(friend.userId))
 })
+
+const selectedFriendNames = computed(() => selectedFriendsList.value
+  .map((friend) => friend.townName)
+  .filter(Boolean)
+  .join('、'))
 
 // 计算属性：过滤好友列表
 const filteredFriends = computed(() => {
@@ -631,39 +580,14 @@ const removeSelectedFriend = (friendId) => {
   }
 }
 
-// 切换好友下拉框显示状态
-const toggleFriendDropdown = () => {
-  showFriendDropdown.value = !showFriendDropdown.value
-  if (showFriendDropdown.value) {
-    // 打开时复制当前选中的好友到临时变量
-    tempFriendIds.value = [...editingSteal.value.friendIds]
-  }
-}
-
-// 处理点击外部事件
-const handleClickOutside = () => {
-  if (showFriendDropdown.value) {
-    // 点击外部时，将临时变量的值同步回编辑状态
-    editingSteal.value.friendIds = [...tempFriendIds.value]
-    showFriendDropdown.value = false
-    searchQuery.value = ''
-  }
+const openFriendSelector = () => {
+  tempFriendIds.value = [...editingSteal.value.friendIds]
+  searchQuery.value = ''
+  showFriendSelector.value = true
 }
 
 // 切换好友选择状态
 const toggleFriendSelection = (friendId) => {
-  const index = tempFriendIds.value.indexOf(friendId)
-  if (index > -1) {
-    // 已选中，取消选中
-    tempFriendIds.value.splice(index, 1)
-  } else {
-    // 未选中，添加选中
-    tempFriendIds.value.push(friendId)
-  }
-}
-
-// 更新好友选择状态 - 用于checkbox change事件
-const updateFriendSelection = (friendId) => {
   const index = tempFriendIds.value.indexOf(friendId)
   if (index > -1) {
     // 已选中，取消选中
@@ -679,7 +603,7 @@ const confirmFriendSelection = () => {
   // 确保存储的是userId
   const validFriendIds = tempFriendIds.value
   editingSteal.value.friendIds = [...validFriendIds]
-  showFriendDropdown.value = false
+  showFriendSelector.value = false
   searchQuery.value = ''
   updateEditingConfig()
 }
@@ -759,7 +683,7 @@ const cancelEdit = () => {
 // 关闭弹窗
 const closePopup = () => {
   showStealDetail.value = false
-  showFriendDropdown.value = false
+  showFriendSelector.value = false
   searchQuery.value = ''
 }
 </script>
@@ -854,10 +778,17 @@ const closePopup = () => {
 .friend-selection {
   margin-bottom: 18px;
   padding: 0 12px 12px;
-  background: var(--apple-bg-tertiary, rgba(242, 242, 247, 0.5));
-  border-radius: 12px;
-  border: 1px solid var(--apple-separator-light, rgba(60, 60, 67, 0.04));
+  background: transparent;
 }
+
+.friend-selection-hint { margin: 0 1px 9px; color: #8c8f99; font-size: 12px; line-height: 1.35; }
+.friend-selector-summary { display: flex; width: 100%; min-height: 54px; align-items: center; gap: 11px; padding: 8px 11px; border: 1px solid #e8e9ef; border-radius: 13px; color: #252631; text-align: left; background: #fff; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms ease-out, background-color 150ms ease-out; }
+.friend-selector-summary:active { transform: scale(0.985); border-color: #c4d5e9; background: #fbfdff; }
+.friend-avatar-stack { display: flex; flex: none; padding-left: 2px; }
+.friend-avatar { display: grid; width: 29px; height: 29px; margin-left: -7px; place-items: center; border: 2px solid #fff; border-radius: 50%; color: #fff; background: #8ca8d9; font-size: 10px; font-weight: 700; }
+.friend-avatar:first-child { margin-left: 0; }.friend-avatar:nth-child(2) { background: #c49b7b; }.friend-avatar:nth-child(3) { background: #77ac97; }.friend-avatar-add { color: #5a7da8; background: #eaf3ff; font-size: 16px; }
+.friend-selector-copy { min-width: 0; flex: 1; }.friend-selector-copy strong { display: block; color: #252631; font-size: 14px; font-weight: 640; }.friend-selector-copy small { display: block; margin-top: 2px; overflow: hidden; color: #9295a0; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.friend-sheet-selected-count { color: #5b7fa8; font-size: 13px; font-weight: 620; }.friend-sheet { display: flex; max-height: min(68vh, 560px); flex-direction: column; }.friend-sheet-search { display: flex; height: 42px; align-items: center; gap: 8px; margin: 0 13px 10px; padding: 0 11px; border-radius: 10px; background: #f3f4f6; }.friend-sheet-search input { width: 100%; border: 0; outline: 0; color: #252631; background: transparent; font-size: 14px; }.friend-sheet-search input::placeholder { color: #a5a7b0; }.friend-sheet-list { overflow-y: auto; border-top: 1px solid #f0f0f3; background: #fff; }.friend-sheet-row { display: flex; width: 100%; min-height: 54px; align-items: center; gap: 11px; padding: 8px 17px; border: 0; border-bottom: 1px solid #f0f0f3; color: #292a33; text-align: left; background: transparent; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease-out; }.friend-sheet-row:active { transform: scale(0.985); background: #f7f9fb; }.friend-sheet-row.selected { background: #f8fbff; }.friend-sheet-avatar { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; color: #fff; background: #8ca8d9; font-size: 12px; font-weight: 700; }.friend-sheet-name { flex: 1; font-size: 14px; font-weight: 560; }.friend-sheet-row.selected .friend-sheet-name { color: #356fa9; }.friend-sheet-check { display: grid; width: 21px; height: 21px; place-items: center; border: 1.5px solid #caccd5; border-radius: 7px; opacity: .82; background: transparent; }.friend-sheet-row.selected .friend-sheet-check { border-color: #7698b9; background: #7698b9; }.friend-sheet-check :deep(svg) { opacity: 0; }.friend-sheet-row.selected .friend-sheet-check :deep(svg) { opacity: 1; }.friend-sheet-empty { padding: 25px; color: #989ba5; text-align: center; font-size: 13px; }.friend-sheet-actionbar { display: flex; align-items: center; gap: 12px; padding: 11px 13px calc(13px + env(safe-area-inset-bottom)); border-top: 1px solid #eeeeF2; background: #fff; }.friend-sheet-actionbar > span { flex: 1; color: #8d909a; font-size: 12px; }.friend-sheet-confirm { min-width: 94px; min-height: 42px; border: 0; border-radius: 12px; color: #fff; background: #7698b9; font-size: 14px; font-weight: 650; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease-out; }.friend-sheet-confirm:active { transform: scale(0.97); background: #6388ad; }
 
 .selected-friends-container {
   display: flex;
@@ -1232,5 +1163,29 @@ const closePopup = () => {
   .type-option-small {
     flex: calc(50% - 4px);
   }
+}
+</style>
+
+<style scoped>
+/* Avoid rasterizing the row text during selection; background feedback is enough. */
+.friend-sheet-row:active {
+  transform: none !important;
+  background: #f7f9fb;
+}
+
+.friend-sheet-check {
+  position: relative;
+}
+
+.friend-sheet-row.selected .friend-sheet-check::after {
+  position: absolute;
+  width: 9px;
+  height: 5px;
+  border-bottom: 2px solid #fff;
+  border-left: 2px solid #fff;
+  content: '';
+  transform: translate(-50%, -60%) rotate(-45deg);
+  left: 50%;
+  top: 50%;
 }
 </style>

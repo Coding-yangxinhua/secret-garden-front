@@ -6,14 +6,14 @@
     </div>
 
     <div v-else-if="loadError" class="feedback-state">
-      <van-icon name="warning-o" size="25" />
+      <app-icon name="warning-o" size="25" />
       <h3>暂时无法加载</h3>
       <p>请检查网络后重试</p>
       <button type="button" @click="loadFeedbacks(currentPage || 1)">重新加载</button>
     </div>
 
     <div v-else-if="feedbacks.length === 0" class="feedback-state">
-      <van-icon name="records-o" size="27" />
+      <app-icon name="records-o" size="27" />
       <h3>暂无反馈记录</h3>
       <p>提交反馈后，可以在这里查看处理进度与回复</p>
     </div>
@@ -41,14 +41,14 @@
               {{ item.latestMessage }}
             </span>
             <span v-if="item.unreadCount > 0" class="unread-badge">{{ item.unreadCount }}</span>
-            <van-icon class="feedback-arrow" name="arrow" size="13" />
+            <app-icon class="feedback-arrow" name="arrow" size="13" />
           </button>
         </article>
       </div>
 
       <div v-if="totalPages > 1" class="feedback-pagination">
         <button type="button" :disabled="currentPage <= 1" @click="loadFeedbacks(currentPage - 1)">
-          <van-icon name="arrow-left" size="14" />
+          <app-icon name="arrow-left" size="14" />
         </button>
         <span>{{ currentPage }} / {{ totalPages }}</span>
         <button
@@ -56,7 +56,7 @@
           :disabled="currentPage >= totalPages"
           @click="loadFeedbacks(currentPage + 1)"
         >
-          <van-icon name="arrow" size="14" />
+          <app-icon name="arrow" size="14" />
         </button>
       </div>
     </div>

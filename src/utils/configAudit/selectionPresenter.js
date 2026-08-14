@@ -21,6 +21,7 @@ const OTHER_SELECTION_PATHS = new Set([
   'config.accepts',
   'config.rejects',
   'config.race.accepts',
+  'config.race.otherUpgradeFriendIds',
 ])
 
 const isFlowerPath = (path) => FLOWER_PATHS.has(path) || path?.endsWith('.flowerIds')
@@ -37,6 +38,7 @@ const valuesOnlyIn = (left, right) => {
 }
 
 const formatItem = (path, value, gameId) => {
+  if (path === 'config.race.otherUpgradeFriendIds') return `好友 ${value}`
   if (isFlowerPath(path)) return flowerName(value, gameId)
   if (isQualityPath(path)) return qualityName(value)
   if (path === 'config.race.accepts') {
@@ -75,6 +77,7 @@ export default {
     const details = []
     if (added.length) details.push(`新增：${formatItems(change.path, added, gameId)}`)
     if (removed.length) details.push(`取消：${formatItems(change.path, removed, gameId)}`)
+    if (change.path === 'config.race.otherUpgradeFriendIds' && !details.length) return '范围改为所有其他人'
     return details.length ? details.join('\n') : '选择顺序已调整'
   },
 }

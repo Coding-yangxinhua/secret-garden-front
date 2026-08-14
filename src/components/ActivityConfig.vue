@@ -17,7 +17,7 @@
       </div>
       <div v-show="localConfig.activity.hd17.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
-          <van-icon name="setting-o" size="14" color="#86868B" />
+          <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
         </div>
 
@@ -101,7 +101,7 @@
           </div>
 
           <div class="apple-sub-header">
-            <van-icon name="list-o" size="14" color="#86868B" />
+            <app-icon name="list-o" size="14" color="#86868B" />
             <span>任务配置</span>
           </div>
           <RaceTaskSelector
@@ -127,7 +127,7 @@
       </div>
       <div v-show="localConfig.activity.hd24.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
-          <van-icon name="setting-o" size="14" color="#86868B" />
+          <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
         </div>
 
@@ -187,7 +187,7 @@
       </div>
       <div v-show="localConfig.activity.hd23.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
-          <van-icon name="setting-o" size="14" color="#86868B" />
+          <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
         </div>
 
@@ -259,7 +259,7 @@
       </div>
       <div v-show="localConfig.activity.hd22.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
-          <van-icon name="setting-o" size="14" color="#86868B" />
+          <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
         </div>
 
@@ -318,7 +318,7 @@
       </div>
        <div v-show="localConfig.activity.hd13.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
-          <van-icon name="setting-o" size="14" color="#86868B" />
+          <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
         </div>
         
@@ -352,7 +352,7 @@
       </div>
       <div v-show="localConfig.activity.hd50.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
-          <van-icon name="list-o" size="14" color="#86868B" />
+          <app-icon name="list-o" size="14" color="#86868B" />
           <span>大赛委托</span>
         </div>
         <RaceTaskSelector
@@ -365,7 +365,7 @@
         />
 
         <div class="apple-sub-header" style="margin-top: 12px">
-          <van-icon name="flower-o" size="14" color="#86868B" />
+          <app-icon name="flower-o" size="14" color="#86868B" />
           <span>赏花会场</span>
         </div>
         <div class="apple-cell">
@@ -438,7 +438,7 @@
 
         <div v-show="localConfig.activity.hd50.speedUp" class="apple-sub-section">
           <div class="apple-sub-header">
-            <van-icon name="setting-o" size="14" color="#86868B" />
+            <app-icon name="setting-o" size="14" color="#86868B" />
             <span>加速配置</span>
           </div>
 
@@ -488,7 +488,7 @@
       </div>
       <div v-show="localConfig.activity.hd69.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
-          <van-icon name="setting-o" size="14" color="#86868B" />
+          <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
         </div>
 
@@ -525,7 +525,7 @@
       </div>
       <div v-show="localConfig.activity.hd68.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
-          <van-icon name="setting-o" size="14" color="#86868B" />
+          <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
         </div>
 
@@ -613,7 +613,7 @@
       </div>
       <div v-show="localConfig.activity.hd1009.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
-          <van-icon name="setting-o" size="14" color="#86868B" />
+          <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
         </div>
 

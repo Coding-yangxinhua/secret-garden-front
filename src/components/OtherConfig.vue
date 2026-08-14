@@ -10,7 +10,7 @@
            高级功能（带子配置区域）
            ════════════════════════════════════════════════ -->
       <div class="apple-sub-header">
-        <van-icon name="star-o" size="14" color="#86868B" />
+        <app-icon name="star-o" size="14" color="#86868B" />
         <span>高级功能</span>
       </div>
 
@@ -277,7 +277,7 @@
 
       <div v-if="localConfig.other.task.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
-          <van-icon name="flag-o" size="14" color="#86868B" />
+          <app-icon name="flag-o" size="14" color="#86868B" />
           <span>主线任务</span>
         </div>
         <div class="apple-cell">
@@ -308,7 +308,7 @@
         </div>
 
         <div class="apple-sub-header" style="margin-top: 10px">
-          <van-icon name="clock-o" size="14" color="#86868B" />
+          <app-icon name="clock-o" size="14" color="#86868B" />
           <span>日常任务</span>
         </div>
         <div class="apple-cell">
@@ -343,7 +343,7 @@
            基础功能（纯开关列表）
            ════════════════════════════════════════════════ -->
       <div class="apple-sub-header" style="margin-top: 16px">
-        <van-icon name="list" size="14" color="#86868B" />
+        <app-icon name="list" size="14" color="#86868B" />
         <span>基础功能</span>
       </div>
 

@@ -18,7 +18,7 @@
       <!-- 水滴相关配置 -->
       <div class="apple-sub-section" style="margin-top: 12px">
         <div class="apple-sub-header">
-          <van-icon name="underway-o" size="14" color="#86868B" />
+          <app-icon name="underway-o" size="14" color="#86868B" />
           <span>水滴</span>
         </div>
 
@@ -87,7 +87,7 @@
       <!-- 珍珠相关配置 -->
       <div v-if="props.user.gameId === 2" class="apple-sub-section">
         <div class="apple-sub-header">
-          <van-icon name="gem-o" size="14" color="#86868B" />
+          <app-icon name="gem-o" size="14" color="#86868B" />
           <span>珍珠</span>
         </div>
 
@@ -137,7 +137,7 @@
       <!-- 土地相关配置 -->
       <div v-if="props.user.gameId === 2" class="apple-sub-section">
         <div class="apple-sub-header">
-          <van-icon name="location-o" size="14" color="#86868B" />
+          <app-icon name="location-o" size="14" color="#86868B" />
           <span>土地</span>
         </div>
         <!-- 恢复：自动加速卡开关（之前被意外移除） -->
@@ -268,7 +268,7 @@
       <!-- 其他功能配置 -->
       <div class="apple-sub-section">
         <div class="apple-sub-header">
-          <van-icon name="more-o" size="14" color="#86868B" />
+          <app-icon name="more-o" size="14" color="#86868B" />
           <span>其他功能</span>
         </div>
 
@@ -403,7 +403,7 @@
           <span class="apple-popup-title">{{
             timeSelectType === 'start' ? '选择开始时间' : '选择结束时间'
           }}</span>
-          <van-icon name="cross" class="apple-popup-close" @click="cancelTime" />
+          <app-icon name="cross" class="apple-popup-close" @click="cancelTime" />
         </div>
         <van-time-picker
           :formatter="formatter"

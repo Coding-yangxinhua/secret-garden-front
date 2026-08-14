@@ -2,9 +2,9 @@
   <main class="trade-authorize-page">
     <section class="trade-authorize-card">
       <button class="trade-authorize-back" @click="router.push({ name: 'home' })">
-        <van-icon name="arrow-left" /> 返回
+        <app-icon name="arrow-left" /> 返回
       </button>
-      <div class="trade-authorize-icon"><van-icon name="exchange" /></div>
+      <div class="trade-authorize-icon"><app-icon name="exchange" /></div>
       <h1>交易授权</h1>
       <p class="trade-authorize-intro">
         授权后，邀请方账号下符合条件的同游戏账号可以从你的游戏市场自动购买；实际购买账号仍须是你的游戏好友。授权不会共享登录信息，也不能修改你的配置。
@@ -20,7 +20,7 @@
         </div>
 
         <div v-if="accepted" class="trade-authorize-success">
-          <van-icon name="checked" /> 授权已完成
+          <app-icon name="checked" /> 授权已完成
         </div>
         <template v-else-if="preview.candidateAccounts?.length">
           <div class="trade-authorize-label">选择向邀请方开放的账号（可多选）</div>

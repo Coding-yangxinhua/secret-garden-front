@@ -74,6 +74,7 @@
         <GuildConfig
           :user="currentUser"
           :config="config"
+          :friends="currentUser.gameUser?.friends || []"
           :expand-states="expandStates"
           @update:config="handleConfigUpdate"
           @update-expand-states="expandStates = $event"
@@ -122,6 +123,7 @@ import flowerUtil from '@/utils/flowerUtil'
 import { filterVisibleGameIds } from '@/config/gameVisibility'
 import { MODULE_GAME_IDS } from '@/config/moduleAvailability'
 import SwipeModule from '@/components/SwipeModule.vue'
+import { getSavedSwipeDirection } from '@/utils/swipeNavigation'
 
 const LoginConfig = defineAsyncComponent(() => import('@/components/LoginConfig.vue'))
 const PlantConfig = defineAsyncComponent(() => import('@/components/PlantConfig.vue'))
@@ -143,7 +145,7 @@ const props = defineProps({
 
 const emit = defineEmits(['update:accountInfo', 'change', 'refresh'])
 const selectedModule = ref('enable')
-const swipeDirection = ref('horizontal')
+const swipeDirection = ref(getSavedSwipeDirection())
 const expandStates = ref({})
 const allFlowers = flowerUtil.getAllFlowers()
 
@@ -163,14 +165,7 @@ const friends = computed(() =>
 
 const availableSeeds = computed(() => {
   const gameId = Number(currentUser.value?.gameId)
-  const staticSeeds = [...(allFlowers[gameId] || [])]
-  const nameMap = new Map(staticSeeds.map((seed) => [String(seed.value), seed.text]))
-  const accountSeeds = (props.accountInfo?.flowers || [])
-    .map((item) => (typeof item === 'object' ? item.id : item))
-    .filter((id) => id !== undefined && id !== null)
-    .map((id) => ({ text: nameMap.get(String(id)) || `鲜花${id}`, value: id }))
-  if (gameId === 3 && accountSeeds.length) return accountSeeds
-  return staticSeeds.length ? staticSeeds : accountSeeds
+  return [...(allFlowers[gameId] || [])]
 })
 
 const updateConfig = (value) => {

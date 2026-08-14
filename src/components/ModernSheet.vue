@@ -10,7 +10,7 @@
     :overlay-class="'modern-sheet-overlay'"
     :close-on-click-overlay="true"
     :teleport="'body'"
-    :z-index="5000"
+    :z-index="11000"
     @closed="$emit('closed')"
     @touchstart="onDragStart"
     @touchmove="onDragMove"
@@ -29,7 +29,7 @@
           <slot name="header-actions" />
         </div>
         <button class="modern-sheet-close" @click="$emit('update:modelValue', false)">
-          <van-icon name="close" size="14" />
+          <app-icon name="close" size="14" />
         </button>
       </div>
 
@@ -179,7 +179,7 @@ const onDragEnd = (e, closeFn) => {
   font-size: 16px;
   font-weight: 600;
   color: #1d1d1f;
-  letter-spacing: 0.2px;
+  letter-spacing: 0;
 }
 
 .modern-sheet-header-actions {
@@ -200,7 +200,10 @@ const onDragEnd = (e, closeFn) => {
   color: #86868b;
   border-radius: 50%;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition:
+    transform 140ms cubic-bezier(0.23, 1, 0.32, 1),
+    color 140ms ease,
+    background-color 140ms ease;
   -webkit-tap-highlight-color: transparent;
 }
 

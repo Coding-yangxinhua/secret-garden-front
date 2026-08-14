@@ -49,18 +49,18 @@
               <div class="account-item" v-for="(account, index) in boundAccounts" :key="index">
                 <div class="account-info">
                   <div class="game-type">
-                    <van-icon name="apps-o" class="game-icon" />
+                    <app-icon name="apps-o" class="game-icon" />
                     <span>{{ getGameName(account.gameId) }}</span>
                     <span class="platform-tag">({{ getPlatformName(account.userType) }})</span>
                   </div>
                   <div class="server-info">
-                    <van-icon name="cluster-o" class="server-icon" />
+                    <app-icon name="cluster-o" class="server-icon" />
                     <span>区服: {{ account.serverId || '未设置' }}</span>
                   </div>
                   <div class="account-details">
                     <div class="account-name">{{ account.userName }}</div>
                     <div class="expire-time">
-                      <van-icon name="clock-o" class="time-icon" />
+                      <app-icon name="clock-o" class="time-icon" />
                       <span>VIP过期时间: {{ formatDate(account.expireTime) }}</span>
                     </div>
                   </div>
@@ -103,7 +103,7 @@
             <!-- 账号数量摘要 -->
             <div class="accounts-summary" v-if="!showAccountsList && boundAccounts.length > 0">
               <div class="summary-content">
-                <van-icon name="apps-o" class="summary-icon" />
+                <app-icon name="apps-o" class="summary-icon" />
                 <span>已绑定 {{ boundAccounts.length }} 个账号</span>
               </div>
               <van-button
@@ -123,7 +123,7 @@
         <!-- 添加新账号按钮 → 永久固定在底部，不会被遮挡 -->
         <div class="add-account-section">
           <van-button type="default" class="add-account-btn" @click="switchToBindForm" block>
-            <van-icon name="plus" class="add-icon" />
+            <app-icon name="plus" class="add-icon" />
             添加新账号
           </van-button>
         </div>
@@ -133,7 +133,6 @@
       <div v-else-if="currentView === 'bindForm'" class="bind-form-view">
         <div class="form-header">
           <van-button
-            icon="arrow-left"
             type="default"
             plain
             hairline
@@ -141,6 +140,9 @@
             @click="switchToMainView"
             class="back-btn"
           >
+            <template #icon>
+              <app-icon name="arrow-left" />
+            </template>
             返回
           </van-button>
         </div>
@@ -155,7 +157,7 @@
             border="none"
           >
             <template #left-icon>
-              <van-icon name="user-o" class="field-icon" />
+              <app-icon name="user-o" class="field-icon" />
             </template>
           </van-field>
           <van-field
@@ -167,7 +169,7 @@
             border="none"
           >
             <template #left-icon>
-              <van-icon name="lock" class="field-icon" />
+              <app-icon name="lock" class="field-icon" />
             </template>
           </van-field>
           <van-field
@@ -180,10 +182,10 @@
             border="none"
           >
             <template #left-icon>
-              <van-icon name="apps-o" class="field-icon" />
+              <app-icon name="apps-o" class="field-icon" />
             </template>
             <template #right-icon>
-              <van-icon name="arrow-down" class="select-icon" />
+              <app-icon name="arrow-down" class="select-icon" />
             </template>
           </van-field>
           <van-action-sheet
@@ -202,10 +204,10 @@
             border="none"
           >
             <template #left-icon>
-              <van-icon name="setting-o" class="field-icon" />
+              <app-icon name="setting-o" class="field-icon" />
             </template>
             <template #right-icon>
-              <van-icon name="arrow-down" class="select-icon" />
+              <app-icon name="arrow-down" class="select-icon" />
             </template>
           </van-field>
           <van-action-sheet
@@ -223,7 +225,7 @@
             border="none"
           >
             <template #left-icon>
-              <van-icon name="cluster-o" class="field-icon" />
+              <app-icon name="cluster-o" class="field-icon" />
             </template>
           </van-field>
           <div class="action-buttons">

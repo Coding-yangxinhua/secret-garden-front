@@ -17,7 +17,8 @@
           :class="{ selected: isSelected(flower.id) }"
           @click="handleSelect(flower.id)"
         >
-          {{ flower.name }}
+          <span class="option-name">{{ flower.name }}</span>
+          <span class="option-state" :class="{ checked: isSelected(flower.id) }" aria-hidden="true"></span>
         </div>
       </div>
     </div>
@@ -289,20 +290,68 @@ onUnmounted(() => window.removeEventListener('click', closeOptions))
 
 /* 单个选项 */
 .select-option {
+  min-height: 36px;
   padding: 8px 10px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   cursor: pointer;
-  transition: all 0.2s;
+  color: #454b54;
+  transition: background-color 160ms ease, color 160ms ease;
 }
 
-/* 粉色系 选项选中状态 */
 .select-option.selected {
-  background: #fff0f6;
-  color: #ff7cb7;
+  background: #fff5f9;
+  color: #b84e79;
 }
 
 .select-option:hover {
-  background: #fff0f6;
-  color: #ff7cb7;
+  background: #fff9fc;
+}
+
+.select-option.selected:hover {
+  background: #fff1f7;
+}
+
+.option-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Always reserve the state column so toggling selections never shifts the row. */
+.option-state {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 16px;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0.82);
+  transition: opacity 160ms ease-out, transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 160ms ease;
+}
+
+.option-state.checked {
+  position: relative;
+  border-color: #c45b85;
+  background: #c45b85;
+  opacity: 1;
+  transform: scale(1);
+}
+
+.option-state.checked::after {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 3px;
+  width: 4px;
+  height: 7px;
+  border: solid #ffffff;
+  border-width: 0 1.5px 1.5px 0;
+  transform: rotate(45deg);
 }
 
 /* ===================== 多选样式优化 ===================== */
