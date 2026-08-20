@@ -93,7 +93,7 @@
   </ModernSheet>
 
   <!-- 🍎 昵称编辑 Sheet -->
-  <ModernSheet v-model="showNicknameSheet" title="修改昵称">
+  <ModernSheet v-model="showNicknameSheet" title="修改昵称" :z-index="OVERLAY_LAYER.NESTED_SHEET">
     <div class="sheet-content">
       <div class="sheet-field-group">
         <div class="sheet-field-row">
@@ -123,7 +123,7 @@
   </ModernSheet>
 
   <!-- 🍎 用户名修改 Sheet（仅一次） -->
-  <ModernSheet v-model="showUsernameSheet" title="修改用户名">
+  <ModernSheet v-model="showUsernameSheet" title="修改用户名" :z-index="OVERLAY_LAYER.NESTED_SHEET">
     <div class="sheet-content">
       <p class="sheet-tip">用户名仅允许修改一次，请谨慎操作</p>
       <div class="sheet-field-group">
@@ -154,7 +154,7 @@
   </ModernSheet>
 
   <!-- 🍎 密码修改 Sheet -->
-  <ModernSheet v-model="showPasswordSheet" title="修改密码">
+  <ModernSheet v-model="showPasswordSheet" title="修改密码" :z-index="OVERLAY_LAYER.NESTED_SHEET">
     <div class="sheet-content">
       <div class="sheet-field-group">
         <div class="sheet-field-row">
@@ -258,6 +258,7 @@ import { storeToRefs } from 'pinia'
 import { useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
 import ModernSheet from './ModernSheet.vue'
+import { OVERLAY_LAYER } from '@/utils/overlayLayers'
 import CuteIcon from './CuteIcon.vue'
 import {
   updateSystemNickname,

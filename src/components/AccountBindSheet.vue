@@ -26,10 +26,7 @@
                 </div>
                 <div class="abs-row-body">
                   <span class="abs-row-title">{{ account.nickName || account.userName }}</span>
-                  <span class="abs-row-label">
-                    <template v-if="account.nickName">登录账号 {{ account.userName }} · </template>{{ getGameName(account.gameId) }}
-                    · {{ getPlatformName(account.userType) }} · {{ account.serverId || '无区服' }}
-                  </span>
+                  <span class="abs-row-label">登录账号 {{ account.userName }} · {{ gameName(account.gameId) }}</span>
                 </div>
                 <div class="abs-row-accessory">
                   <app-icon name="arrow" size="14" color="#c7c7cc" />
@@ -67,6 +64,12 @@
       <div class="abs-content">
         <!-- 表单分组 (iOS Settings 白底圆角列表) -->
         <div class="abs-group">
+          <button class="abs-row abs-choice-row" type="button" @click="showGamePicker = true">
+            <span class="abs-row-label-fixed">游戏</span>
+            <span class="abs-choice-value">{{ selectedGameName }}</span>
+            <app-icon name="arrow" size="14" color="#c7c7cc" />
+          </button>
+          <div class="abs-divider"></div>
           <div class="abs-row">
             <span class="abs-row-label-fixed">账号</span>
             <van-field
@@ -84,38 +87,6 @@
               v-model="form.password"
               type="password"
               placeholder="请输入游戏密码"
-              class="abs-field"
-              clearable
-              :border="false"
-            />
-          </div>
-          <div class="abs-divider"></div>
-          <div class="abs-row" @click="showGamePicker = true">
-            <span class="abs-row-label-fixed">游戏</span>
-            <div class="abs-row-value">
-              <span :class="{ 'abs-placeholder': !form.gameId }">
-                {{ selectedGameName || '请选择' }}
-              </span>
-              <app-icon name="arrow" size="14" color="#c7c7cc" />
-            </div>
-          </div>
-          <div class="abs-divider"></div>
-          <div class="abs-row" @click="showPlatformPicker = true">
-            <span class="abs-row-label-fixed">平台</span>
-            <div class="abs-row-value">
-              <span :class="{ 'abs-placeholder': !form.userType }">
-                {{ selectedPlatformName || '请选择' }}
-              </span>
-              <app-icon name="arrow" size="14" color="#c7c7cc" />
-            </div>
-          </div>
-          <div class="abs-divider"></div>
-          <div class="abs-row">
-            <span class="abs-row-label-fixed">区服</span>
-            <van-field
-              v-model="form.serverId"
-              type="number"
-              placeholder="请输入游戏区服"
               class="abs-field"
               clearable
               :border="false"
@@ -145,31 +116,25 @@
       </div>
     </template>
 
-    <!-- 游戏选择器 -->
-    <van-action-sheet
-      v-model:show="showGamePicker"
-      :actions="gameOptions"
-      @select="onGameSelect"
-      cancel-text="取消"
-    />
-    <!-- 平台选择器 -->
-    <van-action-sheet
-      v-model:show="showPlatformPicker"
-      :actions="platformOptions"
-      @select="onPlatformSelect"
-      cancel-text="取消"
-    />
-
     <div class="modern-sheet-safe-bottom"></div>
   </ModernSheet>
+
+  <SingleSelectSheet
+    v-model="showGamePicker"
+    title="选择游戏"
+    :options="gameOptions"
+    :current-value="form.gameId"
+    @update:current-value="selectGame"
+  />
 </template>
 
 <script setup>
 import { ref, computed, reactive, watch } from 'vue'
 import { showToast, showConfirmDialog, showDialog } from 'vant'
 import ModernSheet from './ModernSheet.vue'
+import SingleSelectSheet from './SingleSelectSheet.vue'
 import request from '@/utils/request'
-import { filterVisibleGames, isGameVisible } from '@/config/gameVisibility'
+import { OVERLAY_LAYER } from '@/utils/overlayLayers'
 
 const emit = defineEmits(['account-updated'])
 
@@ -177,21 +142,22 @@ const emit = defineEmits(['account-updated'])
 const showSheet = ref(false)
 const currentView = ref('main') // 'main' | 'bindForm'
 const showAccountsList = ref(true)
-const showGamePicker = ref(false)
-const showPlatformPicker = ref(false)
 
 // ---- 状态 ----
 const isBinding = ref(false)
 const refreshing = ref(false)
 const editingIndex = ref(null)
 const boundAccounts = ref([])
+const showGamePicker = ref(false)
 
-const FEEDBACK_Z_INDEX = 7000
+const gameOptions = [
+  { text: '深海花园', value: 2 },
+]
 
 const showSheetToast = (message) => {
   showToast({
     message,
-    zIndex: FEEDBACK_Z_INDEX,
+    zIndex: OVERLAY_LAYER.FEEDBACK,
   })
 }
 
@@ -199,7 +165,7 @@ const showSheetDialog = (message, title = '操作失败') => {
   return showDialog({
     title,
     message,
-    zIndex: FEEDBACK_Z_INDEX,
+    zIndex: OVERLAY_LAYER.DIALOG,
   })
 }
 
@@ -207,44 +173,21 @@ const form = reactive({
   id: null,
   userName: '',
   password: '',
-  gameId: '',
-  userType: '',
-  serverId: '',
+  gameId: 2,
 })
 
-// ---- 选项 ----
-const rawGameOptions = [
-  { name: '秘密花园', value: 1 },
-  { name: '深海花园', value: 2 },
-  { name: '我的花园世界', value: 3 },
-]
-const gameOptions = filterVisibleGames(rawGameOptions)
-const rawPlatformOptions = [
-  { name: 'IOS', value: 1 },
-  { name: 'Android', value: 2 },
-]
-
-const isMyGardenWorld = computed(() => Number(form.gameId) === 3)
-const platformOptions = computed(() =>
-  isMyGardenWorld.value ? rawPlatformOptions.filter((p) => p.value === 1) : rawPlatformOptions,
+const selectedGameName = computed(
+  () => gameOptions.find((game) => game.value === Number(form.gameId))?.text || '请选择游戏',
 )
 
-const selectedGameName = computed(() => {
-  if (!form.gameId) return ''
-  return rawGameOptions.find((g) => g.value === form.gameId)?.name || ''
-})
-const selectedPlatformName = computed(() => {
-  if (!form.userType) return ''
-  return rawPlatformOptions.find((p) => p.value == form.userType)?.name || ''
-})
+const gameName = (gameId) =>
+  gameOptions.find((game) => game.value === Number(gameId))?.text || '未知游戏'
+
 const canBind = computed(
   () =>
     form.userName.trim() !== '' &&
-    form.password.trim() !== '' &&
-    form.gameId !== '' &&
-    form.userType !== '' &&
-    form.serverId !== '' &&
-    (!isMyGardenWorld.value || Number(form.userType) === 1),
+    Number(form.gameId) > 0 &&
+    (editingIndex.value !== null || form.password.trim() !== ''),
 )
 
 // ---- API ----
@@ -252,9 +195,10 @@ const listAccounts = async () => {
   try {
     const res = await request({ url: '/user/bindAccounts', method: 'GET' })
     if (res.code === 200) {
-      boundAccounts.value = (res.data || []).filter((account) => isGameVisible(account.gameId))
-    }
-    else showSheetToast(res.remark || '获取账号列表失败')
+      boundAccounts.value = (res.data || []).filter((account) =>
+        gameOptions.some((game) => game.value === Number(account.gameId)),
+      )
+    } else showSheetToast(res.remark || '获取账号列表失败')
   } catch {
     showSheetToast('网络异常')
   }
@@ -273,9 +217,7 @@ const resetForm = () => {
   form.id = null
   form.userName = ''
   form.password = ''
-  form.gameId = ''
-  form.userType = ''
-  form.serverId = ''
+  form.gameId = 2
   editingIndex.value = null
 }
 
@@ -289,31 +231,9 @@ const switchToBindForm = () => {
   if (editingIndex.value === null) resetForm()
 }
 
-const onGameSelect = (action) => {
-  if (action.name !== '取消') {
-    if (!isGameVisible(action.value)) return
-    form.gameId = action.value
-    if (Number(action.value) === 3 && Number(form.userType) !== 1) {
-      form.userType = 1
-      showSheetToast('我的花园世界目前仅支持 iOS，已自动选择 IOS')
-    }
-  }
-  showGamePicker.value = false
+const selectGame = (gameId) => {
+  form.gameId = Number(gameId)
 }
-const onPlatformSelect = (action) => {
-  if (action.name !== '取消') {
-    if (isMyGardenWorld.value && Number(action.value) !== 1) {
-      showSheetToast('我的花园世界目前仅支持 iOS')
-      showPlatformPicker.value = false
-      return
-    }
-    form.userType = action.value
-  }
-  showPlatformPicker.value = false
-}
-
-const getGameName = (id) => rawGameOptions.find((g) => g.value == id)?.name || '未知'
-const getPlatformName = (t) => rawPlatformOptions.find((p) => p.value == t)?.name || '未知'
 
 const editAccount = (index) => {
   Object.assign(form, boundAccounts.value[index])
@@ -322,20 +242,22 @@ const editAccount = (index) => {
 }
 
 const unbindAccount = async (index) => {
+  const account = boundAccounts.value[index]
+  if (!account) return
   try {
     await showConfirmDialog({
       title: '确认解绑',
       message: '确定要解绑该游戏账号吗？此操作不可恢复。',
-      zIndex: FEEDBACK_Z_INDEX,
+      zIndex: OVERLAY_LAYER.DIALOG,
     })
     const res = await request({
-      url: `/user/unbind?userId=${boundAccounts.value[index].id}`,
+      url: `/user/unbind?userId=${account.id}`,
       method: 'GET',
     })
     if (res.code === 200) {
       boundAccounts.value.splice(index, 1)
       showSheetToast('解绑成功')
-      emit('account-updated', { action: 'unbind' })
+      emit('account-updated', { action: 'unbind', userId: account.id })
     } else showSheetToast(res.remark || '解绑失败')
   } catch {}
 }
@@ -358,9 +280,7 @@ const refreshCurrentAccount = async () => {
         id: account.id,
         userName: account.userName,
         password: account.password,
-        gameId: account.gameId,
-        userType: account.userType,
-        serverId: account.serverId,
+        gameId: form.gameId,
       },
     })
     if (res.code === 200) {
@@ -377,10 +297,6 @@ const refreshCurrentAccount = async () => {
 const handleBind = async () => {
   if (!canBind.value) {
     showSheetToast('请填写完整信息')
-    return
-  }
-  if (isMyGardenWorld.value && Number(form.userType) !== 1) {
-    showSheetToast('我的花园世界目前仅支持 iOS')
     return
   }
   try {
@@ -412,8 +328,6 @@ watch(showSheet, (val) => {
   if (!val) {
     isBinding.value = false
     refreshing.value = false
-    showGamePicker.value = false
-    showPlatformPicker.value = false
     resetForm()
   }
 })
@@ -496,6 +410,25 @@ defineExpose({ openSheet })
 }
 .abs-row:active {
   background: rgba(255, 103, 103, 0.04);
+}
+.abs-choice-row {
+  width: 100%;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+}
+.abs-choice-value {
+  flex: 1;
+  min-width: 0;
+  margin-right: 8px;
+  overflow: hidden;
+  color: #636366;
+  font-size: 16px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: -apple-system, 'PingFang SC', 'SF Pro Text', sans-serif;
 }
 .abs-list .abs-row + .abs-row {
   border-top: 0.5px solid rgba(60, 60, 67, 0.06);
@@ -748,6 +681,9 @@ defineExpose({ openSheet })
   .abs-summary,
   .abs-empty-title {
     color: #f2f2f7;
+  }
+  .abs-choice-value {
+    color: #aeaeb2;
   }
   .abs-field {
     --van-field-input-color: #f2f2f7;

@@ -12,9 +12,21 @@
     </div>
 
     <WorkerArtifactPanel :nodes="nodeList" :games="games" @published="refresh" />
+    <FrontendArtifactPanel :nodes="nodeList" />
 
     <div class="manage-panel">
       <div class="manage-toolbar">
+        <div class="manage-log-links" aria-label="服务日志">
+          <button type="button" class="manage-btn manage-btn-ghost node-log-btn" title="查看全部 Center 日志" @click="openServiceLogs('center')">
+            Center 日志
+          </button>
+          <button type="button" class="manage-btn manage-btn-ghost node-log-btn" title="查看全部 Agent 日志" @click="openServiceLogs('agent')">
+            Agent 日志
+          </button>
+          <button type="button" class="manage-btn manage-btn-ghost node-log-btn" title="查看全部 Worker 日志" @click="openServiceLogs('worker')">
+            Worker 日志
+          </button>
+        </div>
         <button type="button" class="manage-btn manage-btn-ghost" @click="refresh">刷新</button>
       </div>
 
@@ -124,6 +136,9 @@
           <div v-if="node.artifactApplyError" class="node-error">{{ node.artifactApplyError }}</div>
 
           <div class="node-card-actions">
+            <button type="button" class="manage-btn manage-btn-ghost node-log-btn" title="查看 Worker 日志" @click="openServiceLogs('worker', node)">
+              Worker 日志
+            </button>
             <button type="button" class="manage-btn manage-btn-ghost" @click="changeRoutingRole(node)">
               {{ node.routingRole === 'TEST' ? '转为正式节点' : '设为测试节点' }}
             </button>
@@ -188,6 +203,7 @@ import ModernSheet from '@/components/ModernSheet.vue'
 import ManageEmptyState from '@/components/manage/ManageEmptyState.vue'
 import ManageModuleHeader from '@/components/manage/ManageModuleHeader.vue'
 import WorkerArtifactPanel from '@/components/manage/modules/WorkerArtifactPanel.vue'
+import FrontendArtifactPanel from '@/components/manage/modules/FrontendArtifactPanel.vue'
 
 const games = [
   { id: 1, name: '秘密花园' },
@@ -349,6 +365,15 @@ const changeRoutingRole = async (node) => {
   }
 }
 
+const openServiceLogs = (service, node) => {
+  const nodeId = service === 'center' ? 'control-plane' : node?.nodeId
+  const selector = nodeId ? `,node_id=${JSON.stringify(String(nodeId))}` : ''
+  const expr = `{service="${service}"${selector}}`
+  const left = JSON.stringify(['now-6h', 'now', 'Loki', { expr, refId: 'A' }])
+  const url = `/grafana/explore?orgId=1&left=${encodeURIComponent(left)}`
+  window.open(url, '_blank', 'noopener,noreferrer')
+}
+
 const canConfigure = (node) => node.lifecycleState !== 'RETIRED'
 const canActivate = (node) => ['DISABLED', 'MAINTENANCE'].includes(node.lifecycleState)
   && node.healthState === 'ONLINE' && node.configApplyStatus === 'APPLIED'
@@ -464,7 +489,8 @@ defineExpose({ refresh })
 .node-stat-tile { min-height:54px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 10px; border:1px solid var(--manage-border); border-radius:8px; background:#fff; }
 .node-stat-tile span,.node-metric span { color:var(--manage-muted); font-size:12px; }
 .node-stat-tile strong { font-size:18px; font-variant-numeric:tabular-nums; }
-.manage-toolbar { display:flex; justify-content:flex-end; margin-bottom:10px; }
+.manage-toolbar { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:10px; }
+.manage-log-links { display:flex; flex-wrap:wrap; gap:7px; }
 .node-card-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:10px; }
 .node-card { min-width:0; padding:14px; border:1px solid rgba(15,23,42,.08); border-radius:14px; background:rgba(255,255,255,.92); box-shadow:0 1px 2px rgba(15,23,42,.03),0 8px 24px rgba(15,23,42,.04); }
 .node-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
@@ -515,6 +541,7 @@ defineExpose({ refresh })
 .node-technical-details dd { min-width:0; margin:0; color:#435369; overflow-wrap:anywhere; }
 .node-error { margin-top:8px; padding:7px; border-radius:6px; background:#fff1f0; color:#b42318; font-size:11px; overflow-wrap:anywhere; }
 .node-card-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:12px; }
+.node-log-btn { color:#315b7d; background:#f1f7fc; border-color:#d7e7f3; }
 .node-config-form { max-height:70vh; overflow:auto; padding:4px 16px 20px; }
 .node-config-form > label { display:grid; gap:5px; margin-top:12px; color:var(--manage-text); font-size:13px; }
 .node-config-form input { width:100%; min-height:38px; box-sizing:border-box; padding:7px 9px; border:1px solid var(--manage-border); border-radius:7px; font:inherit; }

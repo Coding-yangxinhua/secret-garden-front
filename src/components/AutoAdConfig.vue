@@ -166,7 +166,7 @@
                 <button
                   v-for="opt in [
                     { text: '所有花', value: 0 },
-                    { text: '竞赛花', value: 1 }
+                    { text: '竞赛花', value: 1 },
                   ]"
                   :key="opt.value"
                   class="apple-segment-btn"
@@ -651,7 +651,7 @@ const adFeatureLabel = computed(() => {
   right: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.4);
-  z-index: 10001;
+  z-index: var(--overlay-popup);
   display: flex;
   justify-content: center;
   align-items: center;

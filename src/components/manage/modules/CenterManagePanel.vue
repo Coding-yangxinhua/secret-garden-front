@@ -64,7 +64,7 @@
     <ManageEmptyState v-else title="暂无 Center 版本" description="上传 JAR 后可选择版本部署。" />
 
     <ModernSheet v-model="showUpload" title="上传 Center JAR">
-      <form class="center-upload-form" data-sheet-scroll @submit.prevent="uploadArtifact">
+      <form class="center-upload-form" data-sheet-scroll @submit.prevent="uploadArtifactDirect">
         <label>JAR 文件<input ref="fileInput" type="file" accept=".jar,application/java-archive" required /></label>
         <label>备注<textarea v-model.trim="remark" rows="3" maxlength="1024" placeholder="本次修改内容" /></label>
         <div class="center-sheet-actions">
@@ -79,6 +79,8 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import axios from 'axios'
+import { sha256 } from 'js-sha256'
 import { showConfirmDialog, showNotify } from 'vant'
 import ManageEmptyState from '@/components/manage/ManageEmptyState.vue'
 import ManageModuleHeader from '@/components/manage/ManageModuleHeader.vue'
@@ -96,6 +98,8 @@ const uploading = ref(false)
 const fileInput = ref(null)
 const remark = ref('')
 const MAX_ARTIFACT_SIZE = 160 * 1024 * 1024
+const ARTIFACT_UPLOAD_TIMEOUT = 15 * 60 * 1000
+const HASH_CHUNK_SIZE = 4 * 1024 * 1024
 let pollGeneration = 0
 
 const busy = computed(() => waitingForCenter.value
@@ -201,29 +205,46 @@ const applyArtifact = (artifact) => execute(
   `将 Center 更新到 v${artifact.versionNo}。启动失败时 Agent 会自动回滚，确认继续？`,
 )
 
-const uploadArtifact = async () => {
-  const file = fileInput.value?.files?.[0]
-  if (!file) return
-  if (file.size > MAX_ARTIFACT_SIZE) {
-    showNotify({ type: 'danger', message: 'Center JAR 不能超过 160MB' })
-    return
+const calculateSha256 = async (file) => {
+  if (globalThis.crypto?.subtle) {
+    const digest = await globalThis.crypto.subtle.digest('SHA-256', await file.arrayBuffer())
+    return [...new Uint8Array(digest)]
+      .map((value) => value.toString(16).padStart(2, '0')).join('')
   }
+  const hasher = sha256.create()
+  for (let start = 0; start < file.size; start += HASH_CHUNK_SIZE) {
+    const chunk = await file.slice(start, start + HASH_CHUNK_SIZE).arrayBuffer()
+    hasher.update(new Uint8Array(chunk))
+  }
+  return hasher.hex()
+}
+
+const uploadArtifactDirect = async () => {
+  const file = fileInput.value?.files?.[0]
+  if (!file || file.size > MAX_ARTIFACT_SIZE) return
   uploading.value = true
   try {
-    const data = new FormData()
-    data.append('file', file)
-    if (remark.value) data.append('remark', remark.value)
-    const res = await request({
-      url: '/manage/center/artifact/upload', method: 'POST', data, timeout: 120000,
-      headers: { 'Content-Type': 'multipart/form-data' },
+    const params = new URLSearchParams({ sizeBytes: String(file.size) })
+    if (remark.value) params.set('remark', remark.value)
+    const init = await request({
+      url: `/manage/center/artifact/upload/init?${params.toString()}`, method: 'POST',
     })
-    if (res.code !== 200) throw new Error(res.remark || 'Center JAR 上传失败')
+    if (init.code !== 200) throw new Error(init.remark || 'Center artifact upload initialization failed')
+    await axios.put(init.data.uploadUrl, file, {
+      timeout: ARTIFACT_UPLOAD_TIMEOUT,
+      headers: { 'Content-Type': 'application/java-archive' },
+    })
+    const complete = await request({
+      url: `/manage/center/artifact/${init.data.versionNo}/upload/complete`, method: 'POST',
+      params: { sha256: await calculateSha256(file), sizeBytes: file.size },
+    })
+    if (complete.code !== 200) throw new Error(complete.remark || 'Center artifact upload verification failed')
     showUpload.value = false
     remark.value = ''
     await loadStatus(false)
-    showNotify({ type: 'success', message: `Center v${res.data.versionNo} 已上传` })
+    showNotify({ type: 'success', message: `Center v${complete.data.versionNo} uploaded` })
   } catch (error) {
-    showNotify({ type: 'danger', message: error.message || 'Center JAR 上传失败' })
+    showNotify({ type: 'danger', message: error.message || 'Center artifact upload failed' })
   } finally {
     uploading.value = false
   }

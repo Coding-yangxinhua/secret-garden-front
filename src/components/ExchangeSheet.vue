@@ -175,9 +175,9 @@ const handleExchange = async () => {
       params: { cdKey: cdKey.value, openId: openId.value },
     })
     if (res.code === 200) {
-      showToast('兑换成功！请刷新页面进行查看。')
+      showToast('兑换成功')
       showSheet.value = false
-      emit('exchange-success')
+      emit('exchange-success', { openId: openId.value })
     } else {
       showToast(res.remark)
     }

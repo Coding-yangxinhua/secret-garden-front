@@ -26,7 +26,9 @@
           <h3>{{ step.title }}</h3>
           <p>{{ step.desc }}</p>
           <div class="setup-guide-actions">
-            <button class="setup-guide-skip" type="button" @click="emit('dismiss')">稍后再说</button>
+            <button class="setup-guide-skip" type="button" @click="emit('dismiss')">
+              稍后再说
+            </button>
             <button class="setup-guide-primary" type="button" @click="emit('primary')">
               {{ step.actionText || '去完成' }}
             </button>
@@ -207,7 +209,7 @@ onBeforeUnmount(() => {
 .setup-guide-layer {
   position: fixed;
   inset: 0;
-  z-index: 100000;
+  z-index: var(--overlay-guide);
   pointer-events: none;
   font-family:
     -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;

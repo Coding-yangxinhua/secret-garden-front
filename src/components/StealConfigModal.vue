@@ -126,13 +126,21 @@
             <p class="friend-selection-hint">同时对这些好友进行摸花</p>
             <button class="friend-selector-summary" type="button" @click="openFriendSelector">
               <div class="friend-avatar-stack" aria-hidden="true">
-                <span v-for="selectedFriend in selectedFriendsList.slice(0, 3)" :key="`selected-avatar-${selectedFriend.userId}`" class="friend-avatar">
+                <span
+                  v-for="selectedFriend in selectedFriendsList.slice(0, 3)"
+                  :key="`selected-avatar-${selectedFriend.userId}`"
+                  class="friend-avatar"
+                >
                   {{ selectedFriend.townName?.slice(0, 1) || '?' }}
                 </span>
                 <span class="friend-avatar friend-avatar-add">+</span>
               </div>
               <span class="friend-selector-copy">
-                <strong>{{ selectedFriendsList.length ? `已选择 ${selectedFriendsList.length} 位好友` : '选择指定好友' }}</strong>
+                <strong>{{
+                  selectedFriendsList.length
+                    ? `已选择 ${selectedFriendsList.length} 位好友`
+                    : '选择指定好友'
+                }}</strong>
                 <small>{{ selectedFriendNames || '暂未选择，点击开始选择' }}</small>
               </span>
               <app-icon name="angle-small-right" size="16" color="#A7AAB4" />
@@ -140,18 +148,42 @@
           </div>
 
           <ModernSheet v-model="showFriendSelector" title="选择指定好友">
-            <template #header-actions><span class="friend-sheet-selected-count">已选 {{ tempFriendIds.length }} 人</span></template>
+            <template #header-actions
+              ><span class="friend-sheet-selected-count"
+                >已选 {{ tempFriendIds.length }} 人</span
+              ></template
+            >
             <div class="friend-sheet" data-sheet-scroll>
-              <div class="friend-sheet-search"><app-icon name="search" size="15" color="#86868B" /><input v-model="searchQuery" type="search" placeholder="搜索好友" /></div>
+              <div class="friend-sheet-search">
+                <app-icon name="search" size="15" color="#86868B" /><input
+                  v-model="searchQuery"
+                  type="search"
+                  placeholder="搜索好友"
+                />
+              </div>
               <div class="friend-sheet-list">
-                <button v-for="friend in filteredFriends" :key="`friend-${friend.userId}`" type="button" class="friend-sheet-row" :class="{ selected: tempFriendIds.includes(friend.userId) }" @click="toggleFriendSelection(friend.userId)">
+                <button
+                  v-for="friend in filteredFriends"
+                  :key="`friend-${friend.userId}`"
+                  type="button"
+                  class="friend-sheet-row"
+                  :class="{ selected: tempFriendIds.includes(friend.userId) }"
+                  @click="toggleFriendSelection(friend.userId)"
+                >
                   <span class="friend-sheet-avatar">{{ friend.townName?.slice(0, 1) || '?' }}</span>
                   <span class="friend-sheet-name">{{ friend.townName }}</span>
                   <span class="friend-sheet-check" aria-hidden="true"></span>
                 </button>
-                <div v-if="filteredFriends.length === 0" class="friend-sheet-empty">没有找到匹配的好友</div>
+                <div v-if="filteredFriends.length === 0" class="friend-sheet-empty">
+                  没有找到匹配的好友
+                </div>
               </div>
-              <div class="friend-sheet-actionbar"><span>同时对这些好友进行摸花</span><button type="button" class="friend-sheet-confirm" @click="confirmFriendSelection">完成</button></div>
+              <div class="friend-sheet-actionbar">
+                <span>同时对这些好友进行摸花</span
+                ><button type="button" class="friend-sheet-confirm" @click="confirmFriendSelection">
+                  完成
+                </button>
+              </div>
             </div>
           </ModernSheet>
 
@@ -314,10 +346,12 @@ const selectedFriendsList = computed(() => {
   return props.friends.filter((friend) => editingSteal.value.friendIds.includes(friend.userId))
 })
 
-const selectedFriendNames = computed(() => selectedFriendsList.value
-  .map((friend) => friend.townName)
-  .filter(Boolean)
-  .join('、'))
+const selectedFriendNames = computed(() =>
+  selectedFriendsList.value
+    .map((friend) => friend.townName)
+    .filter(Boolean)
+    .join('、'),
+)
 
 // 计算属性：过滤好友列表
 const filteredFriends = computed(() => {
@@ -781,14 +815,219 @@ const closePopup = () => {
   background: transparent;
 }
 
-.friend-selection-hint { margin: 0 1px 9px; color: #8c8f99; font-size: 12px; line-height: 1.35; }
-.friend-selector-summary { display: flex; width: 100%; min-height: 54px; align-items: center; gap: 11px; padding: 8px 11px; border: 1px solid #e8e9ef; border-radius: 13px; color: #252631; text-align: left; background: #fff; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms ease-out, background-color 150ms ease-out; }
-.friend-selector-summary:active { transform: scale(0.985); border-color: #c4d5e9; background: #fbfdff; }
-.friend-avatar-stack { display: flex; flex: none; padding-left: 2px; }
-.friend-avatar { display: grid; width: 29px; height: 29px; margin-left: -7px; place-items: center; border: 2px solid #fff; border-radius: 50%; color: #fff; background: #8ca8d9; font-size: 10px; font-weight: 700; }
-.friend-avatar:first-child { margin-left: 0; }.friend-avatar:nth-child(2) { background: #c49b7b; }.friend-avatar:nth-child(3) { background: #77ac97; }.friend-avatar-add { color: #5a7da8; background: #eaf3ff; font-size: 16px; }
-.friend-selector-copy { min-width: 0; flex: 1; }.friend-selector-copy strong { display: block; color: #252631; font-size: 14px; font-weight: 640; }.friend-selector-copy small { display: block; margin-top: 2px; overflow: hidden; color: #9295a0; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.friend-sheet-selected-count { color: #5b7fa8; font-size: 13px; font-weight: 620; }.friend-sheet { display: flex; max-height: min(68vh, 560px); flex-direction: column; }.friend-sheet-search { display: flex; height: 42px; align-items: center; gap: 8px; margin: 0 13px 10px; padding: 0 11px; border-radius: 10px; background: #f3f4f6; }.friend-sheet-search input { width: 100%; border: 0; outline: 0; color: #252631; background: transparent; font-size: 14px; }.friend-sheet-search input::placeholder { color: #a5a7b0; }.friend-sheet-list { overflow-y: auto; border-top: 1px solid #f0f0f3; background: #fff; }.friend-sheet-row { display: flex; width: 100%; min-height: 54px; align-items: center; gap: 11px; padding: 8px 17px; border: 0; border-bottom: 1px solid #f0f0f3; color: #292a33; text-align: left; background: transparent; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease-out; }.friend-sheet-row:active { transform: scale(0.985); background: #f7f9fb; }.friend-sheet-row.selected { background: #f8fbff; }.friend-sheet-avatar { display: grid; width: 32px; height: 32px; place-items: center; border-radius: 50%; color: #fff; background: #8ca8d9; font-size: 12px; font-weight: 700; }.friend-sheet-name { flex: 1; font-size: 14px; font-weight: 560; }.friend-sheet-row.selected .friend-sheet-name { color: #356fa9; }.friend-sheet-check { display: grid; width: 21px; height: 21px; place-items: center; border: 1.5px solid #caccd5; border-radius: 7px; opacity: .82; background: transparent; }.friend-sheet-row.selected .friend-sheet-check { border-color: #7698b9; background: #7698b9; }.friend-sheet-check :deep(svg) { opacity: 0; }.friend-sheet-row.selected .friend-sheet-check :deep(svg) { opacity: 1; }.friend-sheet-empty { padding: 25px; color: #989ba5; text-align: center; font-size: 13px; }.friend-sheet-actionbar { display: flex; align-items: center; gap: 12px; padding: 11px 13px calc(13px + env(safe-area-inset-bottom)); border-top: 1px solid #eeeeF2; background: #fff; }.friend-sheet-actionbar > span { flex: 1; color: #8d909a; font-size: 12px; }.friend-sheet-confirm { min-width: 94px; min-height: 42px; border: 0; border-radius: 12px; color: #fff; background: #7698b9; font-size: 14px; font-weight: 650; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), background-color 150ms ease-out; }.friend-sheet-confirm:active { transform: scale(0.97); background: #6388ad; }
+.friend-selection-hint {
+  margin: 0 1px 9px;
+  color: #8c8f99;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.friend-selector-summary {
+  display: flex;
+  width: 100%;
+  min-height: 54px;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 11px;
+  border: 1px solid #e8e9ef;
+  border-radius: 13px;
+  color: #252631;
+  text-align: left;
+  background: #fff;
+  transition:
+    transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    border-color 150ms ease-out,
+    background-color 150ms ease-out;
+}
+.friend-selector-summary:active {
+  transform: scale(0.985);
+  border-color: #c4d5e9;
+  background: #fbfdff;
+}
+.friend-avatar-stack {
+  display: flex;
+  flex: none;
+  padding-left: 2px;
+}
+.friend-avatar {
+  display: grid;
+  width: 29px;
+  height: 29px;
+  margin-left: -7px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  color: #fff;
+  background: #8ca8d9;
+  font-size: 10px;
+  font-weight: 700;
+}
+.friend-avatar:first-child {
+  margin-left: 0;
+}
+.friend-avatar:nth-child(2) {
+  background: #c49b7b;
+}
+.friend-avatar:nth-child(3) {
+  background: #77ac97;
+}
+.friend-avatar-add {
+  color: #5a7da8;
+  background: #eaf3ff;
+  font-size: 16px;
+}
+.friend-selector-copy {
+  min-width: 0;
+  flex: 1;
+}
+.friend-selector-copy strong {
+  display: block;
+  color: #252631;
+  font-size: 14px;
+  font-weight: 640;
+}
+.friend-selector-copy small {
+  display: block;
+  margin-top: 2px;
+  overflow: hidden;
+  color: #9295a0;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.friend-sheet-selected-count {
+  color: #5b7fa8;
+  font-size: 13px;
+  font-weight: 620;
+}
+.friend-sheet {
+  display: flex;
+  max-height: min(68vh, 560px);
+  flex-direction: column;
+}
+.friend-sheet-search {
+  display: flex;
+  height: 42px;
+  align-items: center;
+  gap: 8px;
+  margin: 0 13px 10px;
+  padding: 0 11px;
+  border-radius: 10px;
+  background: #f3f4f6;
+}
+.friend-sheet-search input {
+  width: 100%;
+  border: 0;
+  outline: 0;
+  color: #252631;
+  background: transparent;
+  font-size: 14px;
+}
+.friend-sheet-search input::placeholder {
+  color: #a5a7b0;
+}
+.friend-sheet-list {
+  overflow-y: auto;
+  border-top: 1px solid #f0f0f3;
+  background: #fff;
+}
+.friend-sheet-row {
+  display: flex;
+  width: 100%;
+  min-height: 54px;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 17px;
+  border: 0;
+  border-bottom: 1px solid #f0f0f3;
+  color: #292a33;
+  text-align: left;
+  background: transparent;
+  transition:
+    transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 150ms ease-out;
+}
+.friend-sheet-row:active {
+  transform: scale(0.985);
+  background: #f7f9fb;
+}
+.friend-sheet-row.selected {
+  background: #f8fbff;
+}
+.friend-sheet-avatar {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #8ca8d9;
+  font-size: 12px;
+  font-weight: 700;
+}
+.friend-sheet-name {
+  flex: 1;
+  font-size: 14px;
+  font-weight: 560;
+}
+.friend-sheet-row.selected .friend-sheet-name {
+  color: #356fa9;
+}
+.friend-sheet-check {
+  display: grid;
+  width: 21px;
+  height: 21px;
+  place-items: center;
+  border: 1.5px solid #caccd5;
+  border-radius: 7px;
+  opacity: 0.82;
+  background: transparent;
+}
+.friend-sheet-row.selected .friend-sheet-check {
+  border-color: #7698b9;
+  background: #7698b9;
+}
+.friend-sheet-check :deep(svg) {
+  opacity: 0;
+}
+.friend-sheet-row.selected .friend-sheet-check :deep(svg) {
+  opacity: 1;
+}
+.friend-sheet-empty {
+  padding: 25px;
+  color: #989ba5;
+  text-align: center;
+  font-size: 13px;
+}
+.friend-sheet-actionbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 13px calc(13px + env(safe-area-inset-bottom));
+  border-top: 1px solid #eeeef2;
+  background: #fff;
+}
+.friend-sheet-actionbar > span {
+  flex: 1;
+  color: #8d909a;
+  font-size: 12px;
+}
+.friend-sheet-confirm {
+  min-width: 94px;
+  min-height: 42px;
+  border: 0;
+  border-radius: 12px;
+  color: #fff;
+  background: #7698b9;
+  font-size: 14px;
+  font-weight: 650;
+  transition:
+    transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    background-color 150ms ease-out;
+}
+.friend-sheet-confirm:active {
+  transform: scale(0.97);
+  background: #6388ad;
+}
 
 .selected-friends-container {
   display: flex;
@@ -844,7 +1083,7 @@ const closePopup = () => {
   -webkit-backdrop-filter: blur(40px) saturate(1.5);
   border-radius: 14px;
   box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
-  z-index: 10002;
+  z-index: 1;
   margin-top: 8px;
   border: 0.5px solid rgba(60, 60, 67, 0.12);
   max-height: 300px;
@@ -969,7 +1208,7 @@ const closePopup = () => {
   right: 0;
   bottom: 0;
   background: rgba(0, 0, 0, 0.4);
-  z-index: 10001;
+  z-index: var(--overlay-popup);
   display: flex;
   justify-content: center;
   align-items: center;

@@ -244,6 +244,7 @@ onUnmounted(() => {
 })
 
 const moduleDefs = [
+  { key: 'configImport', label: '配置导入', icon: 'gears', color: '#ff6767', gameId: MODULE_GAME_IDS.enable },
   { key: 'enable', label: '启用配置', icon: 'calendar-clock', color: '#5b8def', gameId: MODULE_GAME_IDS.enable },
   { key: 'plant', label: '自动种植', icon: 'breed', color: '#5fcb8a', gameId: MODULE_GAME_IDS.plant },
   { key: 'order', label: '订单管理', icon: 'order', color: '#f5a623', gameId: MODULE_GAME_IDS.order },
@@ -270,6 +271,7 @@ const filteredModules = computed(() =>
 )
 
 const moduleIconMap = {
+  configImport: 'file-edit',
   enable: 'calendar-clock',
   plant: 'breed',
   order: 'order',
@@ -291,6 +293,7 @@ function selectModule(key) {
   localStorage.setItem(STORAGE_KEY, key)
   showPanel.value = false
 }
+
 </script>
 
 <style scoped>

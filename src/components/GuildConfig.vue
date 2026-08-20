@@ -349,22 +349,24 @@
         />
 
         <div v-if="localConfig.race.accepts.includes(3)" class="race-friend-scope">
-          <div class="apple-sub-header popup-section-label">
-            <app-icon name="friends-o" size="14" color="#86868B" />
-            <span>他人升级范围</span>
+          <div class="race-friend-scope-heading">
+            <app-icon name="users" size="15" color="#8a8d98" />
+            <span>升级来源</span>
           </div>
-          <p class="race-friend-hint">留空表示接取所有其他人升级的任务</p>
           <button class="race-friend-summary" type="button" @click="openRaceFriendSelector">
-            <div class="race-friend-avatar-stack" aria-hidden="true">
-              <span v-for="friend in selectedRaceFriends.slice(0, 3)" :key="friend.userId" class="race-friend-avatar">
-                {{ friend.townName?.slice(0, 1) || '?' }}
-              </span>
-              <span class="race-friend-avatar race-friend-avatar-add">+</span>
+            <div class="race-friend-summary-mark" aria-hidden="true">
+              <app-icon v-if="selectedRaceFriends.length === 0" name="users" size="17" color="#7d8190" />
+              <div v-else class="race-friend-avatar-stack">
+                <span v-for="friend in selectedRaceFriends.slice(0, 2)" :key="friend.userId" class="race-friend-avatar">
+                  {{ friend.townName?.slice(0, 1) || '?' }}
+                </span>
+              </div>
             </div>
             <span class="race-friend-copy">
-              <strong>{{ selectedRaceFriends.length ? `已指定 ${selectedRaceFriends.length} 位好友` : '所有其他人' }}</strong>
-              <small>{{ selectedRaceFriendNames || '点击选择指定好友' }}</small>
+              <strong>{{ selectedRaceFriends.length ? `指定 ${selectedRaceFriends.length} 位好友` : '所有其他人' }}</strong>
+              <small>{{ selectedRaceFriendNames || '未限定好友' }}</small>
             </span>
+            <span class="race-friend-action">选择</span>
             <app-icon name="angle-small-right" size="16" color="#A7AAB4" />
           </button>
         </div>
@@ -825,16 +827,17 @@ const onTaskStatusesChange = (newMap) => {
   max-width: 100%;
 }
 
-.race-friend-scope { margin: -2px 0 12px; padding: 0 12px 12px; border: 1px solid rgba(180, 160, 180, 0.22); border-top: 0; border-radius: 0 0 12px 12px; background: rgba(250, 248, 250, 0.55); }
-.race-friend-hint { margin: 2px 0 8px; color: #8e8e93; font-size: 12px; }
-.race-friend-summary { display: flex; width: 100%; min-height: 54px; align-items: center; gap: 11px; padding: 8px 11px; border: 1px solid #e8e9ef; border-radius: 13px; color: #252631; text-align: left; background: #fff; transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms ease-out, background-color 150ms ease-out; }
-.race-friend-summary:active { transform: scale(0.985); border-color: #c4d5e9; background: #fbfdff; }
-.race-friend-avatar-stack { display: flex; min-width: 54px; padding-left: 6px; }
-.race-friend-avatar { display: inline-flex; width: 28px; height: 28px; align-items: center; justify-content: center; margin-left: -6px; border: 2px solid #fff; border-radius: 50%; color: #596579; font-size: 12px; font-weight: 600; background: #edf2f7; }
-.race-friend-avatar-add { color: #7c8798; background: #f4f5f7; }
+.race-friend-scope { margin: 4px 0 14px; padding: 10px; border: 1px solid rgba(60, 60, 67, 0.07); border-radius: 10px; background: rgba(255, 103, 103, 0.028); }
+.race-friend-scope-heading { display: flex; align-items: center; gap: 6px; padding: 1px 3px 8px; color: #6c6f79; font-size: 12px; font-weight: 600; }
+.race-friend-summary { display: flex; width: 100%; min-height: 48px; align-items: center; gap: 10px; padding: 7px 8px; border: 1px solid transparent; border-radius: 8px; color: #252631; text-align: left; background: rgba(255, 255, 255, 0.72); transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), border-color 150ms ease-out, background-color 150ms ease-out; }
+.race-friend-summary:active { transform: scale(0.985); border-color: rgba(255, 103, 103, 0.25); background: #fff; }
+.race-friend-summary-mark { display: flex; width: 32px; height: 32px; flex: 0 0 32px; align-items: center; justify-content: center; border-radius: 9px; background: rgba(110, 117, 137, 0.075); }
+.race-friend-avatar-stack { display: flex; padding-left: 5px; }
+.race-friend-avatar { display: inline-flex; width: 27px; height: 27px; align-items: center; justify-content: center; margin-left: -5px; border: 2px solid #fff; border-radius: 50%; color: #596579; font-size: 11px; font-weight: 600; background: #e8edf4; }
 .race-friend-copy { min-width: 0; flex: 1; }
-.race-friend-copy strong { display: block; font-size: 14px; font-weight: 640; }
+.race-friend-copy strong { display: block; font-size: 14px; font-weight: 620; }
 .race-friend-copy small { display: block; margin-top: 2px; overflow: hidden; color: #9295a0; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.race-friend-action { color: #8a8d98; font-size: 12px; }
 .race-sheet-selected-count { color: #8e8e93; font-size: 12px; }
 .race-friend-sheet { display: flex; max-height: min(72vh, 620px); flex-direction: column; padding: 0 16px env(safe-area-inset-bottom, 12px); }
 .race-friend-search { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 10px; background: rgba(118, 118, 128, 0.1); }

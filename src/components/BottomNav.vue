@@ -1,247 +1,251 @@
 <template>
   <Teleport to="body">
-  <div class="bottom-nav">
-    <div class="nav-container">
-      <!-- 保存配置 -->
-      <div class="nav-item save-nav-item" @click="emit('saveConfig')">
-        <div class="save-icon-wrap">
-          <cute-icon name="save"></cute-icon>
-          <button
-            v-if="configChanges.length"
-            type="button"
-            class="config-change-badge"
-            :aria-label="`查看 ${configChanges.length} 项未保存配置`"
-            @click.stop="showConfigChanges = true"
-          >
-            {{ configChanges.length > 99 ? '99+' : configChanges.length }}
+    <div class="bottom-nav">
+      <div class="nav-container">
+        <!-- 保存配置 -->
+        <div class="nav-item save-nav-item" @click="emit('saveConfig')">
+          <div class="save-icon-wrap">
+            <cute-icon name="save"></cute-icon>
+            <button
+              v-if="configChanges.length"
+              type="button"
+              class="config-change-badge"
+              :aria-label="`查看 ${configChanges.length} 项未保存配置`"
+              @click.stop="showConfigChanges = true"
+            >
+              {{ configChanges.length > 99 ? '99+' : configChanges.length }}
+            </button>
+          </div>
+          <span>保存配置</span>
+        </div>
+
+        <!-- 日志 -->
+        <div class="nav-item" @click="emit('toLog')">
+          <cute-icon name="log" />
+          <span>日志</span>
+        </div>
+
+        <!-- 占位 -->
+        <div class="nav-item">
+          <span></span>
+        </div>
+
+        <!-- 中心大按钮 -->
+        <div
+          class="nav-center-item"
+          :class="{ disabled: actionPending }"
+          @click="handleTriggerRobot"
+        >
+          <van-loading
+            v-if="showActionLoading"
+            class="nav-action-state-icon"
+            type="spinner"
+            size="24"
+            :color="actionColor"
+          />
+          <app-icon
+            v-else-if="actionIcon === 'warning-o'"
+            class="nav-action-state-icon"
+            :name="actionIcon"
+            :color="actionColor"
+            size="24"
+          />
+          <cute-icon v-else :name="actionIcon" :color="actionColor" size="24" />
+          <span>{{ actionLabel }}</span>
+        </div>
+
+        <div
+          class="nav-mode-tether"
+          :class="{
+            active: isBatchOperate,
+            dragging: actionDragging,
+            armed: actionPullArmed,
+            disabled: actionPending,
+          }"
+          :style="actionDragStyle"
+        >
+          <div class="nav-mode-tether-arm">
+            <span class="nav-mode-tether-line" aria-hidden="true"></span>
+            <button
+              type="button"
+              class="nav-mode-pull-ring"
+              :aria-label="
+                isBatchOperate
+                  ? '当前为批量操作，移动端按住圆环向右上拉，电脑双击圆环切换为单个账号'
+                  : '当前为单个操作，移动端按住圆环向右上拉，电脑双击圆环切换为批量账号'
+              "
+              @click.stop="handleModeClick"
+              @dblclick.stop="handleModeDoubleClick"
+              @pointerdown="onActionPointerDown"
+              @pointermove="onActionPointerMove"
+              @pointerup="onActionPointerUp"
+              @pointercancel="onActionPointerCancel"
+              @lostpointercapture="onActionPointerLostCapture"
+            >
+              <span class="nav-mode-pull-ring-shape" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 更多 -->
+        <div class="nav-item" data-guide="more-entry" @click.stop="showMoreMenu = !showMoreMenu">
+          <cute-icon name="more" />
+          <span>更多</span>
+        </div>
+
+        <!-- 用户 -->
+        <div class="nav-item user-nav-item" data-guide="login-entry" @click="handleUserAction">
+          <cute-icon :name="systemUser ? 'user' : 'login'" />
+          <span class="user-status-text">{{ systemUser ? '个人中心' : '登录' }}</span>
+        </div>
+      </div>
+
+      <!-- 🍎 更多菜单 – iOS 17 Sheet -->
+      <ModernSheet v-model="showMoreMenu" title="更多功能">
+        <div class="more-sheet-content">
+          <section class="more-menu-section" aria-labelledby="more-account-title">
+            <h3 id="more-account-title" class="more-menu-section-title">账号与授权</h3>
+            <div class="more-menu-items">
+              <div class="more-menu-item" @click="openAccountModal">
+                <div class="more-menu-item-icon">
+                  <cute-icon name="user-link" size="20" />
+                </div>
+                <span class="more-menu-item-text">账号绑定</span>
+              </div>
+              <div class="more-menu-item" @click="openTradeAuthorization">
+                <div class="more-menu-item-icon">
+                  <cute-icon name="refer" size="20" />
+                </div>
+                <span class="more-menu-item-text">交易授权</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="more-menu-section" aria-labelledby="more-benefit-title">
+            <h3 id="more-benefit-title" class="more-menu-section-title">权益与福利</h3>
+            <div class="more-menu-items">
+              <div class="more-menu-item" @click="openGroupBindPanel">
+                <div class="more-menu-item-icon">
+                  <cute-icon name="vip" size="20" />
+                </div>
+                <span class="more-menu-item-text">开卡购买</span>
+                <span v-if="groupBindUnreadBadge" class="menu-badge-sheet">{{
+                  groupBindUnreadBadge
+                }}</span>
+              </div>
+              <div class="more-menu-item" @click="openExchangeModal">
+                <div class="more-menu-item-icon">
+                  <cute-icon name="gift-voucher" size="20" />
+                </div>
+                <span class="more-menu-item-text">兑换码兑换</span>
+              </div>
+              <div class="more-menu-item" @click="openInvitationPanel">
+                <div class="more-menu-item-icon">
+                  <cute-icon name="users" size="20" />
+                </div>
+                <span class="more-menu-item-text">邀请有礼</span>
+              </div>
+              <div class="more-menu-item" @click="openActivityPanel">
+                <div class="more-menu-item-icon">
+                  <cute-icon name="gift" size="20" />
+                </div>
+                <span class="more-menu-item-text">活动</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="more-menu-section" aria-labelledby="more-help-title">
+            <h3 id="more-help-title" class="more-menu-section-title">帮助</h3>
+            <div class="more-menu-items">
+              <div class="more-menu-item" @click="openFeedback">
+                <div class="more-menu-item-icon">
+                  <cute-icon name="notes" size="20" />
+                </div>
+                <span class="more-menu-item-text">问题反馈</span>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <div class="modern-sheet-safe-bottom"></div>
+      </ModernSheet>
+
+      <ModernSheet v-model="showConfigChanges" title="未保存的配置">
+        <div class="config-change-sheet" data-sheet-scroll>
+          <div class="config-change-summary" role="status">
+            <span class="config-change-summary-count">{{ configChanges.length }}</span>
+            <div>
+              <strong>项配置等待保存</strong>
+              <span>确认后将同步到当前游戏账号</span>
+            </div>
+          </div>
+          <ConfigChangeDetails :changes="configChanges" :game-id="gameId" />
+        </div>
+        <div class="config-change-actions">
+          <button type="button" class="config-change-save" @click="saveFromChangeSheet">
+            保存 {{ configChanges.length }} 项修改
           </button>
         </div>
-        <span>保存配置</span>
-      </div>
+        <div class="modern-sheet-safe-bottom"></div>
+      </ModernSheet>
 
-      <!-- 日志 -->
-      <div class="nav-item" @click="emit('toLog')">
-        <cute-icon name="log" />
-        <span>日志</span>
-      </div>
+      <!-- 🍎 兑换码兑换 Sheet -->
+      <ExchangeSheet
+        ref="exchangeSheetRef"
+        :default-open-id="exchangeDefaultOpenId"
+        @exchange-success="handleExchangeSuccess"
+      />
 
-      <!-- 占位 -->
-      <div class="nav-item">
-        <span></span>
-      </div>
+      <!-- 🍎 账号绑定 Sheet -->
+      <AccountBindSheet ref="accountBindSheetRef" @account-updated="handleAccountUpdated" />
 
-      <!-- 中心大按钮 -->
-      <div
-        class="nav-center-item"
-        :class="{ disabled: actionPending }"
-        @click="handleTriggerRobot"
+      <TradeAuthorizationSheet v-model="showTradeAuthorization" />
+
+      <ModernSheet v-model="showInvitationPanel" title="邀请有礼">
+        <InvitationPanel />
+        <div class="modern-sheet-safe-bottom"></div>
+      </ModernSheet>
+
+      <van-popup
+        v-model:show="showActivityPanel"
+        :teleport="'body'"
+        :z-index="OVERLAY_LAYER.POPUP"
+        :position="isMobile ? 'bottom' : 'right'"
+        :style="
+          isMobile
+            ? { height: '60%', borderRadius: '20px 20px 0 0' }
+            : { width: '420px', height: '100%' }
+        "
+        round
+        closeable
+        @close="showActivityPanel = false"
       >
-        <van-loading
-          v-if="showActionLoading"
-          class="nav-action-state-icon"
-          type="spinner"
-          size="24"
-          :color="actionColor"
-        />
-        <app-icon
-          v-else-if="actionIcon === 'warning-o'"
-          class="nav-action-state-icon"
-          :name="actionIcon"
-          :color="actionColor"
-          size="24"
-        />
-        <cute-icon v-else :name="actionIcon" :color="actionColor" size="24" />
-        <span>{{ actionLabel }}</span>
-      </div>
-
-      <div
-        class="nav-mode-tether"
-        :class="{
-          active: isBatchOperate,
-          dragging: actionDragging,
-          armed: actionPullArmed,
-          disabled: actionPending,
-        }"
-        :style="actionDragStyle"
-      >
-        <div class="nav-mode-tether-arm">
-          <span class="nav-mode-tether-line" aria-hidden="true"></span>
-          <button
-            type="button"
-            class="nav-mode-pull-ring"
-            :aria-label="isBatchOperate ? '当前为批量操作，移动端按住圆环向右上拉，电脑双击圆环切换为单个账号' : '当前为单个操作，移动端按住圆环向右上拉，电脑双击圆环切换为批量账号'"
-            @click.stop="handleModeClick"
-            @dblclick.stop="handleModeDoubleClick"
-            @pointerdown="onActionPointerDown"
-            @pointermove="onActionPointerMove"
-            @pointerup="onActionPointerUp"
-            @pointercancel="onActionPointerCancel"
-            @lostpointercapture="onActionPointerLostCapture"
-          >
-            <span class="nav-mode-pull-ring-shape" aria-hidden="true"></span>
-          </button>
+        <div class="activity-panel-wrapper">
+          <div class="panel-header">
+            <h4>🎁活动</h4>
+          </div>
+          <ExtraRewardPanel @go-purchase="goToPurchaseFromActivity" />
         </div>
-      </div>
+      </van-popup>
 
-      <!-- 更多 -->
-      <div class="nav-item" data-guide="more-entry" @click.stop="showMoreMenu = !showMoreMenu">
-        <cute-icon name="more" />
-        <span>更多</span>
-      </div>
+      <!-- 🍎 开卡购买 – ModernSheet（iOS 17 风格） -->
+      <ModernSheet v-model="showGroupBindPanel" title="开卡购买">
+        <div class="group-bind-sheet-content">
+          <GroupBindCard @go-exchange="onGroupBindGoExchange" />
+        </div>
+        <div class="modern-sheet-safe-bottom"></div>
+      </ModernSheet>
 
-      <!-- 用户 -->
-      <div class="nav-item user-nav-item" data-guide="login-entry" @click="handleUserAction">
-        <cute-icon :name="systemUser ? 'user' : 'login'" />
-        <span class="user-status-text">{{ systemUser ? '个人中心' : '登录' }}</span>
-      </div>
+      <!-- 🍎 个人中心 – 内嵌编辑功能的子组件 -->
+      <UserProfileSheet v-model="showUserMenu" @logout="logout" />
     </div>
-
-    <!-- 🍎 更多菜单 – iOS 17 Sheet -->
-    <ModernSheet v-model="showMoreMenu" title="更多功能">
-      <div class="more-sheet-content">
-        <section class="more-menu-section" aria-labelledby="more-account-title">
-          <h3 id="more-account-title" class="more-menu-section-title">账号与授权</h3>
-          <div class="more-menu-items">
-          <div class="more-menu-item" @click="openAccountModal">
-            <div class="more-menu-item-icon">
-              <cute-icon name="user-link" size="20" />
-            </div>
-            <span class="more-menu-item-text">账号绑定</span>
-          </div>
-          <div class="more-menu-item" @click="openTradeAuthorization">
-            <div class="more-menu-item-icon">
-              <cute-icon name="refer" size="20" />
-            </div>
-            <span class="more-menu-item-text">交易授权</span>
-          </div>
-          </div>
-        </section>
-
-        <section class="more-menu-section" aria-labelledby="more-benefit-title">
-          <h3 id="more-benefit-title" class="more-menu-section-title">权益与福利</h3>
-          <div class="more-menu-items">
-          <div class="more-menu-item" @click="openGroupBindPanel">
-            <div class="more-menu-item-icon">
-              <cute-icon name="vip" size="20" />
-            </div>
-            <span class="more-menu-item-text">开卡购买</span>
-            <span v-if="groupBindUnreadBadge" class="menu-badge-sheet">{{
-              groupBindUnreadBadge
-            }}</span>
-          </div>
-          <div class="more-menu-item" @click="openExchangeModal">
-            <div class="more-menu-item-icon">
-              <cute-icon name="gift-voucher" size="20" />
-            </div>
-            <span class="more-menu-item-text">兑换码兑换</span>
-          </div>
-          <div class="more-menu-item" @click="openInvitationPanel">
-            <div class="more-menu-item-icon">
-              <cute-icon name="users" size="20" />
-            </div>
-            <span class="more-menu-item-text">邀请有礼</span>
-          </div>
-          <div class="more-menu-item" @click="openActivityPanel">
-            <div class="more-menu-item-icon">
-              <cute-icon name="gift" size="20" />
-            </div>
-            <span class="more-menu-item-text">活动</span>
-          </div>
-          </div>
-        </section>
-
-        <section class="more-menu-section" aria-labelledby="more-help-title">
-          <h3 id="more-help-title" class="more-menu-section-title">帮助</h3>
-          <div class="more-menu-items">
-          <div class="more-menu-item" @click="openFeedback">
-            <div class="more-menu-item-icon">
-              <cute-icon name="notes" size="20" />
-            </div>
-            <span class="more-menu-item-text">问题反馈</span>
-          </div>
-          </div>
-        </section>
-
-      </div>
-
-      <div class="modern-sheet-safe-bottom"></div>
-    </ModernSheet>
-
-    <ModernSheet v-model="showConfigChanges" title="未保存的配置">
-      <div class="config-change-sheet" data-sheet-scroll>
-        <div class="config-change-summary" role="status">
-          <span class="config-change-summary-count">{{ configChanges.length }}</span>
-          <div>
-            <strong>项配置等待保存</strong>
-            <span>确认后将同步到当前游戏账号</span>
-          </div>
-        </div>
-        <ConfigChangeDetails :changes="configChanges" :game-id="gameId" />
-      </div>
-      <div class="config-change-actions">
-        <button type="button" class="config-change-save" @click="saveFromChangeSheet">
-          保存 {{ configChanges.length }} 项修改
-        </button>
-      </div>
-      <div class="modern-sheet-safe-bottom"></div>
-    </ModernSheet>
-
-    <!-- 🍎 兑换码兑换 Sheet -->
-    <ExchangeSheet
-      ref="exchangeSheetRef"
-      :default-open-id="exchangeDefaultOpenId"
-      @exchange-success="handleExchangeSuccess"
-    />
-
-    <!-- 🍎 账号绑定 Sheet -->
-    <AccountBindSheet ref="accountBindSheetRef" @account-updated="handleAccountUpdated" />
-
-    <TradeAuthorizationSheet v-model="showTradeAuthorization" />
-
-    <ModernSheet v-model="showInvitationPanel" title="邀请有礼">
-      <InvitationPanel />
-      <div class="modern-sheet-safe-bottom"></div>
-    </ModernSheet>
-
-    <van-popup
-      v-model:show="showActivityPanel"
-      :teleport="'body'"
-      :z-index="5000"
-      :position="isMobile ? 'bottom' : 'right'"
-      :style="
-        isMobile
-          ? { height: '60%', borderRadius: '20px 20px 0 0' }
-          : { width: '420px', height: '100%' }
-      "
-      round
-      closeable
-      @close="showActivityPanel = false"
-    >
-      <div class="activity-panel-wrapper">
-        <div class="panel-header">
-          <h4>🎁活动</h4>
-        </div>
-        <ExtraRewardPanel @go-purchase="goToPurchaseFromActivity" />
-      </div>
-    </van-popup>
-
-    <!-- 🍎 开卡购买 – ModernSheet（iOS 17 风格） -->
-    <ModernSheet v-model="showGroupBindPanel" title="开卡购买">
-      <div class="group-bind-sheet-content">
-        <GroupBindCard @go-exchange="onGroupBindGoExchange" />
-      </div>
-      <div class="modern-sheet-safe-bottom"></div>
-    </ModernSheet>
-
-    <!-- 🍎 个人中心 – 内嵌编辑功能的子组件 -->
-    <UserProfileSheet v-model="showUserMenu" @logout="logout" />
-  </div>
   </Teleport>
 </template>
 
 <script setup>
 import { ref, watch, computed, nextTick, onUnmounted } from 'vue'
 import { showNotify } from 'vant'
+import { OVERLAY_LAYER } from '@/utils/overlayLayers'
 import router from '@/router'
 import { storeToRefs } from 'pinia'
 import { useUserStore } from '@/stores/user'
@@ -270,12 +274,12 @@ const openTradeAuthorization = () => {
   showTradeAuthorization.value = true
 }
 
-const handleAccountUpdated = () => {
-  // 账号列表更新后触发父级刷新（无需额外操作）
+const handleAccountUpdated = (event) => {
+  emit('account-updated', event)
 }
 
-const handleExchangeSuccess = () => {
-  emit('saveConfig')
+const handleExchangeSuccess = (event) => {
+  emit('account-data-updated', event)
 }
 
 // 原有 props 和 emits
@@ -286,7 +290,14 @@ const props = defineProps({
   configChanges: { type: Array, default: () => [] },
   gameId: { type: [String, Number], default: '' },
 })
-const emit = defineEmits(['saveConfig', 'toLog', 'triggerRobot', 'logout'])
+const emit = defineEmits([
+  'saveConfig',
+  'toLog',
+  'triggerRobot',
+  'logout',
+  'account-updated',
+  'account-data-updated',
+])
 const saveFromChangeSheet = () => {
   showConfigChanges.value = false
   emit('saveConfig')
@@ -409,9 +420,8 @@ const onActionPointerMove = (event) => {
   actionPointer.moved = true
   actionDragging.value = true
   const positiveDistance = Math.max(outwardDistance, 0)
-  const resistedDistance = positiveDistance <= 26
-    ? positiveDistance
-    : 26 + (positiveDistance - 26) * 0.34
+  const resistedDistance =
+    positiveDistance <= 26 ? positiveDistance : 26 + (positiveDistance - 26) * 0.34
   actionDragOffset.value = Math.min(resistedDistance, 44)
   actionPullArmed.value = positiveDistance >= 26
   const now = performance.now()
@@ -493,8 +503,8 @@ const sessionAction = computed(() => {
   return canStart ? 'START' : 'DISABLED'
 })
 const actionPending = computed(() => sessionAction.value === 'DISABLED')
-const showActionLoading = computed(() =>
-  props.sessionState?.displayPhase === 'STOPPING' || displayRunningStatus.value === 3,
+const showActionLoading = computed(
+  () => props.sessionState?.displayPhase === 'STOPPING' || displayRunningStatus.value === 3,
 )
 const actionIcon = computed(() => {
   if (sessionAction.value === 'UPDATE_CREDENTIALS') return 'login'
@@ -505,7 +515,8 @@ const actionIcon = computed(() => {
 const actionColor = computed(() => {
   if (sessionAction.value === 'UPDATE_CREDENTIALS') return '#ff6767'
   if (sessionAction.value === 'START') return '#52c41a'
-  if (props.sessionState?.displayPhase === 'STOPPING' || displayRunningStatus.value === 3) return '#ff9500'
+  if (props.sessionState?.displayPhase === 'STOPPING' || displayRunningStatus.value === 3)
+    return '#ff9500'
   if (sessionAction.value === 'DISABLED') return '#d9d9d9'
   return '#ff6767'
 })
@@ -719,7 +730,9 @@ defineExpose({
   border-radius: 9px;
   background: #ff3b30;
   color: #fff;
-  font: 700 10px/1 system-ui, sans-serif;
+  font:
+    700 10px/1 system-ui,
+    sans-serif;
   cursor: pointer;
   box-sizing: border-box;
 }
@@ -796,7 +809,12 @@ defineExpose({
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
     0 3px 9px rgba(214, 73, 83, 0.16);
   color: #fff;
-  font: 600 14px/1 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font:
+    600 14px/1 system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    sans-serif;
   letter-spacing: 0;
   cursor: pointer;
   transition:
@@ -813,8 +831,12 @@ defineExpose({
     0 1px 5px rgba(214, 73, 83, 0.14);
 }
 @media (prefers-reduced-motion: reduce) {
-  .config-change-save { transition: filter 0.12s ease; }
-  .config-change-save:active { transform: none; }
+  .config-change-save {
+    transition: filter 0.12s ease;
+  }
+  .config-change-save:active {
+    transform: none;
+  }
 }
 @media (prefers-reduced-transparency: reduce) {
   .config-change-actions {

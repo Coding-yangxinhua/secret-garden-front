@@ -40,9 +40,11 @@ import {
   Uploader,
   showDialog,
   showNotify,
+  setDialogDefaultOptions,
   setNotifyDefaultOptions,
   showLoadingToast,
   showToast,
+  setToastDefaultOptions,
 } from 'vant'
 import 'vant/es/action-sheet/style'
 import 'vant/es/button/style'
@@ -77,8 +79,11 @@ import 'vant/es/uploader/style'
 
 import CuteIcon from '@/components/CuteIcon.vue'
 import AppIcon from '@/components/AppIcon.vue'
+import { OVERLAY_LAYER } from '@/utils/overlayLayers'
 
-setNotifyDefaultOptions({ zIndex: 6000 })
+setDialogDefaultOptions({ zIndex: OVERLAY_LAYER.DIALOG })
+setNotifyDefaultOptions({ zIndex: OVERLAY_LAYER.FEEDBACK })
+setToastDefaultOptions({ zIndex: OVERLAY_LAYER.FEEDBACK })
 
 const app = createApp(App)
 app.component('cute-icon', CuteIcon)

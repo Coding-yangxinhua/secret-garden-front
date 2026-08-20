@@ -10,7 +10,7 @@
     :overlay-class="'modern-sheet-overlay'"
     :close-on-click-overlay="true"
     :teleport="'body'"
-    :z-index="11000"
+    :z-index="zIndex"
     @closed="$emit('closed')"
     @touchstart="onDragStart"
     @touchmove="onDragMove"
@@ -41,6 +41,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import { OVERLAY_LAYER } from '@/utils/overlayLayers'
 
 const props = defineProps({
   /** v-model 绑定显示/隐藏 */
@@ -50,6 +51,7 @@ const props = defineProps({
   position: { type: String, default: 'bottom' },
   popupStyle: { type: Object, default: () => ({}) },
   popupClass: { type: String, default: '' },
+  zIndex: { type: Number, default: OVERLAY_LAYER.SHEET },
   fill: { type: Boolean, default: false },
   swipeToClose: { type: Boolean, default: true },
 })

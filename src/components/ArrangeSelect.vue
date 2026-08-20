@@ -1,7 +1,11 @@
 <template>
   <div class="flower-select-wrapper">
     <!-- 第一个选择框 -->
-    <div class="custom-select" :class="{ disabled: !options1.length, active: showOptions1 }" ref="selectRef1">
+    <div
+      class="custom-select"
+      :class="{ disabled: !options1.length, active: showOptions1 }"
+      ref="selectRef1"
+    >
       <div class="select-display" @click="toggleOptions(1)">
         <span class="label">{{ selected1 ? getFlowerNameById(selected1) : '第一朵花' }}</span>
         <span class="arrow">{{ showOptions1 ? '▲' : '▼' }}</span>
@@ -76,6 +80,7 @@
 <script setup>
 import { computed, ref, onMounted, onUnmounted, watch, nextTick } from 'vue'
 import flowerUtil from '@/utils/flowerUtil.js'
+import { OVERLAY_LAYER } from '@/utils/overlayLayers'
 
 const props = defineProps({
   gameId: {
@@ -125,7 +130,7 @@ const updateDropdownPosition = (num) => {
     width: Math.min(rect.width, 180) + 'px',
     maxHeight: '220px',
     overflowY: 'auto',
-    zIndex: 99999999,
+    zIndex: OVERLAY_LAYER.POPUP,
     background: '#FFFFFF',
     borderRadius: '8px',
     boxShadow: '0 4px 12px rgba(0,0,0,0.1)',
@@ -264,7 +269,10 @@ onMounted(() => {
   window.addEventListener('click', closeAllOptions)
   window.addEventListener('scroll', handleScroll, true)
 })
-watch(() => props.gameId, (gameId) => flowerUtil.ensureGameMetadata(gameId))
+watch(
+  () => props.gameId,
+  (gameId) => flowerUtil.ensureGameMetadata(gameId),
+)
 onUnmounted(() => {
   window.removeEventListener('click', closeAllOptions)
   window.removeEventListener('scroll', handleScroll, true)
@@ -287,27 +295,27 @@ onUnmounted(() => {
 }
 
 .custom-select.disabled .select-display {
-  background: #F7F8FA;
-  color: #C9CDD4;
+  background: #f7f8fa;
+  color: #c9cdd4;
   cursor: not-allowed;
-  border-color: #E4E6EB;
+  border-color: #e4e6eb;
 }
 
 .select-display {
   height: 36px;
   padding: 0 10px;
-  border: 1px solid #E4E6EB;
+  border: 1px solid #e4e6eb;
   border-radius: 8px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   cursor: pointer;
-  background: #FFFFFF;
+  background: #ffffff;
   gap: 4px;
 }
 
 .select-display:hover {
-  border-color: #54A9FF;
+  border-color: #54a9ff;
 }
 
 .select-display .label {
@@ -320,12 +328,12 @@ onUnmounted(() => {
 
 .arrow {
   font-size: 12px;
-  color: #8B939F;
+  color: #8b939f;
   flex-shrink: 0;
 }
 
 .custom-select.active {
-  z-index: 9999;
+  z-index: var(--overlay-popup);
 }
 
 /* 搜索输入框 */
@@ -348,8 +356,8 @@ onUnmounted(() => {
 }
 
 .select-option:hover {
-  background: #EDF5FF;
-  color: #54A9FF;
+  background: #edf5ff;
+  color: #54a9ff;
 }
 
 /* 全局固定定位下拉框 */
@@ -362,7 +370,7 @@ onUnmounted(() => {
 }
 
 :global(.fixed-dropdown::-webkit-scrollbar-thumb) {
-  background: #DCE0E6;
+  background: #dce0e6;
 }
 
 @keyframes fadeIn {

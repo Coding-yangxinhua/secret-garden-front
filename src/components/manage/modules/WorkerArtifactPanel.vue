@@ -8,8 +8,8 @@
       <button type="button" class="manage-btn manage-btn-primary" @click="openUpload">上传新版本</button>
     </div>
 
-    <div v-if="artifacts.length" class="artifact-list">
-      <div v-for="artifact in artifacts" :key="artifact.versionNo" class="artifact-row">
+    <div v-if="visibleArtifacts.length" class="artifact-list">
+      <div v-for="artifact in visibleArtifacts" :key="artifact.versionNo" class="artifact-row">
         <div>
           <strong>v{{ artifact.versionNo }}</strong>
           <span class="manage-badge" :class="artifact.status === 'READY' ? 'success' : 'danger'">{{ artifact.status }}</span>
@@ -58,6 +58,8 @@
 
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
+import axios from 'axios'
+import { sha256 } from 'js-sha256'
 import { showNotify } from 'vant'
 import request from '@/utils/request'
 import ModernSheet from '@/components/ModernSheet.vue'
@@ -69,6 +71,9 @@ const props = defineProps({
 const emit = defineEmits(['published'])
 
 const artifacts = ref([])
+const visibleArtifacts = computed(() => [...artifacts.value]
+  .sort((left, right) => Number(right.versionNo) - Number(left.versionNo))
+  .slice(0, 3))
 const showSheet = ref(false)
 const mode = ref('upload')
 const selectedArtifact = ref(null)
@@ -78,6 +83,9 @@ const remark = ref('')
 const fileInput = ref(null)
 const submitting = ref(false)
 const MAX_ARTIFACT_SIZE = 160 * 1024 * 1024
+const ARTIFACT_UPLOAD_TIMEOUT = 15 * 60 * 1000
+const uploadProgress = ref(0)
+const HASH_CHUNK_SIZE = 4 * 1024 * 1024
 
 const parseGames = (artifact) => {
   try { return JSON.parse(artifact.affectedGameIds || '[]') } catch { return [] }
@@ -122,7 +130,7 @@ const openDeploy = (artifact) => {
   selectAllTargets()
   showSheet.value = true
 }
-const upload = async () => {
+const legacyUpload = async () => {
   const file = fileInput.value?.files?.[0]
   if (!file) throw new Error('请选择 JAR 文件')
   if (file.size > MAX_ARTIFACT_SIZE) throw new Error('Worker JAR 不能超过 160MB')
@@ -131,11 +139,53 @@ const upload = async () => {
   affectedGameIds.value.forEach((id) => data.append('affectedGameIds', String(id)))
   if (remark.value) data.append('remark', remark.value)
   const res = await request({
-    url: '/manage/worker-artifact/upload', method: 'POST', data, timeout: 120000,
+    url: '/manage/worker-artifact/upload', method: 'POST', data,
+    timeout: ARTIFACT_UPLOAD_TIMEOUT,
     headers: { 'Content-Type': 'multipart/form-data' },
   })
   if (res.code !== 200) throw new Error(res.remark || 'JAR 上传失败')
   return res.data
+}
+const calculateSha256 = async (file) => {
+  if (globalThis.crypto?.subtle) {
+    const digest = await globalThis.crypto.subtle.digest('SHA-256', await file.arrayBuffer())
+    return [...new Uint8Array(digest)]
+      .map((value) => value.toString(16).padStart(2, '0')).join('')
+  }
+
+  const hasher = sha256.create()
+  for (let start = 0; start < file.size; start += HASH_CHUNK_SIZE) {
+    const chunk = await file.slice(start, start + HASH_CHUNK_SIZE).arrayBuffer()
+    hasher.update(new Uint8Array(chunk))
+  }
+  return hasher.hex()
+}
+const upload = async () => {
+  const file = fileInput.value?.files?.[0]
+  if (!file) throw new Error('请选择 JAR 文件')
+  if (file.size > MAX_ARTIFACT_SIZE) throw new Error('Worker JAR 不能超过 160MB')
+  uploadProgress.value = 0
+  const params = new URLSearchParams({ sizeBytes: String(file.size) })
+  affectedGameIds.value.forEach((id) => params.append('affectedGameIds', String(id)))
+  if (remark.value) params.set('remark', remark.value)
+  const init = await request({
+    url: `/manage/worker-artifact/upload/init?${params.toString()}`, method: 'POST',
+  })
+  if (init.code !== 200) throw new Error(init.remark || 'JAR 上传初始化失败')
+  await axios.put(init.data.uploadUrl, file, {
+    timeout: ARTIFACT_UPLOAD_TIMEOUT,
+    headers: { 'Content-Type': 'application/java-archive' },
+    onUploadProgress: (event) => {
+      if (event.total) uploadProgress.value = Math.round(event.loaded * 100 / event.total)
+    },
+  })
+  const sha256 = await calculateSha256(file)
+  const complete = await request({
+    url: `/manage/worker-artifact/${init.data.versionNo}/upload/complete`, method: 'POST',
+    params: { sha256, sizeBytes: file.size },
+  })
+  if (complete.code !== 200) throw new Error(complete.remark || 'JAR 上传校验失败')
+  return complete.data
 }
 const publish = async (artifact) => {
   const res = await request({

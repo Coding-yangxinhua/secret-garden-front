@@ -36,110 +36,114 @@
       <div class="config-wrapper" v-if="currentUser?.id != null && config">
         <!-- 已绑定账号始终可以编辑配置；订阅资格只在启动时校验。 -->
         <SwipeModule
-            v-model="selectedModule"
-            v-model:direction="swipeDirection"
-            :game-id="currentUser.gameId"
-            :module-defs="visibleSwipeModules"
-          >
-            <template #enable>
-              <LoginConfig
-                v-model:login="config.login"
-                :current-user="currentUser"
-                :next-run-time="nextRunTime"
-                :schedule-time-info="accountInfo.scheduleTimeInfo"
-                @get-config="getRuntimeState"
-                :key="currentUser?.id"
-              />
-            </template>
-            <template #plant>
-              <PlantConfig
-                v-model:plantConfig="plantConfig"
-                :currentUser="currentUser"
-                :availableSeeds="availableSeeds"
-              />
-            </template>
-            <template #order>
-              <OrderConfig v-model="orderConfig" :currentUser="currentUser" />
-            </template>
-            <template #alt>
-              <AltConfig
-                v-model:autoAccept="config.autoAccept"
-                v-model:userAlts="accountInfo.userAlts"
-                :currentUser="currentUser"
-                :friends="friends"
-              />
-            </template>
-            <template #stealFlower>
-              <StealFlowerConfig
-                v-model="stealFlowerConfig"
-                :currentUser="currentUser"
-                :friends="friends"
-                :availableSeeds="availableSeeds"
-                :currentUserId="currentUserId"
-              />
-            </template>
-            <template #steal>
-              <StealConfig
-                :user="currentUser"
-                :config="config"
-                :friends="currentUser.gameUser.friends || []"
-                :expand-states="expandStates"
-                @update:config="handleConfigUpdate"
-                @update-expand-states="handleExpandStateUpdate"
-              />
-            </template>
-            <template #shop>
-              <ShopConfig
-                v-model="shopConfig"
-                :currentUser="currentUser"
-                :friends="friends"
-                :availableSeeds="availableSeeds"
-              />
-            </template>
-            <template #guild>
-              <GuildConfig
-                :user="currentUser"
-                :config="config"
-                :friends="currentUser.gameUser?.friends || []"
-                :expand-states="expandStates"
-                @update:config="handleConfigUpdate"
-                @update-expand-states="handleExpandStateUpdate"
-              />
-            </template>
-            <template #exchangeCode>
-              <ExchangeCodeConfig
-                v-model:autoExchange="config.autoExchange"
-              />
-            </template>
-            <template #activity>
-              <ActivityConfig
-                :user="currentUser"
-                :config="config"
-                :expand-states="expandStates"
-                @update:config="handleConfigUpdate"
-                @update-expand-states="handleExpandStateUpdate"
-              />
-            </template>
-            <template #autoAd>
-              <AutoAdConfig
-                :user="currentUser"
-                :config="config"
-                :expand-states="expandStates"
-                @update:config="handleConfigUpdate"
-                @update-expand-states="handleExpandStateUpdate"
-              />
-            </template>
-            <template #other>
-              <OtherConfig
-                :user="currentUser"
-                :config="config"
-                :expand-states="expandStates"
-                @update:config="handleConfigUpdate"
-                @update-expand-states="handleExpandStateUpdate"
-              />
-            </template>
+          v-model="selectedModule"
+          v-model:direction="swipeDirection"
+          :game-id="currentUser.gameId"
+          :module-defs="visibleSwipeModules"
+        >
+          <template #configImport>
+            <ConfigApplyCard
+              :accounts="systemUser.otherUsers"
+              :current-user-id="currentUser.id"
+              @apply="applyImportedConfig"
+            />
+          </template>
+          <template #enable>
+            <LoginConfig
+              v-model:login="config.login"
+              :current-user="currentUser"
+              :next-run-time="nextRunTime"
+              :schedule-time-info="accountInfo.scheduleTimeInfo"
+              @get-config="getRuntimeState"
+              :key="currentUser?.id"
+            />
+          </template>
+          <template #plant>
+            <PlantConfig
+              v-model:plantConfig="plantConfig"
+              :currentUser="currentUser"
+              :availableSeeds="availableSeeds"
+            />
+          </template>
+          <template #order>
+            <OrderConfig v-model="orderConfig" :currentUser="currentUser" />
+          </template>
+          <template #alt>
+            <AltConfig
+              v-model:autoAccept="config.autoAccept"
+              v-model:userAlts="accountInfo.userAlts"
+              :currentUser="currentUser"
+              :friends="friends"
+            />
+          </template>
+          <template #stealFlower>
+            <StealFlowerConfig
+              v-model="stealFlowerConfig"
+              :currentUser="currentUser"
+              :friends="friends"
+              :availableSeeds="availableSeeds"
+              :currentUserId="currentUserId"
+            />
+          </template>
+          <template #steal>
+            <StealConfig
+              :user="currentUser"
+              :config="config"
+              :friends="currentUser.gameUser.friends || []"
+              :expand-states="expandStates"
+              @update:config="handleConfigUpdate"
+              @update-expand-states="handleExpandStateUpdate"
+            />
+          </template>
+          <template #shop>
+            <ShopConfig
+              v-model="shopConfig"
+              :currentUser="currentUser"
+              :friends="friends"
+              :availableSeeds="availableSeeds"
+            />
+          </template>
+          <template #guild>
+            <GuildConfig
+              :user="currentUser"
+              :config="config"
+              :friends="currentUser.gameUser?.friends || []"
+              :expand-states="expandStates"
+              @update:config="handleConfigUpdate"
+              @update-expand-states="handleExpandStateUpdate"
+            />
+          </template>
+          <template #exchangeCode>
+            <ExchangeCodeConfig v-model:autoExchange="config.autoExchange" />
+          </template>
+          <template #activity>
+            <ActivityConfig
+              :user="currentUser"
+              :config="config"
+              :expand-states="expandStates"
+              @update:config="handleConfigUpdate"
+              @update-expand-states="handleExpandStateUpdate"
+            />
+          </template>
+          <template #autoAd>
+            <AutoAdConfig
+              :user="currentUser"
+              :config="config"
+              :expand-states="expandStates"
+              @update:config="handleConfigUpdate"
+              @update-expand-states="handleExpandStateUpdate"
+            />
+          </template>
+          <template #other>
+            <OtherConfig
+              :user="currentUser"
+              :config="config"
+              :expand-states="expandStates"
+              @update:config="handleConfigUpdate"
+              @update-expand-states="handleExpandStateUpdate"
+            />
+          </template>
         </SwipeModule>
-
       </div>
 
       <!-- 只要绑定账号即可切换配置模块。 -->
@@ -172,6 +176,8 @@
       @go-to-profile="goToProfile"
       @go-to-security="goToSecurity"
       @logout="logout"
+      @account-updated="handleAccountUpdated"
+      @account-data-updated="refreshAccountSnapshot"
     />
     <NotificationPanel
       v-model="showMessageCenter"
@@ -198,6 +204,7 @@ import { filterVisibleGameIds, isGameVisible } from '@/config/gameVisibility'
 import { MODULE_GAME_IDS } from '@/config/moduleAvailability'
 import { buildConfigChanges } from '@/utils/configDiff'
 import { getSavedSwipeDirection } from '@/utils/swipeNavigation'
+import { OVERLAY_LAYER } from '@/utils/overlayLayers'
 
 // 异步加载组件（按需加载，减少首屏 JS 体积）
 const VersionChecker = defineAsyncComponent(() => import('@/components/VersionChecker.vue'))
@@ -215,6 +222,7 @@ const StealFlowerConfig = defineAsyncComponent(() => import('@/components/StealF
 const ShopConfig = defineAsyncComponent(() => import('@/components/ShopConfig.vue'))
 const ExchangeCodeConfig = defineAsyncComponent(() => import('@/components/ExchangeCodeConfig.vue'))
 const ModuleSelector = defineAsyncComponent(() => import('@/components/ModuleSelector.vue'))
+const ConfigApplyCard = defineAsyncComponent(() => import('@/components/ConfigApplyCard.vue'))
 
 const userStore = useUserStore()
 const { userInfo: systemUserLocal } = storeToRefs(userStore)
@@ -302,27 +310,25 @@ const expandStates = ref({})
 const allFlowers = flowerUtil.getAllFlowers()
 
 // 系统用户
-const systemUser = computed(
-  () => {
-    const user = accountInfo.value.systemUser
-    if (!user) {
-      return {
+const systemUser = computed(() => {
+  const user = accountInfo.value.systemUser
+  if (!user) {
+    return {
       otherUsers: [],
       currentUser: null,
       times: {},
       userName: '',
       nickName: '',
-      }
     }
-    const otherUsers = (user.otherUsers || []).filter((otherUser) => isGameVisible(otherUser.gameId))
-    const currentUser = isGameVisible(user.currentUser?.gameId) ? user.currentUser : null
-    return {
-      ...user,
-      otherUsers,
-      currentUser,
-    }
-  },
-)
+  }
+  const otherUsers = (user.otherUsers || []).filter((otherUser) => isGameVisible(otherUser.gameId))
+  const currentUser = isGameVisible(user.currentUser?.gameId) ? user.currentUser : null
+  return {
+    ...user,
+    otherUsers,
+    currentUser,
+  }
+})
 
 const currentUser = computed(
   () =>
@@ -340,9 +346,7 @@ watch(
   { immediate: true },
 )
 
-const config = computed(
-  () => accountInfo.value.config,
-)
+const config = computed(() => accountInfo.value.config)
 
 const gameId = computed(() => currentUser.value.gameId)
 
@@ -366,9 +370,7 @@ const currentSubscriptionUnavailable = computed(() => {
 
 const shouldShowSetupGuide = computed(() => configGetCode.value === 204)
 
-const showLoginSetupGuideCard = computed(
-  () => shouldShowSetupGuide.value && !systemUserLocal.value,
-)
+const showLoginSetupGuideCard = computed(() => shouldShowSetupGuide.value && !systemUserLocal.value)
 
 const showBindSetupGuideCard = computed(
   () => systemUserLocal.value && !systemUser.value.currentUser,
@@ -498,6 +500,7 @@ const shopConfig = computed({
 
 // 所有可滑动模块定义（供 SwipeModule 组件使用）
 const allSwipeModules = [
+  { key: 'configImport', label: '配置导入', gameId: MODULE_GAME_IDS.enable },
   { key: 'enable', label: '启用配置', gameId: MODULE_GAME_IDS.enable },
   { key: 'plant', label: '自动种植', gameId: MODULE_GAME_IDS.plant },
   { key: 'order', label: '订单管理', gameId: MODULE_GAME_IDS.order },
@@ -639,7 +642,19 @@ const getConfig = async () => {
     isDataReady.value = true
   } catch (error) {
     if (error?.isAuthError) return
-    showNotify({ type: 'danger', message: '网络错误，无法获取配置' })
+    const response = error?.response?.data
+    const message = response?.remark || response?.message || error?.message
+    const isStaleAccountSelection =
+      error?.response?.status === 403 &&
+      currentUserId.value &&
+      String(message || '').includes('无权访问该游戏账号')
+    if (isStaleAccountSelection) {
+      clearCurrentUserSelection()
+      accountInfo.value = { config: {} }
+      isDataReady.value = false
+      return getConfig()
+    }
+    showNotify({ type: 'danger', message: message || '网络错误，无法获取配置' })
   }
 }
 
@@ -669,7 +684,8 @@ const getRuntimeState = async () => {
     if (
       String(currentUserId.value) !== requestedUserId ||
       requestSequence < runtimeStateAppliedSequence
-    ) return
+    )
+      return
     runtimeStateAppliedSequence = requestSequence
     ;(data.users || []).forEach(mergeRuntimeUser)
     accountInfo.value.scheduleTimeInfo = data.scheduleTimeInfo
@@ -695,10 +711,11 @@ const editableConfigSnapshot = (source = accountInfo.value) => {
   }
   const alts = (source?.userAlts || [])
     .map(({ userName, openId, type }) => ({ userName, openId, type }))
-    .sort((left, right) =>
-      compareNullable(left.userName, right.userName)
-      || compareNullable(left.openId, right.openId, true)
-      || compareNullable(left.type, right.type, true),
+    .sort(
+      (left, right) =>
+        compareNullable(left.userName, right.userName) ||
+        compareNullable(left.openId, right.openId, true) ||
+        compareNullable(left.type, right.type, true),
     )
   return JSON.parse(JSON.stringify({ config: source?.config || null, userAlts: alts }))
 }
@@ -708,8 +725,8 @@ const unsavedConfigChanges = computed(() =>
 )
 // 首屏缓存还没有服务端基线时，启动仍需走一次保存以避免把缓存配置当成已确认配置。
 // 但此时不展示数量，因为我们无法把“未知基线”伪装成准确的字段差异。
-const hasUnsavedChanges = computed(() =>
-  savedConfigSnapshot.value == null || unsavedConfigChanges.value.length > 0,
+const hasUnsavedChanges = computed(
+  () => savedConfigSnapshot.value == null || unsavedConfigChanges.value.length > 0,
 )
 
 const saveConfig = async ({ silent = false } = {}) => {
@@ -733,27 +750,34 @@ const saveConfig = async ({ silent = false } = {}) => {
     const { code, remark, data } = await request({ method: 'post', url, data: payload })
     if (code === 200) {
       if (!silent) {
-        showNotify({ type: 'success', message: data?.message || remark || '保存成功', zIndex: 10000 })
+        showNotify({
+          type: 'success',
+          message: data?.message || remark || '保存成功',
+          zIndex: OVERLAY_LAYER.FEEDBACK,
+        })
       }
       await getConfig()
       return true
     } else {
-      showNotify({ type: 'danger', message: remark || '保存失败', zIndex: 10000 })
+      showNotify({ type: 'danger', message: remark || '保存失败', zIndex: OVERLAY_LAYER.FEEDBACK })
     }
   } catch (error) {
-    const message = error?.response?.data?.remark
-      || error?.response?.data?.message
-      || error?.message
-      || '保存失败，请检查交易中心规则后重试'
-    showNotify({ type: 'danger', message, zIndex: 10000 })
+    const message =
+      error?.response?.data?.remark ||
+      error?.response?.data?.message ||
+      error?.message ||
+      '保存失败，请检查交易中心规则后重试'
+    showNotify({ type: 'danger', message, zIndex: OVERLAY_LAYER.FEEDBACK })
   } finally {
     saveToast.value?.close()
   }
   return false
 }
 
-const userById = (userId) => [currentUser.value, ...(systemUser.value.otherUsers || [])]
-  .find((user) => String(user?.id) === String(userId))
+const userById = (userId) =>
+  [currentUser.value, ...(systemUser.value.otherUsers || [])].find(
+    (user) => String(user?.id) === String(userId),
+  )
 
 const applyRunStatus = (userId, runStatus) => {
   const user = userById(userId)
@@ -765,9 +789,21 @@ const applyRunStatus = (userId, runStatus) => {
       ...user.sessionState,
       desiredState: runStatus === 0 || runStatus === 3 ? 'STOP' : 'RUN',
       displayState:
-        runStatus === 3 ? 'STOPPING' : runStatus === 2 ? 'STARTING' : runStatus === 0 ? 'PAUSED' : 'ENABLED',
+        runStatus === 3
+          ? 'STOPPING'
+          : runStatus === 2
+            ? 'STARTING'
+            : runStatus === 0
+              ? 'PAUSED'
+              : 'ENABLED',
       displayPhase:
-        runStatus === 3 ? 'STOPPING' : runStatus === 2 ? 'STARTING' : runStatus === 0 ? 'PAUSED' : 'RUNNING',
+        runStatus === 3
+          ? 'STOPPING'
+          : runStatus === 2
+            ? 'STARTING'
+            : runStatus === 0
+              ? 'PAUSED'
+              : 'RUNNING',
       displayReason: 'MANUAL',
       plannedAction: null,
       plannedAt: null,
@@ -798,10 +834,9 @@ const billingDisplayMatches = (enabled) => {
   const subscribe = currentUser.value?.subscribe
   if (!subscribe || subscribe.pauseEnable !== 1) return true
   if (enabled) {
-    if (subscribe.usageMode === 'FREE'
-        && subscribe.timeConsumptionReason === 'GAME_FREE_POLICY') return true
-    return subscribe.usageMode === 'BILLED'
-      && subscribe.timeConsumptionState === 'CONSUMING'
+    if (subscribe.usageMode === 'FREE' && subscribe.timeConsumptionReason === 'GAME_FREE_POLICY')
+      return true
+    return subscribe.usageMode === 'BILLED' && subscribe.timeConsumptionState === 'CONSUMING'
   }
   const paused = Number(subscribe.pauseTime) > 0
   return paused
@@ -810,8 +845,11 @@ const billingDisplayMatches = (enabled) => {
 const runtimeDisplayMatches = (enabled) => {
   const sessionState = currentUser.value?.sessionState
   const phase = sessionState?.displayPhase
-  if (phase) return enabled ? phase === 'RUNNING' : phase === 'PAUSED' || phase === 'ACTION_REQUIRED'
-  return enabled ? sessionState?.displayState === 'ENABLED' : sessionState?.displayState === 'PAUSED'
+  if (phase)
+    return enabled ? phase === 'RUNNING' : phase === 'PAUSED' || phase === 'ACTION_REQUIRED'
+  return enabled
+    ? sessionState?.displayState === 'ENABLED'
+    : sessionState?.displayState === 'PAUSED'
 }
 
 const refreshRuntimeConvergence = async (userId, enabled, token) => {
@@ -829,9 +867,8 @@ const triggerRobot = async (isBatch = false, projectedDesiredState = null) => {
   if (!accountInfo.value) return
   const convergenceToken = ++runtimeConvergenceToken
   const currentStatus = runningStatus.value
-  let desiredState = !isBatch && ['RUN', 'STOP'].includes(projectedDesiredState)
-    ? projectedDesiredState
-    : null
+  let desiredState =
+    !isBatch && ['RUN', 'STOP'].includes(projectedDesiredState) ? projectedDesiredState : null
   if (!desiredState && currentStatus == 0) desiredState = 'RUN'
   if (!desiredState && (currentStatus == 1 || currentStatus == 2)) desiredState = 'STOP'
   if (!desiredState) return
@@ -889,7 +926,9 @@ const triggerRobot = async (isBatch = false, projectedDesiredState = null) => {
   const summary = `操作完成：成功${success}个，失败${fail}个`
   showNotify({
     type: fail === 0 ? 'success' : success > 0 ? 'warning' : 'danger',
-    message: failureMessages.length ? `${summary}；${failureMessages.slice(0, 2).join('；')}` : summary,
+    message: failureMessages.length
+      ? `${summary}；${failureMessages.slice(0, 2).join('；')}`
+      : summary,
   })
   await getRuntimeState()
   const currentUserWasUpdated = successfulAccounts.some(
@@ -917,6 +956,25 @@ const handleUserChange = async (newUserId, restart = false) => {
   if (restart) await restartRobot()
 }
 
+const handleAccountUpdated = async (event = {}) => {
+  const unboundCurrentUser =
+    event.action === 'unbind' && String(event.userId) === String(currentUserId.value)
+  if (unboundCurrentUser) {
+    runtimeConvergenceToken++
+    clearCurrentUserSelection()
+    accountInfo.value = { config: {} }
+    isDataReady.value = false
+  } else {
+    clearAccountInfoCache()
+  }
+  await getConfig()
+}
+
+const refreshAccountSnapshot = async () => {
+  clearAccountInfoCache()
+  await getConfig()
+}
+
 // 重启机器人（如果正在运行则先停止再启动）
 const restartRobot = async () => {
   if (runningStatus.value === 1 || runningStatus.value === 2) {
@@ -927,10 +985,11 @@ const restartRobot = async () => {
 }
 
 // 其他方法
-const toLog = () => router.push({
-  name: 'log',
-  query: { userId: currentUser.value.id, gameId: currentUser.value.gameId },
-})
+const toLog = () =>
+  router.push({
+    name: 'log',
+    query: { userId: currentUser.value.id, gameId: currentUser.value.gameId },
+  })
 const openAccountModal = () => {
   if (!systemUserLocal.value) return router.push({ name: 'login' })
   // 通过 BottomNav 的 AccountBindSheet 子组件打开账号绑定
@@ -1025,6 +1084,11 @@ watch(
 )
 const handleConfigUpdate = (newConfig) => {
   Object.assign(accountInfo.value.config, newConfig)
+}
+
+const applyImportedConfig = (importedConfig) => {
+  if (!accountInfo.value?.config || !importedConfig) return
+  accountInfo.value.config = importedConfig
 }
 const handleExpandStateUpdate = (newStates) => {
   expandStates.value = { ...newStates }

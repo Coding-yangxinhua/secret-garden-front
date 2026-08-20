@@ -63,7 +63,8 @@ const checking = ref(false)
 const updateInfo = ref({ version: '0', title: '', content: '', forceRefresh: false })
 let checkTimer
 
-const getStorageKey = () => (props.systemUser?.id ? `announcement_version:${props.systemUser.id}` : '')
+const getStorageKey = () =>
+  props.systemUser?.id ? `announcement_version:${props.systemUser.id}` : ''
 const getPendingKey = () => {
   const key = getStorageKey()
   return key ? `${key}:pending-refresh` : ''
@@ -86,7 +87,9 @@ const isNewerVersion = (candidate, current) => {
 
 const collectGameIds = () => {
   const users = [props.systemUser?.currentUser, ...(props.systemUser?.otherUsers || [])]
-  return [...new Set(users.map((user) => Number(user?.gameId)).filter((id) => [1, 2, 3].includes(id)))]
+  return [
+    ...new Set(users.map((user) => Number(user?.gameId)).filter((id) => [1, 2, 3].includes(id))),
+  ]
 }
 
 const finishPendingRefresh = () => {
@@ -103,7 +106,8 @@ const finishPendingRefresh = () => {
 }
 
 const checkVersionUpdate = async () => {
-  if (!props.ready || !props.systemUser?.id || checking.value || showUpdateDialog.value) return false
+  if (!props.ready || !props.systemUser?.id || checking.value || showUpdateDialog.value)
+    return false
   checking.value = true
   finishPendingRefresh()
   try {
@@ -155,7 +159,9 @@ const checkWhenVisible = () => {
 }
 
 defineExpose({ checkVersionUpdate })
-watch(() => [props.ready, props.systemUser?.id, collectGameIds().join(',')], checkVersionUpdate, { immediate: true })
+watch(() => [props.ready, props.systemUser?.id, collectGameIds().join(',')], checkVersionUpdate, {
+  immediate: true,
+})
 
 onMounted(() => {
   checkTimer = window.setInterval(checkVersionUpdate, 60_000)
@@ -174,7 +180,7 @@ onUnmounted(() => {
 .announcement-overlay {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: var(--overlay-dialog);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -204,13 +210,23 @@ onUnmounted(() => {
 }
 
 @keyframes announcement-overlay-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 @keyframes announcement-sheet-in {
-  from { opacity: 0; transform: translateY(12px) scale(0.98); }
-  to { opacity: 1; transform: translateY(0) scale(1); }
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .sheet-grabber {
@@ -265,7 +281,9 @@ onUnmounted(() => {
   border: 0;
   border-radius: 50%;
   cursor: pointer;
-  transition: transform 140ms ease-out, background-color 140ms ease-out;
+  transition:
+    transform 140ms ease-out,
+    background-color 140ms ease-out;
 }
 
 .announcement-close:active {
@@ -320,7 +338,9 @@ onUnmounted(() => {
   font-size: 15px;
   font-weight: 650;
   cursor: pointer;
-  transition: transform 140ms ease-out, background-color 140ms ease-out;
+  transition:
+    transform 140ms ease-out,
+    background-color 140ms ease-out;
 }
 
 .announcement-action:active {
@@ -353,8 +373,14 @@ onUnmounted(() => {
 }
 
 @keyframes announcement-sheet-mobile-in {
-  from { opacity: 0; transform: translateY(28px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

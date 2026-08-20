@@ -35,6 +35,13 @@ html {
 }
 
 :root {
+  --overlay-navigation: 1000;
+  --overlay-popup: 10000;
+  --overlay-sheet: 11000;
+  --overlay-nested-sheet: 11200;
+  --overlay-dialog: 12000;
+  --overlay-feedback: 13000;
+  --overlay-guide: 14000;
   --van-font-family:
     'Comic Sans MS', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont,
     'Segoe UI', Roboto, sans-serif !important;

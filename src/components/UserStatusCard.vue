@@ -36,10 +36,9 @@
         <app-icon
           v-else-if="statusVantIcons.includes(projectedRunningStatusDesc.icon)"
           :name="projectedRunningStatusDesc.icon"
-          :size="statusIconSize"
+          :size="statusIconSizeFor(projectedRunningStatusDesc.icon)"
           :color="projectedRunningStatusDesc.color"
           class="runtime-state-icon"
-          :class="{ 'is-rotating': projectedRunningStatusDesc.icon === 'replay' }"
         />
         <cute-icon
           v-else
@@ -93,7 +92,6 @@
               class="dropdown-arrow"
             />
           </div>
-
         </div>
 
         <transition name="dropdown">
@@ -241,9 +239,7 @@
             >
               {{ allocationSubmitting ? '分配中...' : '确认分配' }}
             </button>
-            <button v-else class="modal-primary" @click="openPurchase">
-              开卡购买
-            </button>
+            <button v-else class="modal-primary" @click="openPurchase">开卡购买</button>
             <p v-if="!hasAvailableAllocationTime" class="allocation-empty-hint">
               暂无可分配时长，开卡后可继续为该账号分配。
             </p>
@@ -426,8 +422,11 @@ const vipRemainingTime = computed(() => {
   const sub = currentSelectedUser.value?.subscribe
   if (!sub || sub.subscribeId == -1 || !sub.validUtil) return 0
 
-  if (sub.effectiveRemainingMs !== null && sub.effectiveRemainingMs !== undefined
-      && sub.timeConsumptionState !== 'CONSUMING') {
+  if (
+    sub.effectiveRemainingMs !== null &&
+    sub.effectiveRemainingMs !== undefined &&
+    sub.timeConsumptionState !== 'CONSUMING'
+  ) {
     return Math.max(0, Number(sub.effectiveRemainingMs) || 0)
   }
 
@@ -701,14 +700,23 @@ const legacyDisplayPhase = (u) => {
 const runtimePresentation = (u) => {
   const state = u?.sessionState || {}
   const phase = state.displayPhase || legacyDisplayPhase(u)
-  const reason = state.displayReason || (state.displayState === 'WAITING_RELOGIN'
-    ? 'FORCE_OUT_RELOGIN'
-    : u?.refreshNeed === 1 ? 'LOGIN_REQUIRED' : 'MANUAL')
+  const reason =
+    state.displayReason ||
+    (state.displayState === 'WAITING_RELOGIN'
+      ? 'FORCE_OUT_RELOGIN'
+      : u?.refreshNeed === 1
+        ? 'LOGIN_REQUIRED'
+        : 'MANUAL')
   const actionTime = formatActionTime(state.nextActionAt || state.plannedAt || state.retryAt)
   const definitions = {
     RUNNING: { icon: 'play', text: '运行中', tone: 'running', detail: '小助手服务正常' },
     PAUSED: { icon: 'pause', text: '已暂停', tone: 'paused', detail: '' },
-    STARTING: { icon: 'calendar-clock', text: '启动中', tone: 'waiting', detail: '等待 Worker 确认运行' },
+    STARTING: {
+      icon: 'calendar-clock',
+      text: '启动中',
+      tone: 'waiting',
+      detail: '等待 Worker 确认运行',
+    },
     STOPPING: { icon: 'pause', text: '停止中', tone: 'stopping', detail: '等待当前任务安全退出' },
     WAITING: { icon: 'calendar-clock', text: '等待中', tone: 'waiting', detail: '' },
     RECOVERING: { icon: 'replay', text: '恢复中', tone: 'recovering', detail: '' },
@@ -780,6 +788,12 @@ const statusIconSize = computed(() => {
   }
   return '28'
 })
+
+const statusIconSizeFor = (icon) => {
+  if (icon !== 'replay') return statusIconSize.value
+  if (typeof window !== 'undefined' && window.innerWidth <= 575) return '17'
+  return '20'
+}
 
 // VIP样式
 const vipStatusStyle = computed(() => {
@@ -1185,21 +1199,6 @@ defineExpose({
   flex: 0 0 auto;
 }
 
-.runtime-state-icon.is-rotating {
-  animation: runtime-state-rotate 1.1s linear infinite;
-}
-
-@keyframes runtime-state-rotate {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .runtime-state-icon.is-rotating {
-    animation: none;
-  }
-}
 .runtime-status-detail {
   max-width: 100%;
   overflow: hidden;
@@ -1434,7 +1433,7 @@ defineExpose({
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  z-index: 99999;
+  z-index: var(--overlay-sheet);
   padding: 0;
   margin: 0;
   animation: overlayIn 0.25s ease;

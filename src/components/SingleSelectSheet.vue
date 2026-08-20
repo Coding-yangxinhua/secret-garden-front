@@ -9,6 +9,7 @@
     :close-on-click-overlay="true"
     :lazy-render="false"
     :teleport="'body'"
+    :z-index="zIndex"
     @closed="$emit('closed')"
   >
     <div class="single-sheet">
@@ -49,6 +50,7 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
+import { OVERLAY_LAYER } from '@/utils/overlayLayers'
 
 const props = defineProps({
   /** v-model 显示/隐藏 */
@@ -59,6 +61,7 @@ const props = defineProps({
   currentValue: { type: [Number, String], default: 0 },
   /** 选项列表：{ text: string, value: any } */
   options: { type: Array, default: () => [] },
+  zIndex: { type: Number, default: OVERLAY_LAYER.NESTED_SHEET },
 })
 
 const emit = defineEmits(['update:modelValue', 'update:currentValue', 'closed'])

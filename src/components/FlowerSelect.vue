@@ -18,7 +18,11 @@
           @click="handleSelect(flower.id)"
         >
           <span class="option-name">{{ flower.name }}</span>
-          <span class="option-state" :class="{ checked: isSelected(flower.id) }" aria-hidden="true"></span>
+          <span
+            class="option-state"
+            :class="{ checked: isSelected(flower.id) }"
+            aria-hidden="true"
+          ></span>
         </div>
       </div>
     </div>
@@ -203,7 +207,10 @@ onMounted(() => {
   flowerUtil.ensureGameMetadata(props.gameId)
   window.addEventListener('click', closeOptions)
 })
-watch(() => props.gameId, (gameId) => flowerUtil.ensureGameMetadata(gameId))
+watch(
+  () => props.gameId,
+  (gameId) => flowerUtil.ensureGameMetadata(gameId),
+)
 onUnmounted(() => window.removeEventListener('click', closeOptions))
 </script>
 
@@ -213,7 +220,7 @@ onUnmounted(() => window.removeEventListener('click', closeOptions))
   width: 100%;
   max-width: 320px;
   position: relative;
-  z-index: 9999;
+  z-index: var(--overlay-popup);
 }
 
 /* 自定义选择框 */
@@ -233,7 +240,7 @@ onUnmounted(() => window.removeEventListener('click', closeOptions))
 
 /* 激活状态（下拉展开） */
 .custom-select.active {
-  z-index: 999999 !important;
+  z-index: var(--overlay-popup) !important;
 }
 
 /* 选择框显示区域 */
@@ -272,7 +279,7 @@ onUnmounted(() => window.removeEventListener('click', closeOptions))
   background: #ffffff;
   border-radius: 8px;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  z-index: 999999;
+  z-index: var(--overlay-popup);
   animation: fadeIn 0.2s ease;
 }
 
@@ -298,7 +305,9 @@ onUnmounted(() => window.removeEventListener('click', closeOptions))
   gap: 12px;
   cursor: pointer;
   color: #454b54;
-  transition: background-color 160ms ease, color 160ms ease;
+  transition:
+    background-color 160ms ease,
+    color 160ms ease;
 }
 
 .select-option.selected {
@@ -330,7 +339,9 @@ onUnmounted(() => window.removeEventListener('click', closeOptions))
   border-radius: 50%;
   opacity: 0;
   transform: scale(0.82);
-  transition: opacity 160ms ease-out, transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+  transition:
+    opacity 160ms ease-out,
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
     background-color 160ms ease;
 }
 
