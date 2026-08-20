@@ -82,6 +82,7 @@
                 <div><span>公平队列</span><strong>{{ runtimeValue(node, 'robots', 'ready') }}</strong><small>等待执行</small></div>
                 <div :class="{ danger: runtimeValue(node, 'robots', 'starved') > 0 }"><span>饥饿</span><strong>{{ runtimeValue(node, 'robots', 'starved') }}</strong><small>等待过久</small></div>
                 <div><span>最长等待</span><strong>{{ formatDuration(node.workerRuntimeMetrics.robots?.oldestReadyWaitMillis) }}</strong><small>action</small></div>
+                <div :class="{ danger: runtimeValue(node, 'robots', 'robotsWithoutProgressInWindow') > 0 }"><span>无进展</span><strong>{{ runtimeValue(node, 'robots', 'robotsWithoutProgressInWindow') }}</strong><small>Robot / 60秒</small></div>
               </div>
               <div class="pool-health-row">
                 <strong>action</strong>
@@ -89,6 +90,7 @@
                 <span>HTTP 等待 {{ runtimeValue(node, 'robots', 'parkedHttpWaits') }}</span>
                 <span>公平队列 {{ runtimeValue(node, 'robots', 'ready') }} 个 Robot</span>
                 <span>已完成 {{ poolValue(node, 'normal', 'completedTaskCount') }}</span>
+                <span>窗口完成 {{ poolValue(node, 'normal', 'completedTaskCountInWindow') }} · 拒绝 {{ poolValue(node, 'normal', 'rejectedTaskCountInWindow') }}</span>
               </div>
               <div class="pool-health-row">
                 <strong>actor</strong>
@@ -101,6 +103,14 @@
                 <span>跟踪 {{ runtimeValue(node, 'requests', 'tracked') }}</span>
                 <span>待重投 {{ runtimeValue(node, 'requests', 'undelivered') }}</span>
                 <span>最老未确认 {{ formatDuration(node.workerRuntimeMetrics.requests?.oldestUnacknowledgedMillis) }}</span>
+                <span>准入等待 {{ runtimeValue(node, 'requests', 'admissionWaits') }} / {{ formatDuration(node.workerRuntimeMetrics.requests?.oldestAdmissionWaitMillis) }}</span>
+                <span>提交中 {{ runtimeValue(node, 'requests', 'transportSubmitting') }} · 回调等待 {{ runtimeValue(node, 'requests', 'waitingCallbacks') }} / {{ formatDuration(node.workerRuntimeMetrics.requests?.oldestCallbackWaitMillis) }}</span>
+              </div>
+              <div v-if="node.workerRuntimeMetrics.resources" class="pool-health-row">
+                <strong>资源</strong>
+                <span>Heap {{ (Number(node.workerRuntimeMetrics.resources.heapUsedRate || 0) * 100).toFixed(1) }}%</span>
+                <span>线程 {{ runtimeValue(node, 'resources', 'threadCount') }}</span>
+                <span>GC {{ formatDuration(node.workerRuntimeMetrics.resources.gcCollectionTimeMillis) }}</span>
               </div>
               <div v-if="node.workerRuntimeMetrics.proxyAdmission" class="pool-health-row">
                 <strong>proxy</strong>
@@ -430,6 +440,10 @@ const reasonLabel = (code) => ({
   TERMINAL_DELIVERY_STALLED: '请求完成未确认', ROBOT_STARVATION: 'Robot 等待过久',
   TERMINAL_DELIVERY_RETRYING: '请求完成正在重投', ACTION_BACKLOG: 'action 排队较长',
   ACTOR_BACKLOG: 'Actor 排队较长', FAIR_QUEUE_ACTIVE: '公平队列正在工作',
+  ROBOT_NO_PROGRESS: 'Robot 最近无进展', ROBOT_PROGRESS_STALLED: 'Robot 长时间无进展',
+  HTTP_ADMISSION_WAIT: 'HTTP 等待准入', HTTP_TRANSPORT_SUBMIT_STALLED: 'HTTP 提交卡住',
+  HTTP_CALLBACK_WAIT: 'HTTP 等待回调', UPSTREAM_TIMEOUTS: '上游请求超时',
+  UPSTREAM_TRANSPORT_FAILURES: '上游传输失败', MEMORY_PRESSURE: '内存压力',
 })[code] || code
 const runtimeHealthPresentation = (metrics) => {
   if (!metrics || metrics.stale || metrics.overallStatus === 'UNKNOWN') return { tone: 'neutral', label: '暂无数据' }
