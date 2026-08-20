@@ -104,7 +104,9 @@
                 <span>待重投 {{ runtimeValue(node, 'requests', 'undelivered') }}</span>
                 <span>最老未确认 {{ formatDuration(node.workerRuntimeMetrics.requests?.oldestUnacknowledgedMillis) }}</span>
                 <span>准入等待 {{ runtimeValue(node, 'requests', 'admissionWaits') }} / {{ formatDuration(node.workerRuntimeMetrics.requests?.oldestAdmissionWaitMillis) }}</span>
-                <span>提交中 {{ runtimeValue(node, 'requests', 'transportSubmitting') }} · 回调等待 {{ runtimeValue(node, 'requests', 'waitingCallbacks') }} / {{ formatDuration(node.workerRuntimeMetrics.requests?.oldestCallbackWaitMillis) }}</span>
+                <span>提交排队 {{ runtimeValue(node, 'requests', 'submitQueued') }} / {{ formatDuration(node.workerRuntimeMetrics.requests?.oldestSubmitQueuedMillis) }}</span>
+                <span>提交执行 {{ runtimeValue(node, 'requests', 'transportExecuting') }} / {{ formatDuration(node.workerRuntimeMetrics.requests?.oldestTransportExecutingMillis) }}</span>
+                <span>回调等待 {{ runtimeValue(node, 'requests', 'waitingCallbacks') }} / {{ formatDuration(node.workerRuntimeMetrics.requests?.oldestCallbackWaitMillis) }}</span>
               </div>
               <div v-if="node.workerRuntimeMetrics.resources" class="pool-health-row">
                 <strong>资源</strong>
