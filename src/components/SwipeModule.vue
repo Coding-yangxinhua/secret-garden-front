@@ -88,6 +88,7 @@ let verticalScrollFrame = 0
 let verticalScrollSettleTimer = 0
 let animationToken = 0
 let presentationX = 0
+let visiblePageIndexes = new Set()
 let observedModuleKey = null
 let verticalNavigationTarget = null
 let activePointerId = null
@@ -130,10 +131,51 @@ function getAreaWidth() {
   return swipeAreaRef.value?.clientWidth || window.innerWidth
 }
 
+function setVisiblePageIndexes(indexes) {
+  if (!isHorizontal.value) {
+    visiblePageIndexes = new Set()
+    for (const page of pageRefMap.values()) {
+      page.style.display = ''
+      page.style.transform = ''
+      page.style.willChange = ''
+    }
+    return
+  }
+
+  const pageCount = moduleList.value.length
+  visiblePageIndexes = new Set(
+    indexes.filter((index) => Number.isInteger(index) && index >= 0 && index < pageCount),
+  )
+  moduleList.value.forEach((module, index) => {
+    const page = pageRefMap.get(module.key)
+    if (!page) return
+    const visible = visiblePageIndexes.has(index)
+    page.style.display = visible ? 'block' : 'none'
+    page.style.willChange = visible ? 'transform' : ''
+    if (!visible) page.style.transform = ''
+  })
+}
+
+function setVisibleWindow(centerIndex) {
+  setVisiblePageIndexes([centerIndex - 1, centerIndex, centerIndex + 1])
+}
+
+function showTransitionPages(targetIndex) {
+  const width = getAreaWidth()
+  const sourceIndex = width > 0
+    ? Math.max(0, Math.min(moduleList.value.length - 1, Math.round(-presentationX / width)))
+    : currentIndex.value
+  setVisiblePageIndexes([sourceIndex, targetIndex])
+}
+
 function applyPresentationX(value) {
   presentationX = value
-  if (swipeTrackRef.value) {
-    swipeTrackRef.value.style.transform = `translate3d(${value}px, 0, 0)`
+  if (!isHorizontal.value) return
+  const width = getAreaWidth()
+  for (const index of visiblePageIndexes) {
+    const module = moduleList.value[index]
+    const page = module ? pageRefMap.get(module.key) : null
+    if (page) page.style.transform = `translate3d(${index * width + value}px, 0, 0)`
   }
 }
 
@@ -228,7 +270,10 @@ function projectVelocity(velocityPxMs) {
 }
 
 function settleToCurrentPage(initialVelocityPxMs = 0) {
+  showTransitionPages(currentIndex.value)
   springTo(-currentIndex.value * getAreaWidth(), initialVelocityPxMs, () => {
+    setVisibleWindow(currentIndex.value)
+    applyPresentationX(presentationX)
     observeCurrentPage()
     updateSwipeAreaHeight()
   })
@@ -245,6 +290,12 @@ function requiresExclusivePointer(target) {
 function onPointerDown(event) {
   if (!isHorizontal.value || !isPrimaryPointer(event) || requiresExclusivePointer(event.target)) return
   cancelSpring()
+  const width = getAreaWidth()
+  const visualIndex = width > 0
+    ? Math.max(0, Math.min(moduleList.value.length - 1, Math.round(-presentationX / width)))
+    : currentIndex.value
+  setVisibleWindow(visualIndex)
+  applyPresentationX(presentationX)
   activePointerId = event.pointerId
   tracking = true
   axis = null
@@ -324,7 +375,10 @@ function onPointerEnd(event) {
   if (targetModule && targetModule.key !== props.modelValue) {
     emit('update:modelValue', targetModule.key)
   }
+  showTransitionPages(targetIndex)
   springTo(-targetIndex * width, releaseVelocity, () => {
+    setVisibleWindow(targetIndex)
+    applyPresentationX(presentationX)
     observeCurrentPage()
     updateSwipeAreaHeight()
   })
@@ -360,7 +414,10 @@ function swipeToModule(index) {
 
   cancelSpring()
   emit('update:modelValue', module.key)
+  showTransitionPages(index)
   springTo(-index * getAreaWidth(), 0, () => {
+    setVisibleWindow(index)
+    applyPresentationX(presentationX)
     observeCurrentPage()
     updateSwipeAreaHeight()
   })
@@ -493,6 +550,7 @@ function updateSwipeAreaHeight() {
     const track = swipeTrackRef.value
     const page = pageRefMap.get(props.modelValue)
     if (!area || !track || !page) return
+    if (page.style.display === 'none') return
     const height = `${Math.max(page.scrollHeight, getWorkingAreaMinimumHeight(area))}px`
     area.style.height = height
     track.style.height = height
@@ -508,9 +566,18 @@ function observeCurrentPage() {
 function syncToCurrentIndex(animate = false) {
   if (!isHorizontal.value || tracking) return
   const targetX = -currentIndex.value * getAreaWidth()
-  if (animate) springTo(targetX)
+  if (animate) {
+    showTransitionPages(currentIndex.value)
+    springTo(targetX, 0, () => {
+      setVisibleWindow(currentIndex.value)
+      applyPresentationX(presentationX)
+      observeCurrentPage()
+      updateSwipeAreaHeight()
+    })
+  }
   else {
     cancelSpring()
+    setVisibleWindow(currentIndex.value)
     applyPresentationX(targetX)
   }
 }
@@ -547,7 +614,7 @@ watch(
     nextTick(() => {
       if (isHorizontal.value) syncToCurrentIndex(false)
       else {
-        if (swipeTrackRef.value) swipeTrackRef.value.style.transform = 'none'
+        setVisiblePageIndexes([])
         navigateVerticallyToModule(props.modelValue, 'auto')
       }
       observeCurrentPage()
@@ -601,7 +668,6 @@ onUnmounted(() => {
   width: 100%;
   margin-top: 4px;
   overflow: hidden;
-  transition: height 220ms cubic-bezier(0.23, 1, 0.32, 1);
   touch-action: pan-y pinch-zoom;
   overscroll-behavior-x: contain;
 }
@@ -612,24 +678,20 @@ onUnmounted(() => {
 }
 
 .swipe-track {
-  display: flex;
-  flex-flow: row nowrap;
-  align-items: flex-start;
+  position: relative;
   width: 100%;
-  transition: height 220ms cubic-bezier(0.23, 1, 0.32, 1);
-  will-change: transform;
-  backface-visibility: hidden;
-  contain: layout style;
 }
 
 .swipe-track-vertical {
+  position: static;
   width: 100% !important;
-  transform: none !important;
-  will-change: auto;
 }
 
 .swipe-page {
-  flex: 0 0 100%;
+  display: none;
+  position: absolute;
+  top: 0;
+  left: 0;
   width: 100%;
   min-width: 0;
   min-height: 0;
@@ -638,7 +700,10 @@ onUnmounted(() => {
 }
 
 .swipe-page-vertical {
-  flex: none;
+  display: block !important;
+  position: static;
+  transform: none !important;
+  will-change: auto !important;
 }
 
 .swipe-indicator {
@@ -679,9 +744,7 @@ onUnmounted(() => {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .swipe-dot,
-  .swipe-area,
-  .swipe-track {
+  .swipe-dot {
     transition: none;
   }
 }
