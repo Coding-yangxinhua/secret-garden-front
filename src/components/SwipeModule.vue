@@ -21,6 +21,7 @@
       @pointermove="onPointerMove"
       @pointerup="onPointerEnd"
       @pointercancel="onPointerCancel"
+      @click.capture="onClickCapture"
     >
       <div
         ref="swipeTrackRef"
@@ -55,24 +56,20 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'update:direction'])
 
-const AXIS_THRESHOLD_PX = 10
-const DISTANCE_THRESHOLD_RATIO = 0.18
-const MIN_DISTANCE_THRESHOLD_PX = 42
-const VELOCITY_THRESHOLD_PX_MS = 0.12
-const VELOCITY_SAMPLE_INTERVAL_MS = 12
-const VELOCITY_SAMPLE_COUNT = 5
-const MOMENTUM_PROJECTION_MS = 220
+const AXIS_THRESHOLD_PX = 6
+const DISTANCE_THRESHOLD_RATIO = 0.12
+const MIN_DISTANCE_THRESHOLD_PX = 32
+const VELOCITY_HISTORY_MS = 80
+const VELOCITY_SAMPLE_COUNT = 12
+const MOMENTUM_DECELERATION_RATE = 0.998
 const SPRING_OMEGA = 14
 const READING_ANCHOR_TOLERANCE_PX = 2
-const INTERACTIVE_CONTROL_SELECTOR = [
-  'button',
-  'a[href]',
-  'input',
+const SWIPE_EXCLUSIVE_CONTROL_SELECTOR = [
+  'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"])',
   'textarea',
   'select',
-  'label',
-  '[role="button"]',
-  '[role="switch"]',
+  '[role="slider"]',
+  '.van-slider',
   '[contenteditable]:not([contenteditable="false"])',
   '[data-swipe-ignore]',
 ].join(',')
@@ -86,6 +83,7 @@ let resizeObserver = null
 let layoutResizeObserver = null
 let heightFrame = 0
 let animationFrame = 0
+let gestureFrame = 0
 let verticalScrollFrame = 0
 let verticalScrollSettleTimer = 0
 let animationToken = 0
@@ -98,8 +96,9 @@ let axis = null
 let startX = 0
 let startY = 0
 let startPresentationX = 0
-let lastSampleX = 0
-let lastSampleTime = 0
+let gestureWidth = 0
+let pendingPresentationX = null
+let suppressClickUntil = 0
 const velocitySamples = []
 
 const moduleList = computed(() => {
@@ -138,6 +137,25 @@ function applyPresentationX(value) {
   }
 }
 
+function schedulePresentationX(value) {
+  pendingPresentationX = value
+  if (gestureFrame) return
+  gestureFrame = requestAnimationFrame(() => {
+    gestureFrame = 0
+    const nextX = pendingPresentationX
+    pendingPresentationX = null
+    if (nextX != null) applyPresentationX(nextX)
+  })
+}
+
+function flushPresentationX() {
+  if (gestureFrame) cancelAnimationFrame(gestureFrame)
+  gestureFrame = 0
+  const nextX = pendingPresentationX
+  pendingPresentationX = null
+  if (nextX != null) applyPresentationX(nextX)
+}
+
 function cancelSpring() {
   animationToken += 1
   if (animationFrame) cancelAnimationFrame(animationFrame)
@@ -146,6 +164,7 @@ function cancelSpring() {
 }
 
 function springTo(targetX, initialVelocityPxMs = 0, onComplete) {
+  flushPresentationX()
   cancelSpring()
   const fromX = presentationX
   if (prefersReducedMotion() || Math.abs(targetX - fromX) < 0.5) {
@@ -187,25 +206,25 @@ function rubberBand(distance, dimension) {
   return (distance * dimension * constant) / (dimension + constant * Math.abs(distance))
 }
 
-function recordVelocity(pointerX, now) {
-  const elapsed = now - lastSampleTime
-  if (elapsed < VELOCITY_SAMPLE_INTERVAL_MS) return
-  velocitySamples.push((pointerX - lastSampleX) / elapsed)
+function recordPointerSample(pointerX, now) {
+  velocitySamples.push({ x: pointerX, time: now })
+  const cutoff = now - VELOCITY_HISTORY_MS
+  while (velocitySamples.length > 2 && velocitySamples[1].time < cutoff) {
+    velocitySamples.shift()
+  }
   if (velocitySamples.length > VELOCITY_SAMPLE_COUNT) velocitySamples.shift()
-  lastSampleX = pointerX
-  lastSampleTime = now
 }
 
 function getReleaseVelocity() {
-  if (!velocitySamples.length) return 0
-  let weightedVelocity = 0
-  let totalWeight = 0
-  velocitySamples.forEach((velocity, index) => {
-    const weight = index + 1
-    weightedVelocity += velocity * weight
-    totalWeight += weight
-  })
-  return weightedVelocity / totalWeight
+  if (velocitySamples.length < 2) return 0
+  const first = velocitySamples[0]
+  const last = velocitySamples[velocitySamples.length - 1]
+  const elapsed = last.time - first.time
+  return elapsed > 0 ? (last.x - first.x) / elapsed : 0
+}
+
+function projectVelocity(velocityPxMs) {
+  return velocityPxMs * MOMENTUM_DECELERATION_RATE / (1 - MOMENTUM_DECELERATION_RATE)
 }
 
 function settleToCurrentPage(initialVelocityPxMs = 0) {
@@ -219,12 +238,12 @@ function isPrimaryPointer(event) {
   return event.isPrimary !== false && (event.pointerType !== 'mouse' || event.button === 0)
 }
 
-function isInteractiveControl(target) {
-  return target instanceof Element && Boolean(target.closest(INTERACTIVE_CONTROL_SELECTOR))
+function requiresExclusivePointer(target) {
+  return target instanceof Element && Boolean(target.closest(SWIPE_EXCLUSIVE_CONTROL_SELECTOR))
 }
 
 function onPointerDown(event) {
-  if (!isHorizontal.value || !isPrimaryPointer(event) || isInteractiveControl(event.target)) return
+  if (!isHorizontal.value || !isPrimaryPointer(event) || requiresExclusivePointer(event.target)) return
   cancelSpring()
   activePointerId = event.pointerId
   tracking = true
@@ -232,16 +251,17 @@ function onPointerDown(event) {
   startX = event.clientX
   startY = event.clientY
   startPresentationX = presentationX
-  lastSampleX = event.clientX
-  lastSampleTime = performance.now()
+  gestureWidth = getAreaWidth()
   velocitySamples.length = 0
-  swipeAreaRef.value?.setPointerCapture?.(event.pointerId)
+  recordPointerSample(event.clientX, performance.now())
 }
 
 function onPointerMove(event) {
   if (!tracking || event.pointerId !== activePointerId) return
   const deltaX = event.clientX - startX
   const deltaY = event.clientY - startY
+  const now = performance.now()
+  recordPointerSample(event.clientX, now)
 
   if (!axis && Math.hypot(deltaX, deltaY) >= AXIS_THRESHOLD_PX) {
     axis = Math.abs(deltaX) > Math.abs(deltaY) ? 'horizontal' : 'vertical'
@@ -254,11 +274,12 @@ function onPointerMove(event) {
       settleToCurrentPage()
       return
     }
+    swipeAreaRef.value?.setPointerCapture?.(event.pointerId)
   }
   if (axis !== 'horizontal') return
 
   event.preventDefault()
-  const width = getAreaWidth()
+  const width = gestureWidth
   let nextX = startPresentationX + deltaX
   const firstPageX = 0
   const lastPageX = -(moduleList.value.length - 1) * width
@@ -266,13 +287,12 @@ function onPointerMove(event) {
   if (nextX > firstPageX) nextX = rubberBand(nextX - firstPageX, width) + firstPageX
   if (nextX < lastPageX) nextX = lastPageX + rubberBand(nextX - lastPageX, width)
 
-  applyPresentationX(nextX)
-  recordVelocity(event.clientX, performance.now())
-
+  schedulePresentationX(nextX)
 }
 
 function onPointerEnd(event) {
   if (!tracking || event.pointerId !== activePointerId) return
+  flushPresentationX()
   tracking = false
   activePointerId = null
   if (swipeAreaRef.value?.hasPointerCapture?.(event.pointerId)) {
@@ -283,17 +303,19 @@ function onPointerEnd(event) {
     settleToCurrentPage()
     return
   }
-  recordVelocity(event.clientX, performance.now())
-  const width = getAreaWidth()
+  const now = performance.now()
+  recordPointerSample(event.clientX, now)
+  suppressClickUntil = now + 400
+  const width = gestureWidth
   const index = currentIndex.value
   const pageX = -index * width
   const draggedDistance = presentationX - pageX
   const releaseVelocity = getReleaseVelocity()
-  const projectedDistance = draggedDistance + releaseVelocity * MOMENTUM_PROJECTION_MS
+  const projectedDistance = draggedDistance + projectVelocity(releaseVelocity)
   const threshold = Math.max(width * DISTANCE_THRESHOLD_RATIO, MIN_DISTANCE_THRESHOLD_PX)
   let targetIndex = index
 
-  if (Math.abs(projectedDistance) > threshold || Math.abs(releaseVelocity) > VELOCITY_THRESHOLD_PX_MS) {
+  if (Math.abs(projectedDistance) > threshold) {
     targetIndex += projectedDistance < 0 ? 1 : -1
   }
   targetIndex = Math.max(0, Math.min(moduleList.value.length - 1, targetIndex))
@@ -310,12 +332,20 @@ function onPointerEnd(event) {
 
 function onPointerCancel(event) {
   if (!tracking || event.pointerId !== activePointerId) return
+  flushPresentationX()
   tracking = false
   activePointerId = null
   if (swipeAreaRef.value?.hasPointerCapture?.(event.pointerId)) {
     swipeAreaRef.value.releasePointerCapture(event.pointerId)
   }
   settleToCurrentPage()
+}
+
+function onClickCapture(event) {
+  if (performance.now() >= suppressClickUntil) return
+  suppressClickUntil = 0
+  event.preventDefault()
+  event.stopPropagation()
 }
 
 function swipeToModule(index) {
@@ -340,14 +370,6 @@ function getStickyTopOffset() {
   const fixedCard = document.querySelector('.fixed-top-card')
   const indicator = document.querySelector('.swipe-indicator')
   return (fixedCard?.offsetHeight || 0) + (indicator?.offsetHeight || 0) + 8
-}
-
-function scrollToModule(index) {
-  const module = moduleList.value[index]
-  const page = module && pageRefMap.get(module.key)
-  if (!page) return
-  const top = page.getBoundingClientRect().top + window.scrollY - getStickyTopOffset()
-  window.scrollTo({ top, behavior: prefersReducedMotion() ? 'auto' : 'smooth' })
 }
 
 function getReadingAnchorY() {
@@ -562,6 +584,7 @@ onUnmounted(() => {
   resizeObserver?.disconnect()
   layoutResizeObserver?.disconnect()
   if (heightFrame) cancelAnimationFrame(heightFrame)
+  if (gestureFrame) cancelAnimationFrame(gestureFrame)
   if (verticalScrollFrame) cancelAnimationFrame(verticalScrollFrame)
   if (verticalScrollSettleTimer) clearTimeout(verticalScrollSettleTimer)
   window.removeEventListener('resize', onWindowResize)
