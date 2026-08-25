@@ -124,12 +124,13 @@ const searchTargetAccounts = async () => {
   targetLoading.value = true
   try { const res = await request({ url: '/manage/account/search', method: 'GET', params: { keyword: targetKeyword.value } }); if (!ok(res)) throw new Error(message(res, '系统账号查询失败')); targetAccounts.value = res.data?.systemAccounts || [] } catch (e) { targetAccounts.value = []; showNotify({ type: 'danger', message: e.message || '系统账号查询失败' }) } finally { targetLoading.value = false }
 }
-const selectTargetAccount = (account) => { bindForm.targetSystemUserId = String(account.id); selectedTargetAccount.value = account; targetAccounts.value = [] }
+const selectTargetAccount = (account) => { if (!account?.id) return; bindForm.targetSystemUserId = String(account.id); selectedTargetAccount.value = account; targetAccounts.value = [] }
 const submitBind = async () => {
-  if (!bindForm.targetSystemUserId) { showNotify({ type: 'warning', message: '请选择目标系统账号' }); return }
+  const selectedId = selectedTargetAccount.value?.id || bindForm.targetSystemUserId
+  if (!selectedId) { showNotify({ type: 'warning', message: '请选择目标系统账号' }); return }
   binding.value = true
   try {
-    const payload = { ...bindForm, targetSystemUserId: Number(bindForm.targetSystemUserId), expectedSystemUserId: bindForm.expectedSystemUserId ? Number(bindForm.expectedSystemUserId) : null }
+    const payload = { ...bindForm, targetSystemUserId: String(selectedId), expectedSystemUserId: bindForm.expectedSystemUserId ? String(bindForm.expectedSystemUserId) : null }
     const res = await request({ url: '/manage/account/game-user/bind', method: 'POST', data: payload })
     if (!ok(res)) throw new Error(message(res, '绑定失败'))
     showBindSheet.value = false; showNotify({ type: 'success', message: '绑定成功' }); await searchAccounts()
