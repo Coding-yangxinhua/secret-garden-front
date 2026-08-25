@@ -25,7 +25,7 @@
           <header class="account-group-head">
             <div class="account-identity">
               <strong>{{ account.nickName || account.userName || '未命名账号' }}</strong>
-              <span class="account-identity-meta">{{ account.userName || '-' }}<em>ID {{ account.id }}</em></span>
+              <span class="account-identity-meta">{{ account.userName || '-' }}</span>
             </div>
             <div class="account-group-actions">
               <span class="manage-badge">未分配 {{ account.unallocatedHours }}h</span>
@@ -38,8 +38,8 @@
             <div v-for="game in account.gameAccounts" :key="game.id" class="game-account-row">
               <div class="game-account-main">
                 <strong>{{ game.nickName || game.userName || '未命名游戏账号' }}</strong>
-                <span class="game-account-meta">{{ gameLabel(game.gameId) }}<em>{{ game.userName || '-' }}</em><em>ID {{ game.id }}</em></span>
-                <small class="game-account-status">OpenID {{ game.openId || '-' }}<i>{{ statusLabel(game) }}</i><i>节点 {{ game.assignedNode || '-' }}</i></small>
+                <span class="game-account-meta">{{ gameLabel(game.gameId) }}<em>{{ game.userName || '-' }}</em></span>
+                <small class="game-account-status"><i>{{ statusLabel(game) }}</i><i>节点 {{ game.assignedNode || '-' }}</i></small>
               </div>
               <div class="game-account-actions">
                 <button class="manage-btn manage-btn-ghost" type="button" @click="inspectUser(game)">排查</button>
@@ -58,7 +58,7 @@
       <ManageModuleHeader title="未绑定游戏账号" description="搜索到但尚未归属系统账号的游戏账号。" />
       <div class="game-account-list">
         <div v-for="game in unboundAccounts" :key="game.id" class="game-account-row">
-          <div class="game-account-main"><strong>{{ game.nickName || game.userName || '未命名游戏账号' }}</strong><span class="game-account-meta">{{ gameLabel(game.gameId) }}<em>{{ game.userName || '-' }}</em><em>ID {{ game.id }}</em></span></div>
+          <div class="game-account-main"><strong>{{ game.nickName || game.userName || '未命名游戏账号' }}</strong><span class="game-account-meta">{{ gameLabel(game.gameId) }}<em>{{ game.userName || '-' }}</em></span></div>
           <div class="game-account-actions"><button class="manage-btn manage-btn-primary" type="button" @click="openBindSheet(null, game)">绑定到系统账号</button></div>
         </div>
       </div>
