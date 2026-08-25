@@ -1,401 +1,156 @@
 <template>
-  <section class="manage-module game-user-manage">
-    <template v-if="!accountInfo">
-      <ManageModuleHeader
-        title="账号排查"
-        description="按游戏用户名或昵称查询后，直接查看配置或运行日志。"
-      />
+  <section class="manage-module account-manage">
+    <ManageModuleHeader title="账号管理" description="统一管理系统账号、游戏账号归属与排查入口。" />
 
-      <div class="manage-panel">
-        <div class="manage-search-row">
-          <div class="manage-form-row">
-            <label class="manage-label" for="game-user-keyword">游戏账号</label>
-            <input
-              id="game-user-keyword"
-              v-model.trim="keyword"
-              type="search"
-              class="manage-input"
-              placeholder="输入游戏用户名或昵称"
-              @keyup.enter="searchUsers"
-            />
-          </div>
-          <button
-            type="button"
-            class="manage-btn manage-btn-primary"
-            :disabled="searching || !keyword"
-            @click="searchUsers"
-          >
-            {{ searching ? '查询中...' : '查询' }}
+    <div class="manage-panel account-toolbar">
+      <div class="manage-search-row">
+        <div class="manage-form-row">
+          <label class="manage-label" for="account-keyword">搜索账号</label>
+          <input id="account-keyword" v-model.trim="keyword" class="manage-input" type="search"
+            placeholder="ID、用户名、昵称或 OpenID" @keyup.enter="searchAccounts" />
+        </div>
+        <div class="manage-toolbar-actions">
+          <button class="manage-btn manage-btn-primary" type="button" :disabled="loading || !keyword" @click="searchAccounts">
+            {{ loading ? '查询中...' : '查询' }}
           </button>
+          <button class="manage-btn manage-btn-ghost" type="button" @click="openBindSheet()">绑定游戏账号</button>
         </div>
       </div>
+    </div>
 
-      <div class="manage-panel">
-        <ManageModuleHeader title="查询结果" :description="resultDescription" />
-
-        <div v-if="users.length" class="manage-table-wrap">
-          <table class="manage-table desktop-only game-user-table">
-            <thead>
-              <tr>
-                <th>昵称</th>
-                <th>用户名</th>
-                <th>游戏</th>
-                <th>状态</th>
-                <th class="game-user-action-column">操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="user in users" :key="user.id">
-                <td>{{ user.nickName || '-' }}</td>
-                <td>{{ user.userName || '-' }}</td>
-                <td>{{ gameLabel(user.gameId) }}</td>
-                <td>
-                  <span class="manage-badge" :class="statusClass(user)">
-                    {{ statusLabel(user) }}
-                  </span>
-                </td>
-                <td>
-                  <div class="game-user-row-actions">
-                    <button class="manage-btn manage-btn-primary" type="button" @click="loadConfig(user)">
-                      查看配置
-                    </button>
-                    <button class="manage-btn manage-btn-ghost" type="button" @click="viewLogs(user)">
-                      查看日志
-                    </button>
-                  </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="manage-card-list mobile-only">
-            <article v-for="user in users" :key="user.id" class="manage-record-card">
-              <div class="manage-record-head">
-                <div>
-                  <div class="manage-record-title">{{ user.nickName || user.userName || '未命名账号' }}</div>
-                  <div class="manage-record-meta">{{ user.userName || '-' }} · {{ gameLabel(user.gameId) }}</div>
-                </div>
-                <span class="manage-badge" :class="statusClass(user)">
-                  {{ statusLabel(user) }}
-                </span>
+    <div class="manage-panel" v-if="searched">
+      <ManageModuleHeader title="系统账号" :description="`${systemAccounts.length} 个匹配结果`" />
+      <div v-if="systemAccounts.length" class="account-groups">
+        <article v-for="account in systemAccounts" :key="account.id" class="account-group">
+          <header class="account-group-head">
+            <div class="account-identity">
+              <strong>{{ account.nickName || account.userName || '未命名账号' }}</strong>
+              <span>{{ account.userName || '-' }} · ID {{ account.id }}</span>
+            </div>
+            <div class="account-group-actions">
+              <span class="manage-badge">未分配 {{ account.unallocatedHours }}h</span>
+              <button class="manage-btn manage-btn-ghost" type="button" @click="resetPassword(account)">重置密码</button>
+              <button class="manage-btn manage-btn-ghost" type="button" @click="addReward(account)">补发新人奖励</button>
+              <button class="manage-btn manage-btn-primary" type="button" @click="openBindSheet(account.id)">绑定账号</button>
+            </div>
+          </header>
+          <div v-if="account.gameAccounts?.length" class="game-account-list">
+            <div v-for="game in account.gameAccounts" :key="game.id" class="game-account-row">
+              <div class="game-account-main">
+                <strong>{{ game.nickName || game.userName || '未命名游戏账号' }}</strong>
+                <span>{{ gameLabel(game.gameId) }} · {{ game.userName || '-' }} · ID {{ game.id }}</span>
+                <small>OpenID {{ game.openId || '-' }} · {{ statusLabel(game) }} · 节点 {{ game.assignedNode || '-' }}</small>
               </div>
-              <div class="manage-record-actions">
-                <button class="manage-btn manage-btn-primary" type="button" @click="loadConfig(user)">
-                  查看配置
-                </button>
-                <button class="manage-btn manage-btn-ghost" type="button" @click="viewLogs(user)">
-                  查看日志
-                </button>
+              <div class="game-account-actions">
+                <button class="manage-btn manage-btn-ghost" type="button" @click="inspectUser(game)">排查</button>
+                <button class="manage-btn manage-btn-ghost" type="button" @click="openBindSheet(account.id, game)">修改归属</button>
+                <button class="manage-btn manage-btn-danger" type="button" @click="unbindGame(game, account)">解除绑定</button>
               </div>
-            </article>
+            </div>
           </div>
-        </div>
-
-        <ManageEmptyState
-          v-else-if="searched && !searching"
-          title="没有匹配的游戏账号"
-          description="请检查游戏用户名或昵称后重新查询。"
-        />
-        <ManageEmptyState
-          v-else
-          title="等待查询"
-          description="查询后可直接查看对应账号的配置和运行日志。"
-        />
+          <ManageEmptyState v-else title="暂无游戏账号" description="可直接绑定一个已存在或新的游戏账号。" />
+        </article>
       </div>
-    </template>
+      <ManageEmptyState v-else title="没有匹配的系统账号" description="可以继续按游戏账号信息搜索。" />
+    </div>
 
-    <template v-else-if="currentUser">
-      <div class="game-user-detail-toolbar">
-        <button type="button" class="manage-btn manage-btn-ghost" @click="backToResults">
-          <app-icon name="arrow-left" />
-          返回查询结果
-        </button>
-        <div class="game-user-detail-title">
-          <strong>{{ currentUser.nickName || currentUser.userName || '未命名账号' }}</strong>
-          <span>{{ currentUser.userName || '-' }} · {{ gameLabel(currentUser.gameId) }}</span>
-        </div>
-        <span class="manage-badge" :class="statusClass(currentUser)">
-          {{ statusLabel(currentUser) }}
-        </span>
-        <div class="game-user-detail-actions">
-          <button type="button" class="manage-btn manage-btn-ghost" @click="viewLogs(currentUser)">
-            查看日志
-          </button>
-          <button
-            type="button"
-            class="manage-btn manage-btn-primary"
-            :disabled="operating || !canStart(currentUser)"
-            @click="changeRunState('run')"
-          >
-            启动
-          </button>
-          <button
-            type="button"
-            class="manage-btn manage-btn-danger"
-            :disabled="operating || !canStop(currentUser)"
-            @click="changeRunState('stop')"
-          >
-            停止
-          </button>
-          <button
-            type="button"
-            class="manage-btn manage-btn-primary"
-            :disabled="saving || loadingDetail"
-            @click="saveConfig"
-          >
-            {{ saving ? '保存中...' : '保存配置' }}
-          </button>
+    <div class="manage-panel" v-if="unboundAccounts.length">
+      <ManageModuleHeader title="未绑定游戏账号" description="搜索到但尚未归属系统账号的游戏账号。" />
+      <div class="game-account-list">
+        <div v-for="game in unboundAccounts" :key="game.id" class="game-account-row">
+          <div class="game-account-main"><strong>{{ game.nickName || game.userName || '未命名游戏账号' }}</strong><span>{{ gameLabel(game.gameId) }} · {{ game.userName || '-' }} · ID {{ game.id }}</span></div>
+          <div class="game-account-actions"><button class="manage-btn manage-btn-primary" type="button" @click="openBindSheet(null, game)">绑定到系统账号</button></div>
         </div>
       </div>
+    </div>
 
-      <GameConfigEditor
-        v-model:account-info="accountInfo"
-        :current-user-id="selectedUserId"
-        @change="isDirty = true"
-        @refresh="loadSelectedConfig"
-      />
-    </template>
+    <ModernSheet v-model="showBindSheet" title="绑定游戏账号" :swipe-to-close="false">
+      <form class="manage-sheet-form" @submit.prevent="submitBind">
+        <div class="manage-form-grid">
+          <label class="manage-form-row"><span class="manage-label">游戏</span><select v-model.number="bindForm.gameId" class="manage-select"><option :value="1">秘密花园</option><option :value="2">深海花园</option><option :value="3">我的花园世界</option></select></label>
+          <label class="manage-form-row"><span class="manage-label">游戏账号</span><input v-model.trim="bindForm.userName" class="manage-input" required /></label>
+          <label class="manage-form-row"><span class="manage-label">游戏密码</span><input v-model="bindForm.password" class="manage-input" type="password" required /></label>
+          <label class="manage-form-row"><span class="manage-label">目标系统账号 ID</span><input v-model.trim="bindForm.targetSystemUserId" class="manage-input" required /></label>
+          <label class="manage-form-row full"><span class="manage-label">操作原因（可选）</span><input v-model.trim="bindForm.reason" class="manage-input" placeholder="例如：用户反馈归属错误" /></label>
+        </div>
+        <div class="manage-sheet-footer"><button class="manage-btn manage-btn-ghost" type="button" @click="showBindSheet = false">取消</button><button class="manage-btn manage-btn-primary" type="submit" :disabled="binding">{{ binding ? '验证并绑定中...' : '验证并绑定' }}</button></div>
+      </form>
+    </ModernSheet>
   </section>
 </template>
 
 <script setup>
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { showNotify } from 'vant'
 import request from '@/utils/request'
-import GameConfigEditor from '@/components/GameConfigEditor.vue'
 import ManageEmptyState from '@/components/manage/ManageEmptyState.vue'
 import ManageModuleHeader from '@/components/manage/ManageModuleHeader.vue'
+import ModernSheet from '@/components/ModernSheet.vue'
+import { copyText } from '@/utils/clipboard'
 
-const route = useRoute()
-const router = useRouter()
-const keyword = ref(String(route.query.gameUserKeyword || ''))
-const users = ref([])
-const searched = ref(false)
-const searching = ref(false)
-const selectedUserId = ref(null)
-const accountInfo = ref(null)
-const loadingDetail = ref(false)
-const saving = ref(false)
-const operating = ref(false)
-const isDirty = ref(false)
+const route = useRoute(); const router = useRouter()
+const keyword = ref(String(route.query.gameUserKeyword || '')); const searched = ref(false); const loading = ref(false); const binding = ref(false); const showBindSheet = ref(false)
+const systemAccounts = ref([]); const unboundAccounts = ref([])
+const bindForm = reactive({ gameUserId: null, expectedSystemUserId: null, targetSystemUserId: '', gameId: 2, userName: '', password: '', reason: '' })
+const ok = (res) => [0, 200, '0', '200'].includes(res?.code); const message = (res, fallback) => res?.remark || res?.message || res?.msg || fallback
+const gameLabel = (id) => ({ 1: '秘密花园', 2: '深海花园', 3: '我的花园世界' })[Number(id)] || `游戏 ${id}`
+const phase = (p) => ({ RUNNING: '运行中', STARTING: '启动中', RECOVERING: '恢复中', WAITING: '等待中', STOPPING: '停止中', ACTION_REQUIRED: '需处理', PAUSED: '已暂停' })[p] || '未运行'
+const statusLabel = (user) => phase(user?.sessionState?.displayPhase)
 
-const isSuccessCode = (code) => code === 0 || code === 200 || code === '0' || code === '200'
-const responseMessage = (res, fallback) => res?.remark || res?.message || res?.msg || fallback
-const currentUser = computed(() => accountInfo.value?.systemUser?.currentUser || null)
-const resultDescription = computed(() => (users.value.length ? `共 ${users.value.length} 个账号` : ''))
-const gameLabel = (gameId) =>
-  ({ 1: '秘密花园', 2: '深海花园', 3: '我的花园世界' })[Number(gameId)] || `游戏 ${gameId}`
-const phaseLabel = (phase) => ({
-  RUNNING: '运行中', STARTING: '启动中', RECOVERING: '恢复中', WAITING: '等待中',
-  STOPPING: '停止中', ACTION_REQUIRED: '需处理', PAUSED: '已暂停',
-})[phase] || '未知'
-const statusLabel = (user) => user?.sessionState?.displayPhase
-  ? phaseLabel(user.sessionState.displayPhase)
-  : ({ 0: '未运行', 1: '运行中', 2: '等待中', 3: '停止中' })[Number(user?.runStatus)] || '未知'
-const statusClass = (user) => {
-  const phase = user?.sessionState?.displayPhase
-  if (phase === 'RUNNING') return 'success'
-  if (['STARTING', 'RECOVERING', 'WAITING', 'STOPPING'].includes(phase)) return 'warning'
-  if (phase === 'ACTION_REQUIRED') return 'danger'
-  return ''
-}
-const canStart = (user) => user?.sessionState ? Boolean(user.sessionState.canStart) : Number(user?.runStatus) === 0
-const canStop = (user) => user?.sessionState ? Boolean(user.sessionState.canStop) : ![0, 3].includes(Number(user?.runStatus))
-
-const searchUsers = async () => {
-  const value = keyword.value.trim()
-  if (!value) return
-  searching.value = true
-  searched.value = true
+const searchAccounts = async () => {
+  if (!keyword.value) return
+  loading.value = true; searched.value = true
   try {
-    const res = await request({
-      url: '/manage/game-user/search',
-      method: 'GET',
-      params: { keyword: value },
-    })
-    if (!isSuccessCode(res.code)) {
-      users.value = []
-      showNotify({ type: 'danger', message: responseMessage(res, '查询失败') })
-      return
-    }
-    users.value = Array.isArray(res.data) ? res.data : []
-    await router.replace({ query: { ...route.query, gameUserKeyword: value } })
-  } catch (error) {
-    users.value = []
-    showNotify({ type: 'danger', message: `查询失败: ${error.message || error}` })
-  } finally {
-    searching.value = false
-  }
+    const res = await request({ url: '/manage/account/search', method: 'GET', params: { keyword: keyword.value } })
+    if (!ok(res)) throw new Error(message(res, '查询失败'))
+    systemAccounts.value = res.data?.systemAccounts || []; unboundAccounts.value = res.data?.unboundGameAccounts || []
+    await router.replace({ query: { ...route.query, tab: 'gameUser', gameUserKeyword: keyword.value } })
+  } catch (e) { systemAccounts.value = []; unboundAccounts.value = []; showNotify({ type: 'danger', message: e.message || '查询失败' }) } finally { loading.value = false }
 }
-
-const refreshSearchResult = async () => {
-  if (keyword.value.trim()) await searchUsers()
+const openBindSheet = (ownerId = null, game = null) => {
+  Object.assign(bindForm, { gameUserId: game?.id || null, expectedSystemUserId: game?.systemUserId || ownerId || null, targetSystemUserId: ownerId || '', gameId: game?.gameId || 2, userName: game?.userName || '', password: '', reason: '' }); showBindSheet.value = true
 }
-
-const loadConfig = async (user) => {
-  selectedUserId.value = user.id
-  await loadSelectedConfig()
-}
-
-const loadSelectedConfig = async () => {
-  if (!selectedUserId.value) return
-  loadingDetail.value = true
+const submitBind = async () => {
+  binding.value = true
   try {
-    const res = await request({
-      url: '/config/get',
-      method: 'GET',
-      params: { userId: selectedUserId.value, manageAccess: true },
-    })
-    if (isSuccessCode(res.code) && res.data?.config) {
-      accountInfo.value = res.data
-      const projected = res.data.systemUser?.currentUser
-      if (projected) {
-        const index = users.value.findIndex((item) => String(item.id) === String(projected.id))
-        if (index >= 0) users.value[index] = { ...users.value[index], ...projected }
-      }
-      isDirty.value = false
-    } else {
-      showNotify({ type: 'danger', message: responseMessage(res, '读取配置失败') })
-    }
-  } catch (error) {
-    showNotify({ type: 'danger', message: `读取配置失败: ${error.message || error}` })
-  } finally {
-    loadingDetail.value = false
-  }
+    const payload = { ...bindForm, targetSystemUserId: Number(bindForm.targetSystemUserId), expectedSystemUserId: bindForm.expectedSystemUserId ? Number(bindForm.expectedSystemUserId) : null }
+    const res = await request({ url: '/manage/account/game-user/bind', method: 'POST', data: payload })
+    if (!ok(res)) throw new Error(message(res, '绑定失败'))
+    showBindSheet.value = false; showNotify({ type: 'success', message: '绑定成功' }); await searchAccounts()
+  } catch (e) { showNotify({ type: 'danger', message: e.message || '绑定失败' }) } finally { binding.value = false }
 }
-
-const backToResults = () => {
-  accountInfo.value = null
-  selectedUserId.value = null
-  isDirty.value = false
+const unbindGame = async (game, account) => {
+  if (!window.confirm(`确认解除“${game.nickName || game.userName}”的绑定吗？`)) return
+  try { const res = await request({ url: `/manage/account/game-user/${game.id}/unbind`, method: 'POST', data: { expectedSystemUserId: account.id } }); if (!ok(res)) throw new Error(message(res, '解除绑定失败')); showNotify({ type: 'success', message: '已解除绑定' }); await searchAccounts() } catch (e) { showNotify({ type: 'danger', message: e.message || '解除绑定失败' }) }
 }
-
-const viewLogs = (user) => {
-  router.push({
-    name: 'log',
-    query: {
-      userId: user.id,
-      gameId: user.gameId,
-      manageAccess: 'true',
-      gameUserKeyword: keyword.value || undefined,
-      accountName: user.nickName || user.userName || undefined,
-    },
-  })
+const resetPassword = async (account) => {
+  if (!window.confirm(`确认重置“${account.nickName || account.userName}”的密码吗？`)) return
+  try { const res = await request({ url: `/manage/account/system-user/${account.id}/reset-password`, method: 'POST' }); if (!ok(res)) throw new Error(message(res, '重置失败')); const copied = await copyText(res.data?.newPassword); showNotify({ type: 'success', message: copied ? `密码已重置并复制：${res.data.newPassword}` : `密码已重置：${res.data.newPassword}` }) } catch (e) { showNotify({ type: 'danger', message: e.message || '重置失败' }) }
 }
-
-const saveConfig = async () => {
-  if (!accountInfo.value || !selectedUserId.value) return
-  saving.value = true
-  try {
-    const data = {
-      config: accountInfo.value.config,
-      userAlts: accountInfo.value.userAlts || [],
-    }
-    const res = await request({
-      url: '/config/update',
-      method: 'POST',
-      params: { userId: selectedUserId.value, manageAccess: true },
-      data,
-    })
-    if (isSuccessCode(res.code)) {
-      showNotify({ type: 'success', message: responseMessage(res, '配置已保存') })
-      await loadSelectedConfig()
-    } else {
-      showNotify({ type: 'danger', message: responseMessage(res, '保存失败') })
-    }
-  } catch (error) {
-    showNotify({ type: 'danger', message: `保存失败: ${error.message || error}` })
-  } finally {
-    saving.value = false
-  }
+const addReward = async (account) => {
+  if (!window.confirm(`确认给“${account.nickName || account.userName}”补发新人奖励吗？`)) return
+  try { const res = await request({ url: `/manage/account/system-user/${account.id}/extra-reward`, method: 'POST' }); if (!ok(res)) throw new Error(message(res, '补发失败')); showNotify({ type: 'success', message: '新人奖励已补发' }) } catch (e) { showNotify({ type: 'danger', message: e.message || '补发失败' }) }
 }
-
-const changeRunState = async (action) => {
-  const actionLabel = action === 'run' ? '启动' : '停止'
-  if (!window.confirm(`确认${actionLabel}“${currentUser.value?.nickName || currentUser.value?.userName}”吗？`)) return
-  operating.value = true
-  try {
-    if (action === 'run' && isDirty.value) await saveConfig()
-    const res = await request({
-      url: `/config/${action}`,
-      method: 'GET',
-      params: { userId: selectedUserId.value, manageAccess: true },
-    })
-    if (isSuccessCode(res.code)) {
-      showNotify({ type: 'success', message: `${actionLabel}指令已提交` })
-      await loadSelectedConfig()
-      await refreshSearchResult()
-    } else {
-      showNotify({ type: 'danger', message: responseMessage(res, `${actionLabel}失败`) })
-    }
-  } catch (error) {
-    showNotify({ type: 'danger', message: `${actionLabel}失败: ${error.message || error}` })
-  } finally {
-    operating.value = false
-  }
-}
-
-onMounted(() => {
-  if (keyword.value) searchUsers()
-})
-
-defineExpose({ refresh: () => (accountInfo.value ? loadSelectedConfig() : searchUsers()) })
+const inspectUser = (game) => router.push({ name: 'manageInspect', query: { userId: String(game.id), gameUserKeyword: keyword.value || undefined } })
+onMounted(() => { if (keyword.value) searchAccounts() })
+defineExpose({ refresh: searchAccounts })
 </script>
 
 <style scoped>
-.game-user-table {
-  min-width: 820px;
-}
-
-.game-user-action-column {
-  width: 230px;
-}
-
-.game-user-row-actions,
-.game-user-detail-actions,
-.game-user-detail-toolbar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.game-user-detail-toolbar {
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  flex-wrap: wrap;
-  padding: 10px 0 14px;
-  background: var(--manage-bg);
-  border-bottom: 1px solid var(--manage-border);
-  margin-bottom: 14px;
-}
-
-.game-user-detail-title {
-  display: grid;
-  gap: 2px;
-  min-width: 160px;
-}
-
-.game-user-detail-title strong {
-  color: var(--manage-text);
-  font-size: 15px;
-}
-
-.game-user-detail-title span {
-  color: var(--manage-muted);
-  font-size: 12px;
-}
-
-.game-user-detail-actions {
-  margin-left: auto;
-}
-
-@media (max-width: 720px) {
-  .game-user-detail-actions {
-    width: 100%;
-    margin-left: 0;
-    overflow-x: auto;
-  }
-}
+.account-toolbar { padding-bottom: 12px; }
+.manage-toolbar-actions, .account-group-actions, .game-account-actions, .manage-sheet-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.account-groups, .game-account-list { display: grid; gap: 10px; }
+.account-group { border: 1px solid var(--manage-border); border-radius: 8px; overflow: hidden; background: #fff; }
+.account-group-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 13px; background: #f8fbff; border-bottom: 1px solid var(--manage-border); }
+.account-identity, .game-account-main { display: grid; gap: 4px; min-width: 0; }
+.account-identity strong, .game-account-main strong { font-size: 14px; color: var(--manage-text); overflow-wrap: anywhere; }
+.account-identity span, .game-account-main span, .game-account-main small { color: var(--manage-muted); font-size: 12px; overflow-wrap: anywhere; }
+.game-account-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 13px; border-bottom: 1px solid #edf1f5; }
+.game-account-row:last-child { border-bottom: 0; }
+.manage-sheet-form { padding: 4px 20px calc(18px + env(safe-area-inset-bottom)); }
+.manage-sheet-footer { justify-content: flex-end; margin-top: 16px; }
+.manage-btn:active { transform: scale(.97); }
+@media (max-width: 768px) { .account-group-head, .game-account-row { display: grid; grid-template-columns: 1fr; gap: 10px; } .account-group-actions, .game-account-actions { justify-content: flex-start; } .game-account-actions .manage-btn { flex: 1 1 auto; } .manage-sheet-form { padding-inline: 12px; } }
+@media (prefers-reduced-motion: reduce) { .manage-btn { transition: none; } .manage-btn:active { transform: none; } }
 </style>

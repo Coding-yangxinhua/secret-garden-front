@@ -30,13 +30,11 @@ import CenterManagePanel from '@/components/manage/modules/CenterManagePanel.vue
 import AnnouncementManagePanel from '@/components/manage/modules/AnnouncementManagePanel.vue'
 import FeedbackManagePanel from '@/components/manage/modules/FeedbackManagePanel.vue'
 import GameUserManagePanel from '@/components/manage/modules/GameUserManagePanel.vue'
-import NewUserRewardResetPanel from '@/components/manage/modules/NewUserRewardResetPanel.vue'
 import NodeManagePanel from '@/components/manage/modules/NodeManagePanel.vue'
 import OperationPolicyPanel from '@/components/manage/modules/OperationPolicyPanel.vue'
 import ProxyManagePanel from '@/components/manage/modules/ProxyManagePanel.vue'
 import TestNodeManagePanel from '@/components/manage/modules/TestNodeManagePanel.vue'
 import TimeGrantPanel from '@/components/manage/modules/TimeGrantPanel.vue'
-import UserManagePanel from '@/components/manage/modules/UserManagePanel.vue'
 import { useUserStore } from '@/stores/user'
 import '@/assets/manage-console.css'
 
@@ -150,30 +148,12 @@ const moduleDefinitions = [
   },
   {
     key: 'gameUser',
-    label: '游戏账号排查',
-    description: '游戏账号配置、状态与启停操作',
+    label: '账号管理',
+    description: '系统账号、游戏账号归属与排查',
     icon: 'search',
     component: markRaw(GameUserManagePanel),
     permission: [1, 2],
     refreshable: true,
-  },
-  {
-    key: 'user',
-    label: '用户管理',
-    description: '绑定系统账号查询与密码重置',
-    icon: 'friends-o',
-    component: markRaw(UserManagePanel),
-    permission: [1, 2],
-    refreshable: false,
-  },
-  {
-    key: 'newUserReward',
-    label: '新人奖励重置',
-    description: '系统账号新人奖励补发与重置',
-    icon: 'gift-o',
-    component: markRaw(NewUserRewardResetPanel),
-    permission: [1, 2],
-    refreshable: false,
   },
 ]
 
