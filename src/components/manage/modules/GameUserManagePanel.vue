@@ -28,7 +28,6 @@
               <span class="account-identity-meta">{{ account.userName || '-' }}</span>
             </div>
             <div class="account-group-actions">
-              <span class="manage-badge">未分配 {{ account.unallocatedHours }}h</span>
               <button class="manage-btn manage-btn-ghost" type="button" @click="resetPassword(account)">重置密码</button>
               <button class="manage-btn manage-btn-ghost" type="button" @click="addReward(account)">补发新人奖励</button>
               <button class="manage-btn manage-btn-primary" type="button" @click="openBindSheet(account.id)">绑定账号</button>
