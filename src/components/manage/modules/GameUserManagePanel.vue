@@ -25,7 +25,7 @@
           <header class="account-group-head">
             <div class="account-identity">
               <strong>{{ account.nickName || account.userName || '未命名账号' }}</strong>
-              <span>{{ account.userName || '-' }} · ID {{ account.id }}</span>
+              <span class="account-identity-meta">{{ account.userName || '-' }}<em>ID {{ account.id }}</em></span>
             </div>
             <div class="account-group-actions">
               <span class="manage-badge">未分配 {{ account.unallocatedHours }}h</span>
@@ -38,8 +38,8 @@
             <div v-for="game in account.gameAccounts" :key="game.id" class="game-account-row">
               <div class="game-account-main">
                 <strong>{{ game.nickName || game.userName || '未命名游戏账号' }}</strong>
-                <span>{{ gameLabel(game.gameId) }} · {{ game.userName || '-' }} · ID {{ game.id }}</span>
-                <small>OpenID {{ game.openId || '-' }} · {{ statusLabel(game) }} · 节点 {{ game.assignedNode || '-' }}</small>
+                <span class="game-account-meta">{{ gameLabel(game.gameId) }}<em>{{ game.userName || '-' }}</em><em>ID {{ game.id }}</em></span>
+                <small class="game-account-status">OpenID {{ game.openId || '-' }}<i>{{ statusLabel(game) }}</i><i>节点 {{ game.assignedNode || '-' }}</i></small>
               </div>
               <div class="game-account-actions">
                 <button class="manage-btn manage-btn-ghost" type="button" @click="inspectUser(game)">排查</button>
@@ -58,7 +58,7 @@
       <ManageModuleHeader title="未绑定游戏账号" description="搜索到但尚未归属系统账号的游戏账号。" />
       <div class="game-account-list">
         <div v-for="game in unboundAccounts" :key="game.id" class="game-account-row">
-          <div class="game-account-main"><strong>{{ game.nickName || game.userName || '未命名游戏账号' }}</strong><span>{{ gameLabel(game.gameId) }} · {{ game.userName || '-' }} · ID {{ game.id }}</span></div>
+          <div class="game-account-main"><strong>{{ game.nickName || game.userName || '未命名游戏账号' }}</strong><span class="game-account-meta">{{ gameLabel(game.gameId) }}<em>{{ game.userName || '-' }}</em><em>ID {{ game.id }}</em></span></div>
           <div class="game-account-actions"><button class="manage-btn manage-btn-primary" type="button" @click="openBindSheet(null, game)">绑定到系统账号</button></div>
         </div>
       </div>
@@ -142,15 +142,19 @@ defineExpose({ refresh: searchAccounts })
 .manage-toolbar-actions, .account-group-actions, .game-account-actions, .manage-sheet-footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .account-groups, .game-account-list { display: grid; gap: 10px; }
 .account-group { border: 1px solid var(--manage-border); border-radius: 8px; overflow: hidden; background: #fff; }
-.account-group-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 13px; background: #f8fbff; border-bottom: 1px solid var(--manage-border); }
-.account-identity, .game-account-main { display: grid; gap: 4px; min-width: 0; }
-.account-identity strong, .game-account-main strong { font-size: 14px; color: var(--manage-text); overflow-wrap: anywhere; }
-.account-identity span, .game-account-main span, .game-account-main small { color: var(--manage-muted); font-size: 12px; overflow-wrap: anywhere; }
-.game-account-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 11px 13px; border-bottom: 1px solid #edf1f5; }
+.account-group-head { display: grid; gap: 11px; padding: 13px; background: #f8fbff; border-bottom: 1px solid var(--manage-border); }
+.account-identity, .game-account-main { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+.account-identity strong, .game-account-main strong { display: block; max-width: 100%; font-size: 14px; line-height: 1.35; color: var(--manage-text); overflow-wrap: anywhere; }
+.account-identity-meta, .game-account-meta, .game-account-status { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--manage-muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.account-identity-meta em, .game-account-meta em, .game-account-status i { font-style: normal; }
+.account-identity-meta em::before, .game-account-meta em::before, .game-account-status i::before { content: '·'; margin-right: 7px; color: #a8b3c2; }
+.account-group-actions { padding-top: 2px; }
+.game-account-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 18px; padding: 13px; border-bottom: 1px solid #edf1f5; }
 .game-account-row:last-child { border-bottom: 0; }
+.game-account-actions { justify-content: flex-end; flex-wrap: nowrap; }
 .manage-sheet-form { padding: 4px 20px calc(18px + env(safe-area-inset-bottom)); }
 .manage-sheet-footer { justify-content: flex-end; margin-top: 16px; }
 .manage-btn:active { transform: scale(.97); }
-@media (max-width: 768px) { .account-group-head, .game-account-row { display: grid; grid-template-columns: 1fr; gap: 10px; } .account-group-actions, .game-account-actions { justify-content: flex-start; } .game-account-actions .manage-btn { flex: 1 1 auto; } .manage-sheet-form { padding-inline: 12px; } }
+@media (max-width: 768px) { .account-group-head, .game-account-row { grid-template-columns: 1fr; gap: 10px; } .account-group-actions, .game-account-actions { justify-content: flex-start; flex-wrap: wrap; } .game-account-actions .manage-btn { flex: 1 1 auto; } .manage-sheet-form { padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { .manage-btn { transition: none; } .manage-btn:active { transform: none; } }
 </style>
