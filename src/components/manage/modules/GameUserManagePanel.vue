@@ -42,7 +42,7 @@
               </div>
               <div class="game-account-actions">
                 <button class="manage-btn manage-btn-ghost" type="button" @click="inspectUser(game)">排查</button>
-                <button class="manage-btn manage-btn-ghost" type="button" @click="openBindSheet(account.id, game)">修改归属</button>
+                <button class="manage-btn manage-btn-ghost" type="button" @click="openBindSheet(account.id, game, account.id)">修改归属</button>
                 <button class="manage-btn manage-btn-danger" type="button" @click="unbindGame(game, account)">解除绑定</button>
               </div>
             </div>
@@ -116,9 +116,9 @@ const searchAccounts = async () => {
     await router.replace({ query: { ...route.query, tab: 'gameUser', gameUserKeyword: keyword.value } })
   } catch (e) { systemAccounts.value = []; unboundAccounts.value = []; showNotify({ type: 'danger', message: e.message || '查询失败' }) } finally { loading.value = false }
 }
-const openBindSheet = (ownerId = null, game = null) => {
+const openBindSheet = (ownerId = null, game = null, currentOwnerId = null) => {
   const owner = ownerId ? systemAccounts.value.find((item) => String(item.id) === String(ownerId)) || null : null
-  Object.assign(bindForm, { gameUserId: game?.id || null, expectedSystemUserId: game?.systemUserId || ownerId || null, targetSystemUserId: ownerId || '', gameId: game?.gameId || 2, userName: game?.userName || '', password: '', reason: '' }); targetKeyword.value = owner?.userName || ''; targetAccounts.value = []; selectedTargetAccount.value = owner; showBindSheet.value = true
+  Object.assign(bindForm, { gameUserId: game?.id || null, expectedSystemUserId: game ? (currentOwnerId || game.systemUserId || null) : null, targetSystemUserId: ownerId || '', gameId: game?.gameId || 2, userName: game?.userName || '', password: '', reason: '' }); targetKeyword.value = owner?.userName || ''; targetAccounts.value = []; selectedTargetAccount.value = owner; showBindSheet.value = true
 }
 const searchTargetAccounts = async () => {
   if (!targetKeyword.value) return
