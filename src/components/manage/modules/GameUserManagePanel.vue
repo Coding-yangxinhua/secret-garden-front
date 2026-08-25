@@ -77,7 +77,7 @@
                 <span><strong>{{ account.nickName || account.userName || '未命名账号' }}</strong><small>{{ account.userName || '-' }}</small></span><em>{{ String(bindForm.targetSystemUserId) === String(account.id) ? '已选择' : '选择' }}</em>
               </button>
             </div>
-            <div v-if="selectedTargetAccount" class="selected-target-account">已选择：{{ selectedTargetAccount.nickName || selectedTargetAccount.userName }}（{{ selectedTargetAccount.userName }}）</div>
+            <div v-if="selectedTargetAccount" class="selected-target-account">已选择：{{ selectedTargetAccount.userName }}</div>
           </div>
           <label class="manage-form-row full"><span class="manage-label">操作原因（可选）</span><input v-model.trim="bindForm.reason" class="manage-input" placeholder="例如：用户反馈归属错误" /></label>
         </div>
@@ -100,7 +100,7 @@ import { copyText } from '@/utils/clipboard'
 const route = useRoute(); const router = useRouter()
 const keyword = ref(String(route.query.gameUserKeyword || '')); const searched = ref(false); const loading = ref(false); const binding = ref(false); const showBindSheet = ref(false); const targetKeyword = ref(''); const targetAccounts = ref([]); const targetLoading = ref(false); const selectedTargetAccount = ref(null)
 const systemAccounts = ref([]); const unboundAccounts = ref([])
-const bindForm = reactive({ gameUserId: null, expectedSystemUserId: null, targetSystemUserId: '', gameId: 2, userName: '', password: '', reason: '' })
+const bindForm = reactive({ gameUserId: null, expectedSystemUserId: null, targetSystemUserId: '', targetSystemUserName: '', gameId: 2, userName: '', password: '', reason: '' })
 const ok = (res) => [0, 200, '0', '200'].includes(res?.code); const message = (res, fallback) => res?.remark || res?.message || res?.msg || fallback
 const gameLabel = (id) => ({ 1: '秘密花园', 2: '深海花园', 3: '我的花园世界' })[Number(id)] || `游戏 ${id}`
 const phase = (p) => ({ RUNNING: '运行中', STARTING: '启动中', RECOVERING: '恢复中', WAITING: '等待中', STOPPING: '停止中', ACTION_REQUIRED: '需处理', PAUSED: '已暂停' })[p] || '未运行'
@@ -117,20 +117,21 @@ const searchAccounts = async () => {
   } catch (e) { systemAccounts.value = []; unboundAccounts.value = []; showNotify({ type: 'danger', message: e.message || '查询失败' }) } finally { loading.value = false }
 }
 const openBindSheet = (ownerId = null, game = null) => {
-  Object.assign(bindForm, { gameUserId: game?.id || null, expectedSystemUserId: game?.systemUserId || ownerId || null, targetSystemUserId: ownerId || '', gameId: game?.gameId || 2, userName: game?.userName || '', password: '', reason: '' }); targetKeyword.value = ownerId ? String(ownerId) : ''; targetAccounts.value = []; selectedTargetAccount.value = ownerId ? systemAccounts.value.find((item) => String(item.id) === String(ownerId)) || null : null; showBindSheet.value = true
+  const owner = ownerId ? systemAccounts.value.find((item) => String(item.id) === String(ownerId)) || null : null
+  Object.assign(bindForm, { gameUserId: game?.id || null, expectedSystemUserId: game?.systemUserId || ownerId || null, targetSystemUserId: ownerId || '', targetSystemUserName: owner?.userName || '', gameId: game?.gameId || 2, userName: game?.userName || '', password: '', reason: '' }); targetKeyword.value = owner?.userName || ''; targetAccounts.value = []; selectedTargetAccount.value = owner; showBindSheet.value = true
 }
 const searchTargetAccounts = async () => {
   if (!targetKeyword.value) return
   targetLoading.value = true
   try { const res = await request({ url: '/manage/account/search', method: 'GET', params: { keyword: targetKeyword.value } }); if (!ok(res)) throw new Error(message(res, '系统账号查询失败')); targetAccounts.value = res.data?.systemAccounts || [] } catch (e) { targetAccounts.value = []; showNotify({ type: 'danger', message: e.message || '系统账号查询失败' }) } finally { targetLoading.value = false }
 }
-const selectTargetAccount = (account) => { if (!account?.id) return; bindForm.targetSystemUserId = String(account.id); selectedTargetAccount.value = account; targetAccounts.value = [] }
+const selectTargetAccount = (account) => { if (!account?.id || !account.userName) return; bindForm.targetSystemUserId = String(account.id); bindForm.targetSystemUserName = account.userName; selectedTargetAccount.value = account; targetAccounts.value = [] }
 const submitBind = async () => {
-  const selectedId = selectedTargetAccount.value?.id || bindForm.targetSystemUserId
-  if (!selectedId) { showNotify({ type: 'warning', message: '请选择目标系统账号' }); return }
+  const selectedName = selectedTargetAccount.value?.userName || bindForm.targetSystemUserName
+  if (!selectedName) { showNotify({ type: 'warning', message: '请选择目标系统账号' }); return }
   binding.value = true
   try {
-    const payload = { ...bindForm, targetSystemUserId: String(selectedId), expectedSystemUserId: bindForm.expectedSystemUserId ? String(bindForm.expectedSystemUserId) : null }
+    const payload = { ...bindForm, targetSystemUserName: selectedName, targetSystemUserId: undefined, expectedSystemUserId: bindForm.expectedSystemUserId ? String(bindForm.expectedSystemUserId) : null }
     const res = await request({ url: '/manage/account/game-user/bind', method: 'POST', data: payload })
     if (!ok(res)) throw new Error(message(res, '绑定失败'))
     showBindSheet.value = false; showNotify({ type: 'success', message: '绑定成功' }); await searchAccounts()
