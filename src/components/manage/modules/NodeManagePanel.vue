@@ -121,6 +121,15 @@
                 <span>轮次等待 {{ runtimeValue(node, 'proxyAdmission', 'workerTurnDenied') }} · 容量等待 {{ runtimeValue(node, 'proxyAdmission', 'capacityDenied') }}</span>
                 <span>限流空结果 {{ runtimeValue(node, 'proxyAdmission', 'limitedEmpty') }} · 全池冷却 {{ runtimeValue(node, 'proxyAdmission', 'allRoutesCooling') }} · Redis 异常 {{ runtimeValue(node, 'proxyAdmission', 'redisUnavailable') }}</span>
               </div>
+              <div v-if="node.workerRuntimeMetrics.refresh" class="pool-health-row">
+                <strong>刷新</strong>
+                <span>冷却跳过 {{ runtimeValue(node, 'refresh', 'cooldownWaits') }}</span>
+                <span>代理等待 {{ runtimeValue(node, 'refresh', 'proxyWaits') }}</span>
+                <span>实际提交 {{ runtimeValue(node, 'refresh', 'submitted') }}</span>
+                <span>有效响应 {{ runtimeValue(node, 'refresh', 'validResponses') }}</span>
+                <span>限流空结果 {{ runtimeValue(node, 'refresh', 'limitedEmpty') }}</span>
+                <span>传输失败 {{ runtimeValue(node, 'refresh', 'transportFailures') }}</span>
+              </div>
               <div v-if="node.workerRuntimeMetrics.reasonCodes?.length" class="runtime-reasons">
                 {{ node.workerRuntimeMetrics.reasonCodes.map(reasonLabel).join(' · ') }}
               </div>
