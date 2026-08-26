@@ -118,7 +118,7 @@
                 <strong>proxy</strong>
                 <span>可用 {{ runtimeValue(node, 'proxyAdmission', 'locallyAvailableRoutes') }}/{{ runtimeValue(node, 'proxyAdmission', 'configuredRoutes') }}</span>
                 <span>占用 {{ runtimeValue(node, 'proxyAdmission', 'localReservations') }} · 获准 {{ runtimeValue(node, 'proxyAdmission', 'granted') }}</span>
-                <span>轮次等待 {{ runtimeValue(node, 'proxyAdmission', 'workerTurnDenied') }} · 容量等待 {{ runtimeValue(node, 'proxyAdmission', 'capacityDenied') }}</span>
+                <span>轮次等待 {{ runtimeValue(node, 'proxyAdmission', 'workerTurnDenied') }} · 本地容量拒绝 {{ runtimeValue(node, 'proxyAdmission', 'capacityDenied') }}</span>
                 <span>限流空结果 {{ runtimeValue(node, 'proxyAdmission', 'limitedEmpty') }} · 全池冷却 {{ runtimeValue(node, 'proxyAdmission', 'allRoutesCooling') }} · Redis 异常 {{ runtimeValue(node, 'proxyAdmission', 'redisUnavailable') }}</span>
               </div>
               <div v-if="node.workerRuntimeMetrics.refresh" class="pool-health-row">
