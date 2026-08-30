@@ -135,7 +135,10 @@
                 <div class="apple-cell-label">只提交有种子的鲜花</div>
               </div>
               <div class="apple-cell-right">
-                <van-switch v-model="local.order.seedOnly" size="22" />
+                <van-switch v-model="local.order.seedOnly" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
               </div>
             </div>
 

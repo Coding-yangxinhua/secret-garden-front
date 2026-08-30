@@ -26,14 +26,13 @@ import ManageLayout from '@/components/manage/ManageLayout.vue'
 import CardCodeManagePanel from '@/components/manage/modules/CardCodeManagePanel.vue'
 import ChainShopManagePanel from '@/components/manage/modules/ChainShopManagePanel.vue'
 import ConfigManagePanel from '@/components/manage/modules/ConfigManagePanel.vue'
-import CenterManagePanel from '@/components/manage/modules/CenterManagePanel.vue'
+import VersionManagePanel from '@/components/manage/modules/VersionManagePanel.vue'
 import AnnouncementManagePanel from '@/components/manage/modules/AnnouncementManagePanel.vue'
 import FeedbackManagePanel from '@/components/manage/modules/FeedbackManagePanel.vue'
 import GameUserManagePanel from '@/components/manage/modules/GameUserManagePanel.vue'
 import NodeManagePanel from '@/components/manage/modules/NodeManagePanel.vue'
 import OperationPolicyPanel from '@/components/manage/modules/OperationPolicyPanel.vue'
 import ProxyManagePanel from '@/components/manage/modules/ProxyManagePanel.vue'
-import TestNodeManagePanel from '@/components/manage/modules/TestNodeManagePanel.vue'
 import TimeGrantPanel from '@/components/manage/modules/TimeGrantPanel.vue'
 import { useUserStore } from '@/stores/user'
 import '@/assets/manage-console.css'
@@ -59,18 +58,18 @@ const moduleDefinitions = [
   {
     key: 'node',
     label: '节点管理',
-    description: '节点状态、负载与版本控制',
+    description: '节点状态、负载、配置与测试分流',
     icon: 'cluster-o',
     component: markRaw(NodeManagePanel),
     permission: [2],
     refreshable: true,
   },
   {
-    key: 'center',
-    label: 'Center 管理',
-    description: 'Center 版本、更新与重启',
+    key: 'version',
+    label: '版本管理',
+    description: 'Center、Worker 与前端版本发布',
     icon: 'upgrade',
-    component: markRaw(CenterManagePanel),
+    component: markRaw(VersionManagePanel),
     permission: [2],
     refreshable: true,
   },
@@ -120,15 +119,6 @@ const moduleDefinitions = [
     refreshable: false,
   },
   {
-    key: 'testNode',
-    label: '测试分流',
-    description: '将测试账号固定分配到测试节点',
-    icon: 'desktop-o',
-    component: markRaw(TestNodeManagePanel),
-    permission: [2],
-    refreshable: false,
-  },
-  {
     key: 'proxy',
     label: '代理 IP 管理',
     description: '代理池 Token 与 IP 列表',
@@ -171,8 +161,10 @@ const currentModule = computed(
 
 const syncActiveTab = async (targetKey) => {
   const fallback = defaultModuleKey.value
-  const nextKey = availableModules.value.some((module) => module.key === targetKey)
-    ? targetKey
+  const aliases = { center: 'version', testNode: 'node' }
+  const normalizedKey = aliases[targetKey] || targetKey
+  const nextKey = availableModules.value.some((module) => module.key === normalizedKey)
+    ? normalizedKey
     : fallback
 
   activeTab.value = nextKey

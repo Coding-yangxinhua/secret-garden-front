@@ -29,8 +29,8 @@
           <label>类型</label>
           <select v-model="filter.type" class="filter-select" @change="onFilterChange">
             <option :value="0">全部</option>
-            <option :value="1">优化建议</option>
-            <option :value="2">Bug反馈</option>
+            <option :value="1">Bug 与优化</option>
+            <option :value="2">功能紧急关闭</option>
           </select>
         </div>
         <div class="filter-item">
@@ -54,80 +54,41 @@
         </div>
       </div>
 
-      <!-- 表格 -->
+      <!-- 内容优先列表 -->
       <div class="card">
-        <div class="table-wrapper">
-          <table class="feedback-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>类型</th>
-                <th>提交用户</th>
-                <th>内容摘要</th>
-                <th>关联功能</th>
-                <th>状态</th>
-                <th>提交时间</th>
-                <th>操作</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="item in listData" :key="item.id">
-                <td>{{ item.id }}</td>
-                <td>
-                  <span
-                    class="type-tag"
-                    :class="item.type === 1 ? 'tag-suggest' : 'tag-bug'"
-                  >
-                    {{ item.type === 1 ? '优化建议' : 'Bug反馈' }}
-                  </span>
-                </td>
-                <td>
-                  <span class="user-id-link" @click="filter.userId = item.systemUserId; onFilterChange()">
-                    {{ item.systemUserId }}
-                  </span>
-                </td>
-                <td class="td-content" :title="item.content">{{ truncate(item.content, 40) }}</td>
-                <td>
-                  <template v-if="item.disabledFeatures">
-                    <span
-                      v-for="feat in parseFeatures(item.disabledFeatures)"
-                      :key="feat"
-                      class="feature-badge"
-                    >
-                      {{ feat }}
-                    </span>
-                  </template>
-                  <span v-else class="no-feature">—</span>
-                </td>
-                <td>
-                  <span
-                    class="status-tag"
-                    :class="{
-                      'tag-pending': item.status === 0,
-                      'tag-done': item.status === 1,
-                      'tag-ignored': item.status === 2,
-                    }"
-                  >
-                    {{ item.status === 0 ? '待处理' : item.status === 1 ? '已处理' : '已忽略' }}
-                  </span>
-                </td>
-                <td class="td-time">{{ formatTime(item.gmtCreate) }}</td>
-                <td>
-                  <button class="action-btn conversation-btn" @click="openConversation(item)">
-                    对话<span v-if="item.unreadCount > 0" class="admin-unread">{{ item.unreadCount }}</span>
-                  </button>
-                  <button
-                    v-if="item.status === 0"
-                    class="action-btn process-btn"
-                    @click="openProcessModal(item)"
-                  >
-                    处理
-                  </button>
-                  <span v-else class="processed-label">已结案</span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+        <div class="feedback-admin-list">
+          <article v-for="item in listData" :key="item.id" class="feedback-admin-item">
+            <div class="feedback-admin-main">
+              <div class="feedback-admin-heading">
+                <span class="type-tag" :class="item.type === 1 ? 'tag-suggest' : 'tag-bug'">
+                  {{ item.type === 1 ? 'Bug 与优化' : '功能紧急关闭' }}
+                </span>
+                <strong class="feedback-admin-user">{{ item.submitterName || '未命名用户' }}</strong>
+                <button class="user-filter" type="button" @click="filter.userId = item.systemUserId; onFilterChange()">
+                  查看该用户
+                </button>
+                <span class="status-tag" :class="{ 'tag-pending': item.status === 0, 'tag-done': item.status === 1, 'tag-ignored': item.status === 2 }">
+                  {{ item.status === 0 ? '待处理' : item.status === 1 ? '已处理' : '已忽略' }}
+                </span>
+                <time class="td-time">{{ formatTime(item.gmtCreate) }}</time>
+              </div>
+              <button class="feedback-admin-content" type="button" @click="openConversation(item)">
+                {{ item.content || '（无文字内容）' }}
+              </button>
+              <div v-if="item.disabledFeatures" class="feedback-admin-features">
+                <span v-for="feat in parseFeatures(item.disabledFeatures)" :key="feat" class="feature-badge">{{ feat }}</span>
+              </div>
+              <div v-if="item.latestMessage" class="feedback-admin-reply">
+                <span>最新回复</span>{{ truncate(item.latestMessage, 100) }}
+              </div>
+            </div>
+            <div class="feedback-admin-actions">
+              <button class="action-btn conversation-btn" @click="openConversation(item)">
+                回复<span v-if="item.unreadCount > 0" class="admin-unread">{{ item.unreadCount }}</span>
+              </button>
+              <button v-if="item.status === 0" class="action-btn process-btn" @click="openProcessModal(item)">处理</button>
+            </div>
+          </article>
           <div v-if="listData.length === 0" class="empty-state">暂无数据</div>
         </div>
 
@@ -575,6 +536,28 @@ onMounted(() => {
   margin-bottom: 12px;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
+
+.feedback-admin-list { display: flex; flex-direction: column; gap: 0; }
+.feedback-admin-item { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 16px 4px; border-bottom: 1px solid #edf0f4; }
+.feedback-admin-item:first-child { padding-top: 2px; }
+.feedback-admin-item:last-child { border-bottom: 0; padding-bottom: 2px; }
+.feedback-admin-main { min-width: 0; flex: 1; }
+.feedback-admin-heading { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 24px; }
+.feedback-admin-user { color: #25324a; font-size: 13px; }
+.user-filter { padding: 0; border: 0; color: #8a96a8; background: transparent; font-size: 11px; cursor: pointer; }
+.user-filter:hover { color: #1989fa; }
+.feedback-admin-content { display: block; width: 100%; margin: 8px 0 0; padding: 0; border: 0; color: #1f2937; background: transparent; font: inherit; font-size: 14px; line-height: 1.6; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; cursor: pointer; }
+.feedback-admin-content:hover { color: #1677ff; }
+.feedback-admin-features { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 9px; }
+.feedback-admin-reply { margin-top: 9px; color: #7a8799; font-size: 12px; line-height: 1.5; }
+.feedback-admin-reply span { margin-right: 7px; color: #1989fa; font-weight: 600; }
+.feedback-admin-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 7px; padding-top: 2px; }
+
+@media (max-width: 767px) {
+  .feedback-admin-item { flex-direction: column; gap: 10px; padding: 14px 0; }
+  .feedback-admin-actions { width: 100%; padding-top: 0; }
+  .feedback-admin-actions .action-btn { flex: 1; min-height: 34px; }
+}
 .card-header {
   display: flex;
   justify-content: space-between;
@@ -632,12 +615,32 @@ onMounted(() => {
 /* ========== 表格 ========== */
 .table-wrapper {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
 }
 .feedback-table {
   width: 100%;
+  min-width: 980px;
   border-collapse: collapse;
   font-size: 13px;
+  table-layout: fixed;
 }
+.feedback-table th:nth-child(1),
+.feedback-table td:nth-child(1) { width: 168px; }
+.feedback-table th:nth-child(2),
+.feedback-table td:nth-child(2) { width: 88px; }
+.feedback-table th:nth-child(3),
+.feedback-table td:nth-child(3) { width: 180px; }
+.feedback-table th:nth-child(4),
+.feedback-table td:nth-child(4) { width: 280px; }
+.feedback-table th:nth-child(5),
+.feedback-table td:nth-child(5) { width: 130px; }
+.feedback-table th:nth-child(6),
+.feedback-table td:nth-child(6) { width: 78px; }
+.feedback-table th:nth-child(7),
+.feedback-table td:nth-child(7) { width: 150px; }
+.feedback-table th:nth-child(8),
+.feedback-table td:nth-child(8) { width: 130px; }
 .feedback-table th {
   padding: 10px 8px;
   background: #f7f8fa;

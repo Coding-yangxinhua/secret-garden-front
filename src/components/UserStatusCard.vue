@@ -111,9 +111,17 @@
                   </span>
                 </div>
                 <div class="user-status">
-                  <span class="user-status-badge" :class="getProjectedUserStatusClass(otherUser)">
-                    {{ getProjectedUserStatusText(otherUser) }}
-                  </span>
+                  <div class="user-status-badges">
+                    <span class="user-status-badge" :class="getProjectedUserStatusClass(otherUser)">
+                      {{ getProjectedUserStatusText(otherUser) }}
+                    </span>
+                    <span
+                      v-if="isUserSubscriptionExpired(otherUser)"
+                      class="user-status-badge status-subscription-expired"
+                    >
+                      套餐已到期
+                    </span>
+                  </div>
                   <app-icon
                     v-if="otherUser.id === currentUserValue"
                     name="success"
@@ -677,6 +685,30 @@ const getUserStatusClass = (u) => {
   return 'status-unknown'
 }
 
+const isUserSubscriptionExpired = (u) => {
+  const subscribe = u?.subscribe
+  if (!subscribe || subscribe.subscribeId == null || Number(subscribe.subscribeId) === -1) {
+    return false
+  }
+  if (!subscribe.validUtil) return false
+
+  if (
+    subscribe.effectiveRemainingMs !== null &&
+    subscribe.effectiveRemainingMs !== undefined &&
+    subscribe.effectiveRemainingMs !== ''
+  ) {
+    const effectiveRemainingMs = Number(subscribe.effectiveRemainingMs)
+    if (Number.isFinite(effectiveRemainingMs)) {
+      return effectiveRemainingMs <= 0
+    }
+  }
+
+  const validUtilTime = safeParseDate(subscribe.validUtil)
+  if (validUtilTime === 0) return false
+  const pauseTime = Number(subscribe.pauseTime) || 0
+  return (subscribe.pauseEnable === 1 ? validUtilTime - pauseTime : validUtilTime - Date.now()) <= 0
+}
+
 const formatActionTime = (value) => {
   const timestamp = Number(value)
   if (!Number.isFinite(timestamp) || timestamp <= 0) return ''
@@ -738,6 +770,9 @@ const runtimePresentation = (u) => {
   } else if (reason === 'NODE_MIGRATION') {
     result.text = '切换节点中'
     result.detail = '正在安全迁移运行环境'
+  } else if (reason === 'WORKER_UPDATE') {
+    result.text = '节点更新中'
+    result.detail = '正在原节点更新 Worker，账号归属保持不变'
   } else if (reason === 'OUTSIDE_SCHEDULE') {
     result.text = '等待定时启动'
     result.detail = actionTime ? `${actionTime} 自动启动` : '等待下一个定时时段'
@@ -1350,6 +1385,13 @@ defineExpose({
   margin-left: 10px;
   flex: 0 0 auto;
 }
+.user-status-badges {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 3px;
+  min-width: 0;
+}
 .user-status-badge {
   font-size: 10px;
   font-weight: 600;
@@ -1400,6 +1442,11 @@ defineExpose({
   background: rgba(142, 142, 147, 0.08);
   color: #8c8c8c;
   border: 1px solid rgba(142, 142, 147, 0.12);
+}
+.user-status-badge.status-subscription-expired {
+  background: rgba(255, 77, 79, 0.1);
+  color: #d14343;
+  border: 1px solid rgba(255, 77, 79, 0.18);
 }
 .user-selected-check {
   width: 22px;

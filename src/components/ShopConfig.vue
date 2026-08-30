@@ -20,6 +20,8 @@
           </div>
           <van-switch
             :modelValue="localConfig.autoTradeOut"
+            :active-value="1"
+            :inactive-value="0"
             @update:modelValue="
               (v) => {
                 localConfig.autoTradeOut = v
@@ -159,6 +161,8 @@
           </div>
           <van-switch
             :modelValue="localConfig.autoTradeIn"
+            :active-value="1"
+            :inactive-value="0"
             @update:modelValue="
               (v) => {
                 localConfig.autoTradeIn = v
@@ -458,6 +462,7 @@
 </template>
 
 <script setup>
+import { copyText as copyClipboardText } from '@/utils/clipboard'
 import { computed, ref, watch } from 'vue'
 import { showNotify } from 'vant'
 import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
@@ -469,7 +474,7 @@ const props = defineProps({
   modelValue: {
     type: Object,
     required: true,
-    default: () => ({ autoTradeOut: false, autoTradeIn: false, trade: { outs: [], ins: [] } }),
+    default: () => ({ autoTradeOut: 0, autoTradeIn: 0, trade: { outs: [], ins: [] } }),
   },
   currentUser: { type: Object, required: true },
   friends: { type: Array, default: () => [] },
@@ -519,8 +524,13 @@ const loadTradeTargets = async () => {
 watch(() => [props.currentUser?.id, props.currentUser?.gameId], loadTradeTargets, { immediate: true })
 
 // ==================== 本地配置 ====================
+const toIntegerSwitch = (value) =>
+  value === true || value === 1 || value === '1' || value === 'true' ? 1 : 0
+
 const normalizeConfig = (value) => {
   const normalized = JSON.parse(JSON.stringify(value || {}))
+  normalized.autoTradeOut = toIntegerSwitch(normalized.autoTradeOut)
+  normalized.autoTradeIn = toIntegerSwitch(normalized.autoTradeIn)
   if (!normalized.trade) normalized.trade = {}
   if (!Array.isArray(normalized.trade.outs)) normalized.trade.outs = []
   if (!Array.isArray(normalized.trade.ins)) normalized.trade.ins = []
@@ -842,7 +852,7 @@ const createTradeInvite = async () => {
 
 const copyInviteLink = async () => {
   try {
-    await navigator.clipboard.writeText(inviteUrl.value)
+    if (!await copyClipboardText(inviteUrl.value)) throw new Error('copy failed')
     inviteCopied.value = true
     return true
   } catch {

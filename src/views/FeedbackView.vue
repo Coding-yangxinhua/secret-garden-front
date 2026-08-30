@@ -45,7 +45,7 @@
             <span class="feedback-row-main">
               <span class="feedback-row-meta">
                 <span class="type-badge" :class="item.type === 1 ? 'badge-suggest' : 'badge-bug'">
-                  {{ item.type === 1 ? '优化建议' : 'Bug 反馈' }}
+                  {{ item.type === 1 ? 'Bug 与优化' : '功能紧急关闭' }}
                 </span>
                 <span class="status-badge" :class="`state-${presentationState(item).key}`">
                   {{ presentationState(item).text }}
@@ -93,10 +93,10 @@
             <div class="segment-title">反馈类型</div>
             <div class="apple-segment">
               <button class="apple-segment-btn" :class="{ active: submitForm.type === 1 }" @click="submitForm.type = 1">
-                优化建议
+                Bug 与优化
               </button>
               <button class="apple-segment-btn" :class="{ active: submitForm.type === 2 }" @click="submitForm.type = 2">
-                Bug 反馈
+                功能紧急关闭
               </button>
             </div>
           </section>

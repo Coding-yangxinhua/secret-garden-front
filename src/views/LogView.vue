@@ -15,7 +15,6 @@
       <div class="tab-area">
         <div class="tab-switch">
           <button
-            v-if="!manageAccess"
             class="tab-btn"
             :class="{ active: activeTab === 'run' }"
             @click="switchTab('run')"
@@ -757,9 +756,14 @@ const fetchLogs = async () => {
 }
 
 const fetchRunAccounts = async () => {
-  if (manageAccess.value) return
   try {
-    const response = await request({ url: '/user/bindAccounts', method: 'GET' })
+    const response = await request({
+      url: '/user/bindAccounts',
+      method: 'GET',
+      params: manageAccess.value
+        ? { userId: userId.value, manageAccess: 'true' }
+        : undefined,
+    })
     if (response.code !== 200) return
     runAccounts.value = (response.data || []).map((account) => ({
       userId: String(account.id ?? account.userId),
@@ -787,6 +791,9 @@ const fetchTimeLogs = async () => {
       params: {
         date: requestedDate,
         days: 1,
+        ...(manageAccess.value
+          ? { userId: userId.value, manageAccess: 'true' }
+          : {}),
       },
     })
     if (response.code !== 200) {
@@ -1178,6 +1185,7 @@ const USAGE_REASON_LABELS = {
   FORCE_OUT_RELOGIN: '挤号等待结束后自动重启',
   NODE_RECOVERY: '节点恢复后继续运行',
   NODE_MIGRATION: '节点迁移后恢复运行',
+  WORKER_UPDATE: 'Worker 更新中',
   SYSTEM_RECOVERY: '系统确认运行状态后恢复计时',
   MANUAL_STOP: '用户手动停止',
   SCHEDULE_END: '定时时段结束',
@@ -1337,16 +1345,7 @@ const formatDateForDisplay = (date) => {
   return `${beijingTime.getUTCFullYear()}-${String(beijingTime.getUTCMonth() + 1).padStart(2, '0')}-${String(beijingTime.getUTCDate()).padStart(2, '0')}`
 }
 const formatContent = (content) => TagToColorUtil.convert(content)
-const goBack = () => {
-  if (manageAccess.value) {
-    router.push({
-      name: 'manage',
-      query: { tab: 'gameUser', gameUserKeyword: route.query.gameUserKeyword || undefined },
-    })
-    return
-  }
-  router.back()
-}
+const goBack = () => router.back()
 
 const onSearch = async () => {
   if (isSearching.value) return

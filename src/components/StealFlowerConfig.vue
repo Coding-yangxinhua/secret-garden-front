@@ -14,6 +14,8 @@
         <div class="apple-cell-right">
           <van-switch
             :modelValue="localConfig.autoSteal"
+            :active-value="1"
+            :inactive-value="0"
             @update:modelValue="onAutoStealChange"
             size="22"
           />
@@ -156,7 +158,7 @@ const props = defineProps({
   modelValue: {
     type: Object,
     required: true,
-    default: () => ({ autoSteal: false, steals: [] }),
+    default: () => ({ autoSteal: 0, steals: [] }),
   },
   currentUser: {
     type: Object,
@@ -180,12 +182,21 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 
 // ==================== 本地配置 ====================
-const localConfig = ref(JSON.parse(JSON.stringify(props.modelValue)))
+const normalizeConfig = (value) => {
+  const normalized = JSON.parse(JSON.stringify(value || {}))
+  normalized.autoSteal =
+    normalized.autoSteal === true || normalized.autoSteal === 1 ||
+    normalized.autoSteal === '1' || normalized.autoSteal === 'true' ? 1 : 0
+  if (!Array.isArray(normalized.steals)) normalized.steals = []
+  return normalized
+}
+
+const localConfig = ref(normalizeConfig(props.modelValue))
 
 watch(
   () => props.modelValue,
   (val) => {
-    localConfig.value = JSON.parse(JSON.stringify(val))
+    localConfig.value = normalizeConfig(val)
   },
   { deep: true },
 )

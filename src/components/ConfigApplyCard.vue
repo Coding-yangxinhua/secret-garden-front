@@ -1,7 +1,7 @@
 <template>
   <section class="config-import-card apple-card">
     <div class="apple-card-header">
-      <cute-icon name="settings" size="20" color="#ff6767" />
+      <cute-icon name="gears" size="20" color="#ff6767" />
       <span class="apple-card-title">配置导入</span>
     </div>
     <div class="apple-card-content">

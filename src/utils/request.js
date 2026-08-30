@@ -52,6 +52,14 @@ service.interceptors.request.use(
       config.headers.Authorization = token
     }
 
+    // The inspection tab reuses the normal user page. Carry its target account
+    // into every account-scoped request, including child configuration panels.
+    if (router.currentRoute.value.name === 'manageInspect') {
+      const targetUserId = router.currentRoute.value.query?.userId
+      config.params = { ...(config.params || {}), manageAccess: true }
+      if (targetUserId && config.params.userId == null) config.params.userId = targetUserId
+    }
+
     return config
   },
   (error) => Promise.reject(error),

@@ -83,7 +83,7 @@ const remark = ref('')
 const fileInput = ref(null)
 const submitting = ref(false)
 const MAX_ARTIFACT_SIZE = 160 * 1024 * 1024
-const ARTIFACT_UPLOAD_TIMEOUT = 15 * 60 * 1000
+const ARTIFACT_UPLOAD_TIMEOUT = 60 * 60 * 1000
 const uploadProgress = ref(0)
 const HASH_CHUNK_SIZE = 4 * 1024 * 1024
 
@@ -168,24 +168,38 @@ const upload = async () => {
   const params = new URLSearchParams({ sizeBytes: String(file.size) })
   affectedGameIds.value.forEach((id) => params.append('affectedGameIds', String(id)))
   if (remark.value) params.set('remark', remark.value)
-  const init = await request({
-    url: `/manage/worker-artifact/upload/init?${params.toString()}`, method: 'POST',
-  })
+  const init = await request({ url: `/manage/worker-artifact/upload/init?${params.toString()}`, method: 'POST' })
   if (init.code !== 200) throw new Error(init.remark || 'JAR 上传初始化失败')
-  await axios.put(init.data.uploadUrl, file, {
-    timeout: ARTIFACT_UPLOAD_TIMEOUT,
-    headers: { 'Content-Type': 'application/java-archive' },
-    onUploadProgress: (event) => {
-      if (event.total) uploadProgress.value = Math.round(event.loaded * 100 / event.total)
-    },
-  })
-  const sha256 = await calculateSha256(file)
-  const complete = await request({
-    url: `/manage/worker-artifact/${init.data.versionNo}/upload/complete`, method: 'POST',
-    params: { sha256, sizeBytes: file.size },
-  })
-  if (complete.code !== 200) throw new Error(complete.remark || 'JAR 上传校验失败')
-  return complete.data
+  const version = init.data.versionNo
+  try {
+    const sha256 = await calculateSha256(file)
+  const partSize = Number(init.data.partSize || 8 * 1024 * 1024)
+  const count = Math.ceil(file.size / partSize)
+  const parts = []
+  for (let partNumber = 1; partNumber <= count; partNumber += 1) {
+    const chunk = file.slice((partNumber - 1) * partSize, Math.min(partNumber * partSize, file.size))
+    let etag = ''
+    for (let attempt = 1; attempt <= 3 && !etag; attempt += 1) {
+      try {
+        const ticket = await request({ url: `/manage/worker-artifact/${init.data.versionNo}/upload/part-url`, method: 'POST', params: { partNumber } })
+        const response = await axios.put(ticket.data, chunk, { timeout: ARTIFACT_UPLOAD_TIMEOUT, headers: { 'Content-Type': 'application/java-archive' } })
+        etag = response.headers.etag || response.headers.ETag || ''
+      } catch (error) {
+        if (attempt === 3) throw error
+        await new Promise((resolve) => window.setTimeout(resolve, attempt * 1000))
+      }
+    }
+    if (!etag) throw new Error(`Worker 分片 ${partNumber} 上传失败`)
+    parts.push({ partNumber, etag: etag.replaceAll('"', '') })
+    uploadProgress.value = Math.round(partNumber * 100 / count)
+  }
+    const complete = await request({ url: `/manage/worker-artifact/${init.data.versionNo}/upload/multipart-complete`, method: 'POST', data: { sha256, sizeBytes: file.size, parts } })
+    if (complete.code !== 200) throw new Error(complete.remark || 'JAR 上传校验失败')
+    return complete.data
+  } catch (error) {
+    await request({ url: `/manage/worker-artifact/${version}/upload/fail`, method: 'POST', data: { stage: 'upload', message: error.message } }).catch(() => {})
+    throw error
+  }
 }
 const publish = async (artifact) => {
   const res = await request({

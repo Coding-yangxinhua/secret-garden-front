@@ -32,7 +32,10 @@
               v-model="localConfig.ad.water.autoWaterAd"
               size="22"
               @change="onConfigChange"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -46,7 +49,10 @@
               v-model="localConfig.ad.water.autoWater"
               size="22"
               @change="onConfigChange"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -78,7 +84,10 @@
                 v-model="localConfig.ad.water.lackGet"
                 size="22"
                 @change="onConfigChange"
-              />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
             </div>
           </div>
         </div>
@@ -101,7 +110,10 @@
               v-model="localConfig.ad.pearl.autoPearlAd"
               size="22"
               @change="onConfigChange"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -115,7 +127,10 @@
               v-model="localConfig.ad.pearl.autoPearlHarvest"
               size="22"
               @change="onConfigChange"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -129,7 +144,10 @@
               v-model="localConfig.ad.pearl.autoPearlDraw"
               size="22"
               @change="onConfigChange"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
       </div>
@@ -151,7 +169,10 @@
               v-model="localConfig.ad.land.autoSpeedAd"
               size="22"
               @change="onConfigChange"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
         <div v-if="localConfig.ad.land.autoSpeedAd" class="apple-sub-section apple-indent">
@@ -224,7 +245,10 @@
               v-model="localConfig.ad.land.autoSpeedCard"
               size="22"
               @change="onConfigChange"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
         <div v-if="localConfig.ad.land.autoSpeedCard" class="apple-sub-section apple-indent">
@@ -278,7 +302,10 @@
             <div class="apple-cell-label">自动推进主线剧情</div>
           </div>
           <div class="apple-cell-right">
-            <van-switch v-model="localConfig.ad.autoStory" size="22" @change="onConfigChange" />
+            <van-switch v-model="localConfig.ad.autoStory" size="22" @change="onConfigChange"
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -288,7 +315,10 @@
             <div class="apple-cell-label">自动领取免费钻石礼包</div>
           </div>
           <div class="apple-cell-right">
-            <van-switch v-model="localConfig.ad.autoShopAd" size="22" @change="onConfigChange" />
+            <van-switch v-model="localConfig.ad.autoShopAd" size="22" @change="onConfigChange"
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -298,7 +328,10 @@
             <div class="apple-cell-label">观看视频获得双倍奖励</div>
           </div>
           <div class="apple-cell-right">
-            <van-switch v-model="localConfig.ad.autoAdExpired" size="22" @change="onConfigChange" />
+            <van-switch v-model="localConfig.ad.autoAdExpired" size="22" @change="onConfigChange"
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -308,7 +341,10 @@
             <div class="apple-cell-label">自动为排行榜好友点赞</div>
           </div>
           <div class="apple-cell-right">
-            <van-switch v-model="localConfig.ad.autoLike" size="22" @change="onConfigChange" />
+            <van-switch v-model="localConfig.ad.autoLike" size="22" @change="onConfigChange"
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -318,7 +354,10 @@
             <div class="apple-cell-label">自动参与深海寻宝活动</div>
           </div>
           <div class="apple-cell-right">
-            <van-switch v-model="localConfig.ad.autoWelfare" size="22" @change="onConfigChange" />
+            <van-switch v-model="localConfig.ad.autoWelfare" size="22" @change="onConfigChange"
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -328,7 +367,10 @@
             <div class="apple-cell-label">自动与小动物互动</div>
           </div>
           <div class="apple-cell-right">
-            <van-switch v-model="localConfig.ad.autoRandEvent" size="22" @change="onConfigChange" />
+            <van-switch v-model="localConfig.ad.autoRandEvent" size="22" @change="onConfigChange"
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -338,7 +380,10 @@
             <div class="apple-cell-label">自动完成每日签到</div>
           </div>
           <div class="apple-cell-right">
-            <van-switch v-model="localConfig.ad.autoSign" size="22" @change="onConfigChange" />
+            <van-switch v-model="localConfig.ad.autoSign" size="22" @change="onConfigChange"
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -348,7 +393,10 @@
             <div class="apple-cell-label">自动分享到社交平台</div>
           </div>
           <div class="apple-cell-right">
-            <van-switch v-model="localConfig.ad.autoShare" size="22" @change="onConfigChange" />
+            <van-switch v-model="localConfig.ad.autoShare" size="22" @change="onConfigChange"
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -358,7 +406,10 @@
             <div class="apple-cell-label">观看广告加速培育</div>
           </div>
           <div class="apple-cell-right">
-            <van-switch v-model="localConfig.ad.autoFosterAd" size="22" @change="onConfigChange" />
+            <van-switch v-model="localConfig.ad.autoFosterAd" size="22" @change="onConfigChange"
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -368,7 +419,10 @@
             <div class="apple-cell-label">自动领取反诈骗奖励</div>
           </div>
           <div class="apple-cell-right">
-            <van-switch v-model="localConfig.ad.antoAntiFraud" size="22" @change="onConfigChange" />
+            <van-switch v-model="localConfig.ad.antoAntiFraud" size="22" @change="onConfigChange"
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -378,7 +432,10 @@
             <div class="apple-cell-label">自动领取邮件奖励</div>
           </div>
           <div class="apple-cell-right">
-            <van-switch v-model="localConfig.ad.autoMail" size="22" @change="onConfigChange" />
+            <van-switch v-model="localConfig.ad.autoMail" size="22" @change="onConfigChange"
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -388,7 +445,10 @@
             <div class="apple-cell-label">订单、日常达到对应目标的奖励</div>
           </div>
           <div class="apple-cell-right">
-            <van-switch v-model="localConfig.ad.autoBox" size="22" @change="onConfigChange" />
+            <van-switch v-model="localConfig.ad.autoBox" size="22" @change="onConfigChange"
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
       </div>
@@ -446,11 +506,10 @@ const localConfig = ref({})
 const showTimeSelect = ref(false)
 const timeSelectType = ref('start')
 
-const toSwitchBoolean = (value, defaultValue = false) => {
+const toSwitchValue = (value, defaultValue = 0) => {
   if (value === undefined || value === null) return defaultValue
-  if (typeof value === 'number') return value === 1
-  if (typeof value === 'string') return value === '1' || value === 'true'
-  return Boolean(value)
+  if (value === true || value === 'true' || value === '1' || value === 1) return 1
+  return 0
 }
 
 const normalizeBooleanSwitches = () => {
@@ -458,32 +517,32 @@ const normalizeBooleanSwitches = () => {
   if (!ad) return
 
   if (ad.water) {
-    ad.water.autoWaterAd = toSwitchBoolean(ad.water.autoWaterAd, true)
-    ad.water.autoWater = toSwitchBoolean(ad.water.autoWater, true)
-    ad.water.lackGet = toSwitchBoolean(ad.water.lackGet, false)
+    ad.water.autoWaterAd = toSwitchValue(ad.water.autoWaterAd, 1)
+    ad.water.autoWater = toSwitchValue(ad.water.autoWater, 1)
+    ad.water.lackGet = toSwitchValue(ad.water.lackGet, 0)
   }
   if (ad.pearl) {
-    ad.pearl.autoPearlAd = toSwitchBoolean(ad.pearl.autoPearlAd, true)
-    ad.pearl.autoPearlHarvest = toSwitchBoolean(ad.pearl.autoPearlHarvest, false)
-    ad.pearl.autoPearlDraw = toSwitchBoolean(ad.pearl.autoPearlDraw, false)
+    ad.pearl.autoPearlAd = toSwitchValue(ad.pearl.autoPearlAd, 1)
+    ad.pearl.autoPearlHarvest = toSwitchValue(ad.pearl.autoPearlHarvest, 0)
+    ad.pearl.autoPearlDraw = toSwitchValue(ad.pearl.autoPearlDraw, 0)
   }
   if (ad.land) {
-    ad.land.autoSpeedAd = toSwitchBoolean(ad.land.autoSpeedAd, false)
-    ad.land.autoSpeedCard = toSwitchBoolean(ad.land.autoSpeedCard, false)
+    ad.land.autoSpeedAd = toSwitchValue(ad.land.autoSpeedAd, 0)
+    ad.land.autoSpeedCard = toSwitchValue(ad.land.autoSpeedCard, 0)
   }
 
-  ad.autoWelfare = toSwitchBoolean(ad.autoWelfare, true)
-  ad.autoStory = toSwitchBoolean(ad.autoStory, true)
-  ad.autoShopAd = toSwitchBoolean(ad.autoShopAd, true)
-  ad.autoAdExpired = toSwitchBoolean(ad.autoAdExpired, true)
-  ad.autoLike = toSwitchBoolean(ad.autoLike, true)
-  ad.autoShare = toSwitchBoolean(ad.autoShare, true)
-  ad.autoRandEvent = toSwitchBoolean(ad.autoRandEvent, true)
-  ad.autoFosterAd = toSwitchBoolean(ad.autoFosterAd, true)
-  ad.autoSign = toSwitchBoolean(ad.autoSign, true)
-  ad.antoAntiFraud = toSwitchBoolean(ad.antoAntiFraud, true)
-  ad.autoMail = toSwitchBoolean(ad.autoMail, false)
-  ad.autoBox = toSwitchBoolean(ad.autoBox, false)
+  ad.autoWelfare = toSwitchValue(ad.autoWelfare, 1)
+  ad.autoStory = toSwitchValue(ad.autoStory, 1)
+  ad.autoShopAd = toSwitchValue(ad.autoShopAd, 1)
+  ad.autoAdExpired = toSwitchValue(ad.autoAdExpired, 1)
+  ad.autoLike = toSwitchValue(ad.autoLike, 1)
+  ad.autoShare = toSwitchValue(ad.autoShare, 1)
+  ad.autoRandEvent = toSwitchValue(ad.autoRandEvent, 1)
+  ad.autoFosterAd = toSwitchValue(ad.autoFosterAd, 1)
+  ad.autoSign = toSwitchValue(ad.autoSign, 1)
+  ad.antoAntiFraud = toSwitchValue(ad.antoAntiFraud, 1)
+  ad.autoMail = toSwitchValue(ad.autoMail, 0)
+  ad.autoBox = toSwitchValue(ad.autoBox, 0)
 }
 
 // 监听props.config的变化，同步到本地配置

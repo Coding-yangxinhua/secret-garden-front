@@ -1,4 +1,12 @@
 const OTHER_CONFIG_FIELDS = {
+  // 花之密令既可能以 status 叶子字段记录，也可能在旧配置缺失对象时整体记录。
+  // 两种路径都按开关状态展示，避免回退为“详细设置已调整”。
+  'config.other.hd12': {
+    module: '花之密令',
+    label: '功能开关',
+    format: (value) => (Number(value?.status) === 1 ? '开启' : '关闭'),
+  },
+  'config.other.hd12.status': { module: '花之密令', label: '功能开关', type: 'switch' },
   'config.other.flowerUp.status': { module: '自动鲜花升级', label: '功能开关', type: 'switch' },
   'config.other.flowerUp.maxLevel': { module: '自动鲜花升级', label: '等级限制', unit: '级' },
   'config.other.flowerUp.minGold': { module: '自动鲜花升级', label: '保留金币数', unit: '万金币' },
@@ -63,4 +71,3 @@ export const otherConfigModule = (path, context) => (
 export const otherConfigLabel = (path, context) => (
   resolveText(otherConfigMetadata(path)?.label, context) || null
 )
-

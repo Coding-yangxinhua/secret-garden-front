@@ -76,10 +76,16 @@ const stealScope = (rule) => {
   return values.length ? values.join('、') : '未选择摸花对象'
 }
 
-const stealFriends = (rule) => {
+const friendNameMap = (friends) => new Map((Array.isArray(friends) ? friends : []).map((friend) => [
+  String(friend?.userId ?? friend?.value ?? friend?.id),
+  String(friend?.nickName ?? friend?.townName ?? friend?.text ?? friend?.name ?? '').trim(),
+]))
+
+const stealFriends = (rule, { friends } = {}) => {
   const values = listValues(rule?.friendIds)
   if (!values.length) return '未指定好友'
-  const visible = values.slice(0, 5).map((value) => `账号 ${value}`)
+  const names = friendNameMap(friends)
+  const visible = values.slice(0, 5).map((value) => names.get(value) || `账号 ${value}`)
   if (values.length > 5) visible.push(`另 ${values.length - 5} 人`)
   return visible.join('、')
 }
@@ -99,10 +105,10 @@ const isAdvancedStealRule = (rule) => (
 
 const stealEnabled = (rule) => rule?.status ?? rule?.enable
 
-const advancedStealDescription = (rule, gameId) => [
+const advancedStealDescription = (rule, { gameId, friends } = {}) => [
   rule?.name || '未命名配置',
   stealScope(rule),
-  listValues(rule?.type).includes('4') ? stealFriends(rule) : null,
+  listValues(rule?.type).includes('4') ? stealFriends(rule, { friends }) : null,
   stealQualities(rule),
   isPresent(rule?.stealCount) ? `摸花 ${rule.stealCount} 次` : null,
   enabled(rule?.special) ? (Number(gameId) === 3 ? '摸花灵' : '摸星灵') : null,
@@ -114,8 +120,9 @@ const stealPresenter = createRuleCollectionPresenter({
   paths: ['config.steals'],
   module: '摸花设置',
   labels: { 'config.steals': '摸花规则' },
-  describe: (rule, change, { gameId }) => {
-    if (isAdvancedStealRule(rule)) return advancedStealDescription(rule, gameId)
+  describe: (rule, change, context) => {
+    const { gameId } = context
+    if (isAdvancedStealRule(rule)) return advancedStealDescription(rule, context)
     return [
       targetName(rule),
       flowerName(rule, gameId),
@@ -130,7 +137,7 @@ const stealPresenter = createRuleCollectionPresenter({
     }
     return `${targetName(after)} · ${flowerName(after, gameId)}`
   },
-  fieldChanges: (before, after, change, { gameId }) => {
+  fieldChanges: (before, after, change, { gameId, friends }) => {
     const common = [
       changedValue('规则名称', before?.name, after?.name),
       changedValue('状态', enabled(stealEnabled(before)), enabled(stealEnabled(after)), status),
@@ -139,7 +146,11 @@ const stealPresenter = createRuleCollectionPresenter({
       return [
         ...common,
         changedValue('摸花对象', stealScope(before), stealScope(after)),
-        changedValue('指定好友', stealFriends(before), stealFriends(after)),
+        changedValue(
+          '指定好友',
+          stealFriends(before, { friends }),
+          stealFriends(after, { friends }),
+        ),
         changedValue('摸花品质', stealQualities(before), stealQualities(after)),
         changedValue(
           Number(gameId) === 3 ? '摸花灵' : '摸星灵',

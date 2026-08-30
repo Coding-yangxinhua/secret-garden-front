@@ -11,7 +11,9 @@
         </template>
         <template #right-icon>
           <van-switch
-            :modelValue="autoAccept"
+            :modelValue="toIntegerSwitch(autoAccept)"
+            :active-value="1"
+            :inactive-value="0"
             @update:modelValue="$emit('update:autoAccept', $event)"
             size="24"
           />
@@ -95,13 +97,12 @@
 </template>
 
 <script setup>
-import { ref, computed, toRaw } from 'vue'
-import { cloneDeep } from 'lodash-es'
+import { ref, computed } from 'vue'
 
 const props = defineProps({
   autoAccept: {
-    type: Boolean,
-    default: false,
+    type: [Number, Boolean],
+    default: 0,
   },
   userAlts: {
     type: Array,
@@ -118,6 +119,9 @@ const props = defineProps({
 })
 
 const emit = defineEmits(['update:autoAccept', 'update:userAlts'])
+
+const toIntegerSwitch = (value) =>
+  value === true || value === 1 || value === '1' || value === 'true' ? 1 : 0
 
 // ==================== 好友选择器 ====================
 const showFriendPicker = ref(false)

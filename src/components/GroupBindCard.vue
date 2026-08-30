@@ -210,6 +210,7 @@
 </template>
 
 <script setup>
+import { copyText as copyClipboardText } from '@/utils/clipboard'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
 import { showNotify } from 'vant'
 import QRCode from 'qrcode'
@@ -358,8 +359,9 @@ const startPolling = () => { stopPolling(); pollTimer = window.setInterval(refre
 const stopPolling = () => { if (pollTimer) { window.clearInterval(pollTimer); pollTimer = undefined } }
 const resetOrder = () => { stopPolling(); order.value = null }
 const copyText = async (text) => {
-  try { await navigator.clipboard.writeText(text); showNotify({ type: 'success', message: '已复制' }) }
-  catch { showNotify({ type: 'warning', message: '复制失败，请长按卡密复制' }) }
+  const copied = await copyClipboardText(text)
+  showNotify({ type: copied ? 'success' : 'warning', message: copied ? '已复制' : '复制失败，请长按卡密复制' })
+  return copied
 }
 const copyCard = (code) => copyText(code)
 const copyAllCards = () => copyText((order.value?.cards || []).map(card => card.code).join('\n'))

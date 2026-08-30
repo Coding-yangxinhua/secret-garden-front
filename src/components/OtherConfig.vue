@@ -25,6 +25,9 @@
             :disabled="!localConfig"
             v-model="localConfig.other.flowerUp.status"
             size="22"
+
+            :active-value="1"
+            :inactive-value="0"
           />
         </div>
       </div>
@@ -76,6 +79,9 @@
             :disabled="!localConfig"
             v-model="localConfig.other.palace.status"
             size="22"
+
+            :active-value="1"
+            :inactive-value="0"
           />
         </div>
       </div>
@@ -125,7 +131,10 @@
               :disabled="!localConfig"
               v-model="localConfig.other.palace.autoPlant"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
         <QualityColorSelector v-model="localConfig.other.palace.color" title="提交品质选择" />
@@ -138,7 +147,10 @@
           <div class="apple-cell-label">星灵相关，会自动申请协助但不会领取哦</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!localConfig" v-model="localConfig.other.elves.status" size="22" />
+          <van-switch :disabled="!localConfig" v-model="localConfig.other.elves.status" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
 
@@ -156,7 +168,10 @@
               :disabled="!localConfig"
               v-model="localConfig.other.elves.autoHelp"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
         <div class="apple-cell">
@@ -169,7 +184,10 @@
               :disabled="!localConfig"
               v-model="localConfig.other.elves.autoDispatch"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -223,7 +241,10 @@
                 :disabled="!localConfig"
                 v-model="localConfig.other.elves.onlyDouble"
                 size="22"
-              />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
             </div>
           </div>
           <div class="apple-cell">
@@ -236,7 +257,10 @@
                 :disabled="!localConfig || true"
                 v-model="localConfig.other.elves.speedUpDouble"
                 size="22"
-              />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
             </div>
           </div>
         </div>
@@ -253,6 +277,9 @@
             :disabled="!localConfig"
             v-model="localConfig.other.foster.status"
             size="22"
+
+            :active-value="1"
+            :inactive-value="0"
           />
         </div>
       </div>
@@ -264,6 +291,24 @@
         <QualityColorSelector v-model="localConfig.other.foster.color" title="培育品质选择" />
       </div>
 
+      <!-- ───────── 花之密令 ───────── -->
+      <div v-if="currentUser?.gameId == 2" class="apple-cell">
+        <div class="apple-cell-left">
+          <div class="apple-cell-title">花之密令</div>
+          <div class="apple-cell-label">自动领取档位、每日任务和成就奖励</div>
+        </div>
+        <div class="apple-cell-right">
+          <van-switch
+            :disabled="!localConfig"
+            v-model="localConfig.other.hd12.status"
+            size="22"
+
+            :active-value="1"
+            :inactive-value="0"
+          />
+        </div>
+      </div>
+
       <!-- ───────── 自动任务 ───────── -->
       <div class="apple-cell">
         <div class="apple-cell-left">
@@ -271,7 +316,10 @@
           <div class="apple-cell-label">任务相关配置</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!localConfig" v-model="localConfig.other.task.status" size="22" />
+          <van-switch :disabled="!localConfig" v-model="localConfig.other.task.status" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
 
@@ -290,7 +338,10 @@
               :disabled="!localConfig"
               v-model="localConfig.other.task.main.status"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
         <div class="apple-cell">
@@ -303,7 +354,10 @@
               :disabled="!localConfig"
               v-model="localConfig.other.task.main.autoComplete"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -321,7 +375,10 @@
               :disabled="!localConfig"
               v-model="localConfig.other.task.daily.status"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
         <div class="apple-cell">
@@ -334,7 +391,10 @@
               :disabled="!localConfig"
               v-model="localConfig.other.task.daily.autoComplete"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
       </div>
@@ -357,7 +417,10 @@
           <div class="apple-cell-label">仓库由多到少自动售卖</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!localConfig" v-model="localConfig.autoSell" size="22" />
+          <van-switch :disabled="!localConfig" v-model="localConfig.autoSell" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
 
@@ -367,7 +430,10 @@
           <div class="apple-cell-label">自动培育最高数量道具</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!localConfig" v-model="localConfig.autoCultivate" size="22" />
+          <van-switch :disabled="!localConfig" v-model="localConfig.autoCultivate" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
 
@@ -381,7 +447,10 @@
           </div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!localConfig" v-model="localConfig.autoShop" size="22" />
+          <van-switch :disabled="!localConfig" v-model="localConfig.autoShop" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
 
@@ -391,7 +460,10 @@
           <div class="apple-cell-label">每日上限50次</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!localConfig" v-model="localConfig.autoMonster" size="22" />
+          <van-switch :disabled="!localConfig" v-model="localConfig.autoMonster" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
 
@@ -409,7 +481,10 @@
           <div class="apple-cell-label">随机抓捕推荐玩家</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!localConfig" v-model="localConfig.autoRob" size="22" />
+          <van-switch :disabled="!localConfig" v-model="localConfig.autoRob" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
 
@@ -419,7 +494,10 @@
           <div class="apple-cell-label">VIP功能/免广告</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!localConfig" v-model="localConfig.betterGame" size="22" />
+          <van-switch :disabled="!localConfig" v-model="localConfig.betterGame" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
 
@@ -429,7 +507,10 @@
           <div class="apple-cell-label">完成活动游戏任务</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!localConfig" v-model="localConfig.autoGame" size="22" />
+          <van-switch :disabled="!localConfig" v-model="localConfig.autoGame" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
 
@@ -439,7 +520,10 @@
           <div class="apple-cell-label">领取所有广告奖励、转盘奖励、活动水滴</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!localConfig" v-model="localConfig.autoAd" size="22" />
+          <van-switch :disabled="!localConfig" v-model="localConfig.autoAd" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
 
@@ -449,7 +533,10 @@
           <div class="apple-cell-label">自动抚摸、购买宠物粮、喂养宠物</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!localConfig" v-model="localConfig.other.autoPet" size="22" />
+          <van-switch :disabled="!localConfig" v-model="localConfig.other.autoPet" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
 
@@ -459,7 +546,10 @@
           <div class="apple-cell-label">自动开符合条件的土地</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!localConfig" v-model="localConfig.other.autoOpenLand" size="22" />
+          <van-switch :disabled="!localConfig" v-model="localConfig.other.autoOpenLand" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
     </div>
@@ -496,6 +586,9 @@ const localConfig = ref({})
 // 同步props到本地数据的函数
 const syncLocalConfig = (newConfig) => {
   localConfig.value = JSON.parse(JSON.stringify(newConfig))
+  if (!localConfig.value.other) localConfig.value.other = {}
+  if (!localConfig.value.other.hd12) localConfig.value.other.hd12 = { status: 0 }
+  if (localConfig.value.other.hd12.status == null) localConfig.value.other.hd12.status = 0
 }
 
 // 初始化数据

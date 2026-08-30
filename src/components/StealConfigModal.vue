@@ -17,6 +17,9 @@
             v-model="localConfig.autoSteal"
             size="22"
             @change="onAutoStealChange"
+
+            :active-value="1"
+            :inactive-value="0"
           />
         </div>
       </div>
@@ -53,7 +56,10 @@
                 v-model="steal.status"
                 size="20"
                 @change="updateConfig"
-              />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
             </div>
           </div>
 
@@ -117,75 +123,18 @@
           </div>
 
           <!-- 指定好友 -->
-          <div v-if="editingSteal.type.includes(4)" class="friend-selection">
-            <div class="apple-sub-header popup-section-label">
-              <app-icon name="friends-o" size="14" color="#86868B" />
-              <span>指定好友</span>
-            </div>
-
-            <p class="friend-selection-hint">同时对这些好友进行摸花</p>
-            <button class="friend-selector-summary" type="button" @click="openFriendSelector">
-              <div class="friend-avatar-stack" aria-hidden="true">
-                <span
-                  v-for="selectedFriend in selectedFriendsList.slice(0, 3)"
-                  :key="`selected-avatar-${selectedFriend.userId}`"
-                  class="friend-avatar"
-                >
-                  {{ selectedFriend.townName?.slice(0, 1) || '?' }}
-                </span>
-                <span class="friend-avatar friend-avatar-add">+</span>
-              </div>
-              <span class="friend-selector-copy">
-                <strong>{{
-                  selectedFriendsList.length
-                    ? `已选择 ${selectedFriendsList.length} 位好友`
-                    : '选择指定好友'
-                }}</strong>
-                <small>{{ selectedFriendNames || '暂未选择，点击开始选择' }}</small>
-              </span>
-              <app-icon name="angle-small-right" size="16" color="#A7AAB4" />
-            </button>
-          </div>
-
-          <ModernSheet v-model="showFriendSelector" title="选择指定好友">
-            <template #header-actions
-              ><span class="friend-sheet-selected-count"
-                >已选 {{ tempFriendIds.length }} 人</span
-              ></template
-            >
-            <div class="friend-sheet" data-sheet-scroll>
-              <div class="friend-sheet-search">
-                <app-icon name="search" size="15" color="#86868B" /><input
-                  v-model="searchQuery"
-                  type="search"
-                  placeholder="搜索好友"
-                />
-              </div>
-              <div class="friend-sheet-list">
-                <button
-                  v-for="friend in filteredFriends"
-                  :key="`friend-${friend.userId}`"
-                  type="button"
-                  class="friend-sheet-row"
-                  :class="{ selected: tempFriendIds.includes(friend.userId) }"
-                  @click="toggleFriendSelection(friend.userId)"
-                >
-                  <span class="friend-sheet-avatar">{{ friend.townName?.slice(0, 1) || '?' }}</span>
-                  <span class="friend-sheet-name">{{ friend.townName }}</span>
-                  <span class="friend-sheet-check" aria-hidden="true"></span>
-                </button>
-                <div v-if="filteredFriends.length === 0" class="friend-sheet-empty">
-                  没有找到匹配的好友
-                </div>
-              </div>
-              <div class="friend-sheet-actionbar">
-                <span>同时对这些好友进行摸花</span
-                ><button type="button" class="friend-sheet-confirm" @click="confirmFriendSelection">
-                  完成
-                </button>
-              </div>
-            </div>
-          </ModernSheet>
+          <FriendMultiSelect
+            v-if="editingSteal.type.includes(4)"
+            v-model="editingSteal.friendIds"
+            :friends="friends"
+            label="指定好友"
+            description="同时对指定好友进行摸花"
+            title="选择摸花好友"
+            empty-text="选择指定好友"
+            required
+            show-friend-id
+            @update:model-value="updateEditingConfig"
+          />
 
           <!-- 摸花品质 -->
           <div class="apple-sub-header popup-section-label">
@@ -212,7 +161,10 @@
                   size="20"
                   :disabled="isSpecialDisabled"
                   @change="onSpecialToggle"
-                />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
               </div>
             </div>
 
@@ -244,7 +196,10 @@
                   v-model="editingSteal.unowned"
                   size="20"
                   @change="updateEditingConfig"
-                />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
               </div>
             </div>
           </div>
@@ -264,7 +219,7 @@ import { ref, computed, watch } from 'vue'
 import { showNotify } from 'vant'
 import QualityColorSelector from '@/components/QualityColorSelector.vue'
 import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
-import ModernSheet from './ModernSheet.vue'
+import FriendMultiSelect from './FriendMultiSelect.vue'
 
 // 模拟request函数，实际项目中需要替换为真实的API调用
 const request = async ({ method, url }) => {
@@ -322,16 +277,11 @@ const editingSteal = ref({
   type: [], // 存储为整数数组 [1, 2, 3, 4]
   friendIds: [],
   color: [],
-  special: false,
-  unowned: false,
+  special: 0,
+  unowned: 0,
   stealCount: 10,
-  status: true,
+  status: 1,
 })
-
-// 好友选择相关状态
-const showFriendSelector = ref(false)
-const searchQuery = ref('')
-const tempFriendIds = ref([])
 
 // 摸花对象选项配置 - 移除图标
 const typeOptions = [
@@ -340,30 +290,6 @@ const typeOptions = [
   { value: 3, label: '闺蜜' },
   { value: 4, label: '好友' },
 ]
-
-// 计算属性：获取选中的好友列表
-const selectedFriendsList = computed(() => {
-  return props.friends.filter((friend) => editingSteal.value.friendIds.includes(friend.userId))
-})
-
-const selectedFriendNames = computed(() =>
-  selectedFriendsList.value
-    .map((friend) => friend.townName)
-    .filter(Boolean)
-    .join('、'),
-)
-
-// 计算属性：过滤好友列表
-const filteredFriends = computed(() => {
-  if (!searchQuery.value) {
-    return props.friends
-  }
-  return props.friends.filter(
-    (friend) =>
-      (friend.text || '').toLowerCase().includes(searchQuery.value.toLowerCase()) ||
-      (friend.townName || '').toLowerCase().includes(searchQuery.value.toLowerCase()),
-  )
-})
 
 // 计算属性：获取最大摸花次数
 const maxStealCount = computed(() => {
@@ -417,15 +343,6 @@ const isSpecialDisabled = computed(() => {
   // 如果选择了"所有人"选项，则禁用摸星灵
   return editingSteal.value.type.includes(1)
 })
-
-// 监听编辑好友ID变化，同步到临时变量
-watch(
-  () => editingSteal.value.friendIds,
-  (newVal) => {
-    tempFriendIds.value = [...newVal]
-  },
-  { deep: true },
-)
 
 // 监听选中好友变化，更新摸花次数的最大值
 watch(
@@ -562,12 +479,11 @@ const addSteal = () => {
     type: [], // 存储为整数数组
     friendIds: [],
     color: [],
-    special: false,
-    unowned: false,
+    special: 0,
+    unowned: 0,
     stealCount: 10,
-    status: true,
+    status: 1,
   }
-  tempFriendIds.value = []
   showStealDetail.value = true
 }
 
@@ -596,50 +512,7 @@ const editStealConfig = (index) => {
   editingSteal.value = JSON.parse(JSON.stringify(localConfig.value.steals[index]))
   // 确保类型数组中的值都是数字
   editingSteal.value.type = editingSteal.value.type.map((item) => Number(item))
-  tempFriendIds.value = [...editingSteal.value.friendIds]
   showStealDetail.value = true
-}
-
-// 移除选中的好友
-const removeSelectedFriend = (friendId) => {
-  const index = editingSteal.value.friendIds.indexOf(friendId)
-  if (index > -1) {
-    editingSteal.value.friendIds.splice(index, 1)
-    // 同步更新临时变量
-    const tempIndex = tempFriendIds.value.indexOf(friendId)
-    if (tempIndex > -1) {
-      tempFriendIds.value.splice(tempIndex, 1)
-    }
-    updateEditingConfig()
-  }
-}
-
-const openFriendSelector = () => {
-  tempFriendIds.value = [...editingSteal.value.friendIds]
-  searchQuery.value = ''
-  showFriendSelector.value = true
-}
-
-// 切换好友选择状态
-const toggleFriendSelection = (friendId) => {
-  const index = tempFriendIds.value.indexOf(friendId)
-  if (index > -1) {
-    // 已选中，取消选中
-    tempFriendIds.value.splice(index, 1)
-  } else {
-    // 未选中，添加选中
-    tempFriendIds.value.push(friendId)
-  }
-}
-
-// 确认好友选择
-const confirmFriendSelection = () => {
-  // 确保存储的是userId
-  const validFriendIds = tempFriendIds.value
-  editingSteal.value.friendIds = [...validFriendIds]
-  showFriendSelector.value = false
-  searchQuery.value = ''
-  updateEditingConfig()
 }
 
 // 保存摸花配置
@@ -717,8 +590,6 @@ const cancelEdit = () => {
 // 关闭弹窗
 const closePopup = () => {
   showStealDetail.value = false
-  showFriendSelector.value = false
-  searchQuery.value = ''
 }
 </script>
 
@@ -806,345 +677,6 @@ const closePopup = () => {
 /* ---------- 品质选择器间距 ---------- */
 .color-selector {
   margin-bottom: 18px;
-}
-
-/* ---------- 好友选择区域 ---------- */
-.friend-selection {
-  margin-bottom: 18px;
-  padding: 0 12px 12px;
-  background: transparent;
-}
-
-.friend-selection-hint {
-  margin: 0 1px 9px;
-  color: #8c8f99;
-  font-size: 12px;
-  line-height: 1.35;
-}
-.friend-selector-summary {
-  display: flex;
-  width: 100%;
-  min-height: 54px;
-  align-items: center;
-  gap: 11px;
-  padding: 8px 11px;
-  border: 1px solid #e8e9ef;
-  border-radius: 13px;
-  color: #252631;
-  text-align: left;
-  background: #fff;
-  transition:
-    transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
-    border-color 150ms ease-out,
-    background-color 150ms ease-out;
-}
-.friend-selector-summary:active {
-  transform: scale(0.985);
-  border-color: #c4d5e9;
-  background: #fbfdff;
-}
-.friend-avatar-stack {
-  display: flex;
-  flex: none;
-  padding-left: 2px;
-}
-.friend-avatar {
-  display: grid;
-  width: 29px;
-  height: 29px;
-  margin-left: -7px;
-  place-items: center;
-  border: 2px solid #fff;
-  border-radius: 50%;
-  color: #fff;
-  background: #8ca8d9;
-  font-size: 10px;
-  font-weight: 700;
-}
-.friend-avatar:first-child {
-  margin-left: 0;
-}
-.friend-avatar:nth-child(2) {
-  background: #c49b7b;
-}
-.friend-avatar:nth-child(3) {
-  background: #77ac97;
-}
-.friend-avatar-add {
-  color: #5a7da8;
-  background: #eaf3ff;
-  font-size: 16px;
-}
-.friend-selector-copy {
-  min-width: 0;
-  flex: 1;
-}
-.friend-selector-copy strong {
-  display: block;
-  color: #252631;
-  font-size: 14px;
-  font-weight: 640;
-}
-.friend-selector-copy small {
-  display: block;
-  margin-top: 2px;
-  overflow: hidden;
-  color: #9295a0;
-  font-size: 12px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.friend-sheet-selected-count {
-  color: #5b7fa8;
-  font-size: 13px;
-  font-weight: 620;
-}
-.friend-sheet {
-  display: flex;
-  max-height: min(68vh, 560px);
-  flex-direction: column;
-}
-.friend-sheet-search {
-  display: flex;
-  height: 42px;
-  align-items: center;
-  gap: 8px;
-  margin: 0 13px 10px;
-  padding: 0 11px;
-  border-radius: 10px;
-  background: #f3f4f6;
-}
-.friend-sheet-search input {
-  width: 100%;
-  border: 0;
-  outline: 0;
-  color: #252631;
-  background: transparent;
-  font-size: 14px;
-}
-.friend-sheet-search input::placeholder {
-  color: #a5a7b0;
-}
-.friend-sheet-list {
-  overflow-y: auto;
-  border-top: 1px solid #f0f0f3;
-  background: #fff;
-}
-.friend-sheet-row {
-  display: flex;
-  width: 100%;
-  min-height: 54px;
-  align-items: center;
-  gap: 11px;
-  padding: 8px 17px;
-  border: 0;
-  border-bottom: 1px solid #f0f0f3;
-  color: #292a33;
-  text-align: left;
-  background: transparent;
-  transition:
-    transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
-    background-color 150ms ease-out;
-}
-.friend-sheet-row:active {
-  transform: scale(0.985);
-  background: #f7f9fb;
-}
-.friend-sheet-row.selected {
-  background: #f8fbff;
-}
-.friend-sheet-avatar {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  place-items: center;
-  border-radius: 50%;
-  color: #fff;
-  background: #8ca8d9;
-  font-size: 12px;
-  font-weight: 700;
-}
-.friend-sheet-name {
-  flex: 1;
-  font-size: 14px;
-  font-weight: 560;
-}
-.friend-sheet-row.selected .friend-sheet-name {
-  color: #356fa9;
-}
-.friend-sheet-check {
-  display: grid;
-  width: 21px;
-  height: 21px;
-  place-items: center;
-  border: 1.5px solid #caccd5;
-  border-radius: 7px;
-  opacity: 0.82;
-  background: transparent;
-}
-.friend-sheet-row.selected .friend-sheet-check {
-  border-color: #7698b9;
-  background: #7698b9;
-}
-.friend-sheet-check :deep(svg) {
-  opacity: 0;
-}
-.friend-sheet-row.selected .friend-sheet-check :deep(svg) {
-  opacity: 1;
-}
-.friend-sheet-empty {
-  padding: 25px;
-  color: #989ba5;
-  text-align: center;
-  font-size: 13px;
-}
-.friend-sheet-actionbar {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 13px calc(13px + env(safe-area-inset-bottom));
-  border-top: 1px solid #eeeef2;
-  background: #fff;
-}
-.friend-sheet-actionbar > span {
-  flex: 1;
-  color: #8d909a;
-  font-size: 12px;
-}
-.friend-sheet-confirm {
-  min-width: 94px;
-  min-height: 42px;
-  border: 0;
-  border-radius: 12px;
-  color: #fff;
-  background: #7698b9;
-  font-size: 14px;
-  font-weight: 650;
-  transition:
-    transform 150ms cubic-bezier(0.23, 1, 0.32, 1),
-    background-color 150ms ease-out;
-}
-.friend-sheet-confirm:active {
-  transform: scale(0.97);
-  background: #6388ad;
-}
-
-.selected-friends-container {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-bottom: 12px;
-}
-
-.friend-chip {
-  display: inline-flex;
-  align-items: center;
-  padding: 6px 12px;
-  background: #ff6767;
-  color: white;
-  border-radius: 16px;
-  font-size: 12px;
-  font-weight: 500;
-  gap: 4px;
-}
-
-.remove-friend-icon {
-  font-size: 12px;
-  cursor: pointer;
-  padding: 2px;
-  border-radius: 50%;
-  transition: background-color 0.2s ease;
-}
-
-.remove-friend-icon:active {
-  background-color: rgba(255, 255, 255, 0.25);
-}
-
-.friend-selector-field {
-  width: 100%;
-  --van-field-input-text-color: #86868b;
-  --van-field-placeholder-text-color: #aeaeb2;
-  border-radius: 8px;
-  background: white;
-}
-
-.friend-dropdown-wrapper {
-  position: relative;
-  width: 100%;
-}
-
-.friend-dropdown {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  right: 0;
-  background: rgba(250, 250, 252, 0.95);
-  backdrop-filter: blur(40px) saturate(1.5);
-  -webkit-backdrop-filter: blur(40px) saturate(1.5);
-  border-radius: 14px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.15);
-  z-index: 1;
-  margin-top: 8px;
-  border: 0.5px solid rgba(60, 60, 67, 0.12);
-  max-height: 300px;
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-}
-
-.dropdown-search {
-  padding: 12px;
-  border-bottom: 0.5px solid rgba(60, 60, 67, 0.08);
-  background: transparent;
-}
-
-.dropdown-options {
-  flex: 1;
-  overflow-y: auto;
-  padding: 4px 0;
-  background: transparent;
-}
-
-.friend-option {
-  display: flex;
-  align-items: center;
-  padding: 10px 16px;
-  gap: 12px;
-  cursor: pointer;
-  transition: background-color 0.15s ease;
-  border-radius: 6px;
-  margin: 0 8px 2px;
-}
-
-.friend-option:active {
-  background-color: rgba(0, 0, 0, 0.04);
-}
-
-.friend-name {
-  flex: 1;
-  font-size: 15px;
-  font-weight: 400;
-  color: var(--apple-text-primary, #1d1d1f);
-}
-
-.no-results {
-  padding: 16px;
-  text-align: center;
-  color: var(--apple-text-tertiary, #aeaeb2);
-  font-size: 14px;
-}
-
-.dropdown-footer {
-  padding: 10px 12px;
-  background: transparent;
-  border-top: 0.5px solid rgba(60, 60, 67, 0.08);
-}
-
-.confirm-button {
-  --van-button-primary-color: #ff6767;
-  --van-button-border-radius: 12px;
-  height: 40px;
-  font-weight: 500;
 }
 
 /* ---------- 自定义复选框 ---------- */
@@ -1402,29 +934,5 @@ const closePopup = () => {
   .type-option-small {
     flex: calc(50% - 4px);
   }
-}
-</style>
-
-<style scoped>
-/* Avoid rasterizing the row text during selection; background feedback is enough. */
-.friend-sheet-row:active {
-  transform: none !important;
-  background: #f7f9fb;
-}
-
-.friend-sheet-check {
-  position: relative;
-}
-
-.friend-sheet-row.selected .friend-sheet-check::after {
-  position: absolute;
-  width: 9px;
-  height: 5px;
-  border-bottom: 2px solid #fff;
-  border-left: 2px solid #fff;
-  content: '';
-  transform: translate(-50%, -60%) rotate(-45deg);
-  left: 50%;
-  top: 50%;
 }
 </style>

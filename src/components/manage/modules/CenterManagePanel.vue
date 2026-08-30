@@ -45,8 +45,8 @@
       </div>
     </div>
 
-    <div v-if="artifacts.length" class="center-artifact-list">
-      <div v-for="artifact in artifacts" :key="artifact.versionNo" class="center-artifact-row">
+    <div v-if="visibleArtifacts.length" class="center-artifact-list">
+      <div v-for="artifact in visibleArtifacts" :key="artifact.versionNo" class="center-artifact-row">
         <div>
           <strong>v{{ artifact.versionNo }}</strong>
           <span class="manage-badge" :class="artifact.status === 'READY' ? 'success' : 'danger'">{{ artifact.status }}</span>
@@ -59,6 +59,13 @@
           :disabled="artifact.status !== 'READY' || !selectedNodeId || busy"
           @click="applyArtifact(artifact)"
         >部署</button>
+        <button
+          v-if="artifact.status === 'UPLOADING'"
+          type="button"
+          class="manage-btn manage-btn-ghost"
+          :disabled="busy"
+          @click="reconcileUpload(artifact)"
+        >重新校验</button>
       </div>
     </div>
     <ManageEmptyState v-else title="暂无 Center 版本" description="上传 JAR 后可选择版本部署。" />
@@ -67,6 +74,10 @@
       <form class="center-upload-form" data-sheet-scroll @submit.prevent="uploadArtifactDirect">
         <label>JAR 文件<input ref="fileInput" type="file" accept=".jar,application/java-archive" required /></label>
         <label>备注<textarea v-model.trim="remark" rows="3" maxlength="1024" placeholder="本次修改内容" /></label>
+        <div v-if="uploading" class="upload-progress" aria-live="polite">
+          <div class="upload-progress-track"><span :style="{ width: `${uploadingProgress}%` }" /></div>
+          <span>上传中 {{ uploadingProgress }}%</span>
+        </div>
         <div class="center-sheet-actions">
           <button type="submit" class="manage-btn manage-btn-primary" :disabled="uploading">
             {{ uploading ? '上传中...' : '上传' }}
@@ -89,16 +100,23 @@ import request from '@/utils/request'
 
 const deployment = ref(null)
 const artifacts = ref([])
+const visibleArtifacts = computed(() => [...artifacts.value]
+  .sort((left, right) => Number(right.versionNo) - Number(left.versionNo))
+  .slice(0, 3))
 const capableNodeIds = ref([])
 const selectedNodeId = ref('')
 const loading = ref(false)
 const waitingForCenter = ref(false)
 const showUpload = ref(false)
 const uploading = ref(false)
+const uploadingProgress = ref(0)
 const fileInput = ref(null)
 const remark = ref('')
 const MAX_ARTIFACT_SIZE = 160 * 1024 * 1024
-const ARTIFACT_UPLOAD_TIMEOUT = 15 * 60 * 1000
+const ARTIFACT_UPLOAD_TIMEOUT = 60 * 60 * 1000
+const ARTIFACT_UPLOAD_ATTEMPTS = 3
+const MULTIPART_THRESHOLD = 16 * 1024 * 1024
+const MULTIPART_PART_SIZE = 8 * 1024 * 1024
 const HASH_CHUNK_SIZE = 4 * 1024 * 1024
 let pollGeneration = 0
 
@@ -223,30 +241,93 @@ const uploadArtifactDirect = async () => {
   const file = fileInput.value?.files?.[0]
   if (!file || file.size > MAX_ARTIFACT_SIZE) return
   uploading.value = true
+  let uploadVersion = 0
+  let uploadStage = 'init'
+  let failedPart = null
   try {
-    const params = new URLSearchParams({ sizeBytes: String(file.size) })
+    const sha256 = await calculateSha256(file)
+    const params = new URLSearchParams({ sizeBytes: String(file.size), sha256 })
     if (remark.value) params.set('remark', remark.value)
-    const init = await request({
-      url: `/manage/center/artifact/upload/init?${params.toString()}`, method: 'POST',
-    })
+    const init = await request({ url: `/manage/center/artifact/upload/init?${params.toString()}`, method: 'POST' })
     if (init.code !== 200) throw new Error(init.remark || 'Center artifact upload initialization failed')
-    await axios.put(init.data.uploadUrl, file, {
-      timeout: ARTIFACT_UPLOAD_TIMEOUT,
-      headers: { 'Content-Type': 'application/java-archive' },
-    })
-    const complete = await request({
-      url: `/manage/center/artifact/${init.data.versionNo}/upload/complete`, method: 'POST',
-      params: { sha256: await calculateSha256(file), sizeBytes: file.size },
-    })
-    if (complete.code !== 200) throw new Error(complete.remark || 'Center artifact upload verification failed')
+    uploadVersion = Number(init.data?.versionNo || 0)
+    let uploaded = false
+    if (file.size >= MULTIPART_THRESHOLD) {
+      const parts = []
+      const count = Math.ceil(file.size / MULTIPART_PART_SIZE)
+      for (let partNumber = 1; partNumber <= count; partNumber += 1) {
+        uploadStage = 'part-url'
+        failedPart = partNumber
+        const chunk = file.slice((partNumber - 1) * MULTIPART_PART_SIZE, Math.min(partNumber * MULTIPART_PART_SIZE, file.size))
+        let etag = ''
+        for (let attempt = 1; attempt <= ARTIFACT_UPLOAD_ATTEMPTS && !etag; attempt += 1) {
+          try {
+            const ticket = await request({ url: `/manage/center/artifact/${init.data.versionNo}/upload/part-url`, method: 'POST', params: { partNumber } })
+            uploadStage = 'part-put'
+            const response = await axios.put(ticket.data, chunk, { timeout: ARTIFACT_UPLOAD_TIMEOUT, headers: { 'Content-Type': 'application/java-archive' } })
+            etag = response.headers.etag || response.headers.ETag || ''
+          } catch (error) {
+            if (attempt === ARTIFACT_UPLOAD_ATTEMPTS) throw error
+            await new Promise((resolve) => window.setTimeout(resolve, attempt * 1000))
+          }
+        }
+        if (!etag) throw new Error(`Center 分片 ${partNumber} 上传失败`)
+        parts.push({ partNumber, etag: etag.replaceAll('"', '') })
+        uploadingProgress.value = Math.round(partNumber * 100 / count)
+      }
+      const completeMultipart = await request({ url: `/manage/center/artifact/${init.data.versionNo}/upload/multipart-complete`, method: 'POST', data: { sha256, sizeBytes: file.size, parts } })
+      if (completeMultipart.code !== 200) throw new Error(completeMultipart.remark || 'Center multipart upload verification failed')
+      showUpload.value = false
+      remark.value = ''
+      await loadStatus(false)
+      showNotify({ type: 'success', message: `Center v${completeMultipart.data.versionNo} uploaded` })
+      return
+    }
+    for (let attempt = 1; attempt <= ARTIFACT_UPLOAD_ATTEMPTS && !uploaded; attempt += 1) {
+      try {
+        uploadStage = 'single-put'
+        await axios.put(init.data.uploadUrl, file, {
+          timeout: ARTIFACT_UPLOAD_TIMEOUT,
+          headers: { 'Content-Type': 'application/java-archive' },
+          onUploadProgress: (event) => { if (event.total) uploadingProgress.value = Math.round(event.loaded * 100 / event.total) },
+        })
+        uploaded = true
+      } catch (error) {
+        if (attempt === ARTIFACT_UPLOAD_ATTEMPTS) throw error
+        await new Promise((resolve) => window.setTimeout(resolve, attempt * 1500))
+      }
+    }
     showUpload.value = false
     remark.value = ''
     await loadStatus(false)
+    const complete = await request({ url: `/manage/center/artifact/${init.data.versionNo}/upload/complete`, method: 'POST', params: { sha256, sizeBytes: file.size } })
+    if (complete.code !== 200) throw new Error(complete.remark || 'Center artifact upload verification failed')
     showNotify({ type: 'success', message: `Center v${complete.data.versionNo} uploaded` })
   } catch (error) {
-    showNotify({ type: 'danger', message: error.message || 'Center artifact upload failed' })
+    const status = error?.response?.status || error?.request?.status || ''
+    const detail = error?.response?.data?.message || error?.response?.data?.remark || error?.message || 'unknown error'
+    if (uploadVersion) {
+      await request({
+        url: `/manage/center/artifact/${uploadVersion}/upload/fail`, method: 'POST',
+        data: { stage: uploadStage, partNumber: failedPart, httpStatus: status || null, message: String(detail).slice(0, 800) },
+      }).catch(() => {})
+    }
+    showNotify({ type: 'danger', message: `Center 上传失败（${uploadStage}${failedPart ? ` #${failedPart}` : ''}${status ? ` HTTP ${status}` : ''}）：${detail}` })
   } finally {
     uploading.value = false
+  }
+}
+
+const reconcileUpload = async (artifact) => {
+  try {
+    const res = await request({
+      url: `/manage/center/artifact/${artifact.versionNo}/upload/reconcile`, method: 'POST',
+    })
+    if (res.code !== 200) throw new Error(res.remark || '重新校验失败')
+    await loadStatus(false)
+    showNotify({ type: 'success', message: `Center v${artifact.versionNo} 已恢复为可部署` })
+  } catch (error) {
+    showNotify({ type: 'danger', message: error.message || '重新校验失败，请重新上传' })
   }
 }
 
@@ -286,6 +367,9 @@ defineExpose({ refresh: loadStatus })
 .center-upload-form { display:grid; gap:14px; padding:4px 16px 20px; }
 .center-upload-form label { display:grid; gap:6px; font-size:13px; }
 .center-upload-form input,.center-upload-form textarea { box-sizing:border-box; width:100%; padding:8px; border:1px solid var(--manage-border); border-radius:7px; font:inherit; }
+.upload-progress { display:flex; align-items:center; gap:10px; color:var(--manage-muted); font-size:12px; }
+.upload-progress-track { flex:1; height:5px; overflow:hidden; border-radius:3px; background:#e8ebf0; }
+.upload-progress-track span { display:block; height:100%; background:#3478f6; transition:width .2s ease; }
 .center-sheet-actions { display:flex; justify-content:flex-end; }
 @media (max-width:768px) {
   .center-status-band { grid-template-columns:repeat(2,minmax(0,1fr)); }

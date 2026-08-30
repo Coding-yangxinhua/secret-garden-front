@@ -12,7 +12,10 @@
           <div class="apple-cell-label">自动领取已完成的任务</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!config" v-model="localConfig.activity.hd17.status" size="22" />
+          <van-switch :disabled="!config" v-model="localConfig.activity.hd17.status" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
       <div v-show="localConfig.activity.hd17.status" class="apple-sub-section apple-indent">
@@ -48,7 +51,10 @@
               :disabled="!config"
               v-model="localConfig.activity.hd17.autoRefresh"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -62,7 +68,10 @@
               :disabled="!config"
               v-model="localConfig.activity.hd17.autoFinish"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -96,7 +105,10 @@
                 :disabled="!config"
                 v-model="localConfig.activity.hd17.autoOffShelf"
                 size="22"
-              />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
             </div>
           </div>
 
@@ -122,7 +134,10 @@
           <div class="apple-cell-label">自动消消乐</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!config" v-model="localConfig.activity.hd24.status" size="22" />
+          <van-switch :disabled="!config" v-model="localConfig.activity.hd24.status" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
       <div v-show="localConfig.activity.hd24.status" class="apple-sub-section apple-indent">
@@ -156,7 +171,10 @@
               :disabled="!config"
               v-model="localConfig.activity.hd24.taskFirst"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -170,7 +188,10 @@
               :disabled="!config"
               v-model="localConfig.activity.hd24.pointFirst"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
       </div>
@@ -182,7 +203,10 @@
           <div class="apple-cell-label">镶芳聚华活动自动配置</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!config" v-model="localConfig.activity.hd23.status" size="22" />
+          <van-switch :disabled="!config" v-model="localConfig.activity.hd23.status" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
       <div v-show="localConfig.activity.hd23.status" class="apple-sub-section apple-indent">
@@ -228,7 +252,10 @@
               :disabled="!config"
               v-model="localConfig.activity.hd23.autoMake"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -242,7 +269,10 @@
               :disabled="!config"
               v-model="localConfig.activity.hd23.autoPlant"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
       </div>
@@ -254,7 +284,10 @@
           <div class="apple-cell-label">百花辑录活动自动配置</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!config" v-model="localConfig.activity.hd22.status" size="22" />
+          <van-switch :disabled="!config" v-model="localConfig.activity.hd22.status" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
       <div v-show="localConfig.activity.hd22.status" class="apple-sub-section apple-indent">
@@ -290,7 +323,10 @@
               :disabled="!config"
               v-model="localConfig.activity.hd22.autoPlant"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
       </div>
@@ -302,7 +338,10 @@
           <div class="apple-cell-label">达标后自动领奖并开启下一关</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!config" v-model="localConfig.activity.hd63.status" size="22" />
+          <van-switch :disabled="!config" v-model="localConfig.activity.hd63.status" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
 
@@ -313,7 +352,10 @@
           <div class="apple-cell-label">自动点赞、领取任务奖励</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!config" v-model="localConfig.activity.hd13.status" size="22" />
+          <van-switch :disabled="!config" v-model="localConfig.activity.hd13.status" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
        <div v-show="localConfig.activity.hd13.status" class="apple-sub-section apple-indent">
@@ -321,7 +363,7 @@
           <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
         </div>
-        
+
         <div class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">累计点赞</div>
@@ -347,7 +389,10 @@
           <div class="apple-cell-label">自动完成与提交</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!config" v-model="localConfig.activity.hd50.status" size="22" />
+          <van-switch :disabled="!config" v-model="localConfig.activity.hd50.status" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
       <div v-show="localConfig.activity.hd50.status" class="apple-sub-section apple-indent">
@@ -378,7 +423,10 @@
               :disabled="!config"
               v-model="localConfig.activity.hd50.taskRwd"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
          <div class="apple-cell">
@@ -391,7 +439,10 @@
               :disabled="!config"
               v-model="localConfig.activity.hd50.freeRefresh"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -405,7 +456,10 @@
               :disabled="!config"
               v-model="localConfig.activity.hd50.doubleFirst"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -432,7 +486,10 @@
             <div class="apple-cell-label">使用钻石加速指定品质鲜花，达到指定积分后停止</div>
           </div>
           <div class="apple-cell-right">
-            <van-switch :disabled="!config" v-model="localConfig.activity.hd50.speedUp" size="22" />
+            <van-switch :disabled="!config" v-model="localConfig.activity.hd50.speedUp" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -452,7 +509,10 @@
                 :disabled="!config"
                 v-model="localConfig.activity.hd50.doubleOnly"
                 size="22"
-              />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
             </div>
           </div>
 
@@ -483,7 +543,10 @@
           <div class="apple-cell-label">自动看广告，领取奖励</div>
         </div>
         <div class="apple-cell-right">
-          <van-switch :disabled="!config" v-model="localConfig.activity.hd69.status" size="22" />
+          <van-switch :disabled="!config" v-model="localConfig.activity.hd69.status" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
         </div>
       </div>
       <div v-show="localConfig.activity.hd69.status" class="apple-sub-section apple-indent">
@@ -502,7 +565,10 @@
               :disabled="!config"
               v-model="localConfig.activity.hd69.autoPlay"
               size="22"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
       </div>
@@ -804,6 +870,7 @@ const onHd50TaskStatusesChange = (newMap) => {
     }
   }
 }
+
 </script>
 
 <style scoped>

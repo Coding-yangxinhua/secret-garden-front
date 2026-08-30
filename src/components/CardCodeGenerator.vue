@@ -109,6 +109,7 @@
 </template>
 
 <script setup>
+import { copyText } from '@/utils/clipboard'
 import { ref, reactive, onMounted } from 'vue'
 import request from '@/utils/request'
 import { showNotify, Icon as VanIcon, Loading as VanLoading } from 'vant'
@@ -202,63 +203,19 @@ const generateCodes = async () => {
 }
 
 // ================= 复制功能 =================
-const copyCode = (code) => {
-  const textarea = document.createElement('textarea')
-  textarea.value = code
-  textarea.style.position = 'fixed'
-  textarea.style.left = '-9999px'
-  textarea.style.top = '-9999px'
-  textarea.style.width = '1px'
-  textarea.style.height = '1px'
-  textarea.style.opacity = '0'
-  document.body.appendChild(textarea)
-  textarea.select()
-  textarea.setSelectionRange(0, code.length)
-  const success = document.execCommand('copy')
-  document.body.removeChild(textarea)
-
-  if (success) {
-    showNotify({ type: 'success', message: '已复制：' + code, duration: 2000 })
-  } else {
-    navigator.clipboard
-      .writeText(code)
-      .then(() => {
-        showNotify({ type: 'success', message: '已复制：' + code, duration: 2000 })
-      })
-      .catch(() => {
-        showNotify({ type: 'danger', message: '复制失败，请手动复制', duration: 3000 })
-      })
-  }
+const copyCode = async (code) => {
+  const success = await copyText(code)
+  showNotify(success
+    ? { type: 'success', message: '已复制：' + code, duration: 2000 }
+    : { type: 'danger', message: '复制失败，请手动复制', duration: 3000 })
 }
 
-const copyAllCodes = () => {
+const copyAllCodes = async () => {
   const allCodes = codeResults.value.join('\n')
-  const textarea = document.createElement('textarea')
-  textarea.value = allCodes
-  textarea.style.position = 'fixed'
-  textarea.style.left = '-9999px'
-  textarea.style.top = '-9999px'
-  textarea.style.width = '1px'
-  textarea.style.height = '1px'
-  textarea.style.opacity = '0'
-  document.body.appendChild(textarea)
-  textarea.select()
-  textarea.setSelectionRange(0, allCodes.length)
-  const success = document.execCommand('copy')
-  document.body.removeChild(textarea)
-
-  if (success) {
-    showNotify({ type: 'success', message: '已复制全部兑换码', duration: 2000 })
-  } else {
-    navigator.clipboard
-      .writeText(allCodes)
-      .then(() => {
-        showNotify({ type: 'success', message: '已复制全部兑换码', duration: 2000 })
-      })
-      .catch(() => {
-        showNotify({ type: 'danger', message: '复制失败，请手动复制', duration: 3000 })
-      })
-  }
+  const success = await copyText(allCodes)
+  showNotify(success
+    ? { type: 'success', message: '已复制全部兑换码', duration: 2000 }
+    : { type: 'danger', message: '复制失败，请手动复制', duration: 3000 })
 }
 
 // ================= 代理销售卡密统计 =================

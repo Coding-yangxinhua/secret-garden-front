@@ -26,9 +26,11 @@
             <div class="account-identity">
               <strong>{{ account.nickName || account.userName || '未命名账号' }}</strong>
               <span class="account-identity-meta">{{ account.userName || '-' }}</span>
+              <span class="account-identity-password">密码：{{ account.password || '-' }}</span>
             </div>
             <div class="account-group-actions">
               <button class="manage-btn manage-btn-ghost" type="button" @click="resetPassword(account)">重置密码</button>
+              <button class="manage-btn manage-btn-ghost" type="button" @click="setPassword(account)">指定密码</button>
               <button class="manage-btn manage-btn-ghost" type="button" @click="addReward(account)">补发新人奖励</button>
               <button class="manage-btn manage-btn-primary" type="button" @click="openBindSheet(account.id)">绑定账号</button>
             </div>
@@ -141,9 +143,32 @@ const unbindGame = async (game, account) => {
   if (!window.confirm(`确认解除“${game.nickName || game.userName}”的绑定吗？`)) return
   try { const res = await request({ url: `/manage/account/game-user/${game.id}/unbind`, method: 'POST', data: { expectedSystemUserId: account.id } }); if (!ok(res)) throw new Error(message(res, '解除绑定失败')); showNotify({ type: 'success', message: '已解除绑定' }); await searchAccounts() } catch (e) { showNotify({ type: 'danger', message: e.message || '解除绑定失败' }) }
 }
+const finishPasswordReset = async (account, newPassword, label = '密码') => {
+  const copied = await copyText(newPassword)
+  showNotify({ type: 'success', message: copied ? `${label}成功并已复制：${newPassword}` : `${label}成功：${newPassword}` })
+  account.password = newPassword
+}
 const resetPassword = async (account) => {
   if (!window.confirm(`确认重置“${account.nickName || account.userName}”的密码吗？`)) return
-  try { const res = await request({ url: `/manage/account/system-user/${account.id}/reset-password`, method: 'POST' }); if (!ok(res)) throw new Error(message(res, '重置失败')); const copied = await copyText(res.data?.newPassword); showNotify({ type: 'success', message: copied ? `密码已重置并复制：${res.data.newPassword}` : `密码已重置：${res.data.newPassword}` }) } catch (e) { showNotify({ type: 'danger', message: e.message || '重置失败' }) }
+  try {
+    const res = await request({ url: `/manage/account/system-user/${account.id}/reset-password`, method: 'POST' })
+    if (!ok(res)) throw new Error(message(res, '重置失败'))
+    await finishPasswordReset(account, res.data?.newPassword, '随机密码重置')
+  } catch (e) { showNotify({ type: 'danger', message: e.message || '重置失败' }) }
+}
+const setPassword = async (account) => {
+  const newPassword = window.prompt(`请输入“${account.nickName || account.userName}”的新密码（6-14位）：`, '')
+  if (newPassword === null) return
+  if (!newPassword) { showNotify({ type: 'warning', message: '密码不能为空' }); return }
+  try {
+    const res = await request({
+      url: `/manage/account/system-user/${account.id}/reset-password`,
+      method: 'POST',
+      data: { newPassword },
+    })
+    if (!ok(res)) throw new Error(message(res, '设置密码失败'))
+    await finishPasswordReset(account, res.data?.newPassword, '指定密码设置')
+  } catch (e) { showNotify({ type: 'danger', message: e.message || '设置密码失败' }) }
 }
 const addReward = async (account) => {
   if (!window.confirm(`确认给“${account.nickName || account.userName}”补发新人奖励吗？`)) return
@@ -163,6 +188,7 @@ defineExpose({ refresh: searchAccounts })
 .account-identity, .game-account-main { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
 .account-identity strong, .game-account-main strong { display: block; max-width: 100%; font-size: 14px; line-height: 1.35; color: var(--manage-text); overflow-wrap: anywhere; }
 .account-identity-meta, .game-account-meta, .game-account-status { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--manage-muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.account-identity-password { color: var(--manage-text); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .account-identity-meta em, .game-account-meta em, .game-account-status i { font-style: normal; }
 .account-identity-meta em::before, .game-account-meta em::before, .game-account-status i::before { content: '·'; margin-right: 7px; color: #a8b3c2; }
 .account-group-actions { padding-top: 2px; }

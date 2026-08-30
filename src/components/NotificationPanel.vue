@@ -1,4 +1,4 @@
-﻿<template>
+<template>
   <ModernSheet
     :model-value="modelValue"
     title="消息中心"

@@ -1,5 +1,19 @@
 <template>
   <main class="page-container">
+    <div v-if="isManageInspect" class="manage-inspect-banner">
+      <span class="manage-inspect-kicker">后台排查</span>
+      <div class="manage-inspect-account">
+        <strong>{{ currentUser?.nickName || currentUser?.userName || '未命名账号' }}</strong>
+        <span>
+          所属系统账号：{{ systemUser.nickName || systemUser.userName || '-' }}
+          <template v-if="systemUser.id">（ID：{{ systemUser.id }}）</template>
+        </span>
+      </div>
+      <button type="button" class="manage-inspect-back" @click="returnToManage">
+        <app-icon name="arrow-left" size="14" />
+        <span>返回后台</span>
+      </button>
+    </div>
     <version-checker :system-user="accountInfo.systemUser" :ready="isDataReady" />
 
     <!-- ========== 骨架屏：数据加载中 ========== -->
@@ -168,6 +182,7 @@
       :session-state="currentUser.sessionState"
       :config-changes="unsavedConfigChanges"
       :game-id="currentUser.gameId"
+      :friends="currentUser.gameUser?.friends || []"
       :exchange-default-open-id="currentUser.openId"
       @save-config="saveConfig"
       @to-log="toLog"
@@ -227,21 +242,34 @@ const ConfigApplyCard = defineAsyncComponent(() => import('@/components/ConfigAp
 const userStore = useUserStore()
 const { userInfo: systemUserLocal } = storeToRefs(userStore)
 
+const isManageInspect = computed(() => router.currentRoute.value.name === 'manageInspect')
+const inspectionUserId = computed(() => String(router.currentRoute.value.query?.userId || ''))
+const accountStorage = isManageInspect.value ? sessionStorage : localStorage
+
+const returnToManage = () =>
+  router.push({
+    name: 'manage',
+    query: {
+      tab: 'gameUser',
+      gameUserKeyword: router.currentRoute.value.query?.gameUserKeyword || undefined,
+    },
+  })
+
 const CURRENT_USER_ID_KEY = 'currentUserId'
 const getCurrentUserIdStorageKey = () => {
   const accountKey = systemUserLocal.value?.id || systemUserLocal.value?.userName
   return accountKey ? `${CURRENT_USER_ID_KEY}:${accountKey}` : CURRENT_USER_ID_KEY
 }
-const loadCurrentUserId = () => localStorage.getItem(getCurrentUserIdStorageKey()) || ''
+const loadCurrentUserId = () => accountStorage.getItem(getCurrentUserIdStorageKey()) || ''
 const persistCurrentUserId = (userId) => {
   const storageKey = getCurrentUserIdStorageKey()
   if (userId) {
-    localStorage.setItem(storageKey, userId)
+    accountStorage.setItem(storageKey, userId)
   } else {
-    localStorage.removeItem(storageKey)
+    accountStorage.removeItem(storageKey)
   }
   if (storageKey !== CURRENT_USER_ID_KEY) {
-    localStorage.removeItem(CURRENT_USER_ID_KEY)
+    accountStorage.removeItem(CURRENT_USER_ID_KEY)
   }
 }
 
@@ -257,7 +285,7 @@ const selectedModule = ref(localStorage.getItem('currentSelectedModule') || 'ena
 const swipeDirection = ref(getSavedSwipeDirection())
 
 // 用户与配置
-const currentUserId = ref(loadCurrentUserId())
+const currentUserId = ref(inspectionUserId.value || loadCurrentUserId())
 const accountInfo = ref({ config: {} })
 const nextRunTime = ref(0)
 const friends = ref([])
@@ -536,8 +564,8 @@ const runningStatus = computed(() => {
 // 将最新的 accountInfo 快照写入缓存
 function cacheAccountInfo(data) {
   try {
-    localStorage.setItem(ACCOUNT_INFO_CACHE_KEY, JSON.stringify(data))
-    localStorage.setItem(CACHE_USER_ID_KEY, currentUserId.value)
+    accountStorage.setItem(ACCOUNT_INFO_CACHE_KEY, JSON.stringify(data))
+    accountStorage.setItem(CACHE_USER_ID_KEY, currentUserId.value)
   } catch {
     // localStorage 满或不可用时静默失败
   }
@@ -545,10 +573,10 @@ function cacheAccountInfo(data) {
 
 // 从缓存中恢复 accountInfo，返回 true 表示成功恢复
 function restoreFromCache() {
-  const cachedUserId = localStorage.getItem(CACHE_USER_ID_KEY)
+  const cachedUserId = accountStorage.getItem(CACHE_USER_ID_KEY)
   // 仅当缓存的用户 ID 与当前一致时才恢复
   if (cachedUserId && cachedUserId === currentUserId.value) {
-    const cached = localStorage.getItem(ACCOUNT_INFO_CACHE_KEY)
+    const cached = accountStorage.getItem(ACCOUNT_INFO_CACHE_KEY)
     if (cached) {
       try {
         const parsed = JSON.parse(cached)
@@ -566,14 +594,14 @@ function restoreFromCache() {
 
 // 清除缓存（切换用户时调用）
 function clearAccountInfoCache() {
-  localStorage.removeItem(ACCOUNT_INFO_CACHE_KEY)
-  localStorage.removeItem(CACHE_USER_ID_KEY)
+  accountStorage.removeItem(ACCOUNT_INFO_CACHE_KEY)
+  accountStorage.removeItem(CACHE_USER_ID_KEY)
 }
 
 function clearCurrentUserSelection() {
   currentUserId.value = ''
-  localStorage.removeItem(getCurrentUserIdStorageKey())
-  localStorage.removeItem(CURRENT_USER_ID_KEY)
+  accountStorage.removeItem(getCurrentUserIdStorageKey())
+  accountStorage.removeItem(CURRENT_USER_ID_KEY)
   clearAccountInfoCache()
 }
 
@@ -600,7 +628,11 @@ let configRequestSequence = 0
 const getConfig = async () => {
   const requestSequence = ++configRequestSequence
   let url = '/config/get'
-  if (currentUserId.value) url += `?userId=${currentUserId.value}`
+  if (currentUserId.value) {
+    const params = new URLSearchParams({ userId: currentUserId.value })
+    if (isManageInspect.value) params.set('manageAccess', 'true')
+    url += `?${params.toString()}`
+  }
   try {
     const { data, code } = await request({ method: 'get', url })
     configGetCode.value = code
@@ -949,6 +981,9 @@ const handleUserChange = async (newUserId, restart = false) => {
   runtimeConvergenceToken++
   currentUserId.value = newUserId
   persistCurrentUserId(newUserId)
+  if (isManageInspect.value) {
+    await router.replace({ query: { ...router.currentRoute.value.query, userId: String(newUserId) } })
+  }
   // 切换用户，清除旧缓存；接口返回后会重新写入新缓存
   clearAccountInfoCache()
   isDataReady.value = false
@@ -985,11 +1020,17 @@ const restartRobot = async () => {
 }
 
 // 其他方法
-const toLog = () =>
-  router.push({
-    name: 'log',
-    query: { userId: currentUser.value.id, gameId: currentUser.value.gameId },
-  })
+const toLog = () => {
+  const query = {
+    userId: currentUser.value.id,
+    gameId: currentUser.value.gameId,
+  }
+  if (isManageInspect.value) {
+    query.manageAccess = 'true'
+    query.accountName = currentUser.value.nickName || currentUser.value.userName || ''
+  }
+  router.push({ name: 'log', query })
+}
 const openAccountModal = () => {
   if (!systemUserLocal.value) return router.push({ name: 'login' })
   // 通过 BottomNav 的 AccountBindSheet 子组件打开账号绑定
@@ -1340,5 +1381,79 @@ watch(
 
 .skeleton-pulse {
   animation: skeletonPulse 1.6s ease-in-out infinite;
+}
+
+.manage-inspect-banner {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px 16px;
+  color: #1d1d1f;
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid rgba(60, 60, 67, 0.16);
+  backdrop-filter: blur(18px);
+}
+
+.manage-inspect-account {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.manage-inspect-account > span {
+  color: #6e6e73;
+  font-size: 13px;
+}
+
+.manage-inspect-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  min-height: 30px;
+  margin-left: auto;
+  padding: 5px 9px;
+  color: #1d1d1f;
+  font: inherit;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(60, 60, 67, 0.18);
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.manage-inspect-back:active {
+  background: rgba(118, 118, 128, 0.12);
+}
+
+.manage-inspect-kicker {
+  padding: 3px 7px;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.2;
+  background: #007aff;
+  border-radius: 5px;
+}
+
+@media (max-width: 640px) {
+  .manage-inspect-banner {
+    align-items: center;
+  }
+
+  .manage-inspect-account {
+    align-items: flex-start;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .manage-inspect-account > span {
+    overflow-wrap: anywhere;
+  }
 }
 </style>

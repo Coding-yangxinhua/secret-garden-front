@@ -59,10 +59,10 @@ const emit = defineEmits(['update:modelValue', 'update:direction'])
 const AXIS_THRESHOLD_PX = 6
 const DISTANCE_THRESHOLD_RATIO = 0.12
 const MIN_DISTANCE_THRESHOLD_PX = 32
-const VELOCITY_HISTORY_MS = 80
+const VELOCITY_HISTORY_MS = 60
 const VELOCITY_SAMPLE_COUNT = 12
 const MOMENTUM_DECELERATION_RATE = 0.998
-const SPRING_OMEGA = 14
+const SPRING_OMEGA = 18
 const READING_ANCHOR_TOLERANCE_PX = 2
 const SWIPE_EXCLUSIVE_CONTROL_SELECTOR = [
   'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"])',
@@ -224,13 +224,13 @@ function springTo(targetX, initialVelocityPxMs = 0, onComplete) {
 
   const tick = (now) => {
     if (token !== animationToken) return
-    const elapsed = Math.min((now - startedAt) / 1000, 0.9)
+    const elapsed = Math.min((now - startedAt) / 1000, 0.55)
     const decay = Math.exp(-SPRING_OMEGA * elapsed)
     const value = targetX + (delta + coefficient * elapsed) * decay
     const velocity = (initialVelocity - SPRING_OMEGA * coefficient * elapsed) * decay
     applyPresentationX(value)
 
-    if ((Math.abs(value - targetX) < 0.35 && Math.abs(velocity) < 3) || elapsed >= 0.9) {
+    if ((Math.abs(value - targetX) < 0.35 && Math.abs(velocity) < 3) || elapsed >= 0.55) {
       applyPresentationX(targetX)
       animationFrame = 0
       isAnimating.value = false

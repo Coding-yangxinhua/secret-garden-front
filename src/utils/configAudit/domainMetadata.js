@@ -73,6 +73,7 @@ const DOMAIN_FIELDS = {
   'config.club.clubPlant.flowerIds': { module: '公会种植', label: '指定种植鲜花' },
   'config.club.clubShare.takeColors': { module: '公会分享', label: '领取品质' },
   'config.club.clubShare.takeFlowerIds': { module: '公会分享', label: '指定领取鲜花' },
+  'config.club.clubShare.noSeedOnly': switchField('公会分享', '仅领取没有种子的鲜花'),
   'config.club.clubShare.autoTake': switchField('公会分享', '自动领取鲜花'),
   'config.club.clubShare.takeMode': {
     module: '公会分享', label: '鲜花领取方式', values: { 0: '按品质领取', 1: '指定鲜花' },
@@ -136,6 +137,9 @@ const DOMAIN_FIELDS = {
   'config.quality.color': { module: '种植补仓', label: '种植品质选择' },
   'config.quality.elves.harvestWaitingTime': {
     module: plantSpiritModule, label: '定时收获等待时间', unit: '秒',
+  },
+  'config.quality.elves.mainSeedNum': {
+    module: plantSpiritModule, label: '主花数量', unit: '块土地',
   },
 }
 

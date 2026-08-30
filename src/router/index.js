@@ -31,6 +31,12 @@ const router = createRouter({
       component: ManageView,
     },
     {
+      path: '/manage/inspect',
+      name: 'manageInspect',
+      meta: { requiresAuth: true, manageAccess: true },
+      component: HomeView,
+    },
+    {
       path: '/manage/feedback',
       name: 'manageFeedback',
       meta: { requiresAuth: true },

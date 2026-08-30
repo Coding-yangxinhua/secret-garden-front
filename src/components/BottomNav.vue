@@ -40,7 +40,7 @@
             v-if="showActionLoading"
             class="nav-action-state-icon"
             type="spinner"
-            size="24"
+            size="18"
             :color="actionColor"
           />
           <app-icon
@@ -179,7 +179,7 @@
               <span>确认后将同步到当前游戏账号</span>
             </div>
           </div>
-          <ConfigChangeDetails :changes="configChanges" :game-id="gameId" />
+          <ConfigChangeDetails :changes="configChanges" :game-id="gameId" :friends="friends" />
         </div>
         <div class="config-change-actions">
           <button type="button" class="config-change-save" @click="saveFromChangeSheet">
@@ -289,6 +289,7 @@ const props = defineProps({
   exchangeDefaultOpenId: { type: String, default: '' },
   configChanges: { type: Array, default: () => [] },
   gameId: { type: [String, Number], default: '' },
+  friends: { type: Array, default: () => [] },
 })
 const emit = defineEmits([
   'saveConfig',
@@ -516,7 +517,7 @@ const actionColor = computed(() => {
   if (sessionAction.value === 'UPDATE_CREDENTIALS') return '#ff6767'
   if (sessionAction.value === 'START') return '#52c41a'
   if (props.sessionState?.displayPhase === 'STOPPING' || displayRunningStatus.value === 3)
-    return '#ff9500'
+    return '#e05252'
   if (sessionAction.value === 'DISABLED') return '#d9d9d9'
   return '#ff6767'
 })

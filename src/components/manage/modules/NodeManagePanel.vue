@@ -11,9 +11,6 @@
       <div class="node-stat-tile"><span>Worker 异常</span><strong>{{ stats.runtimeProblems }}</strong></div>
     </div>
 
-    <WorkerArtifactPanel :nodes="nodeList" :games="games" @published="refresh" />
-    <FrontendArtifactPanel :nodes="nodeList" />
-
     <div class="manage-panel">
       <div class="manage-toolbar">
         <div class="manage-log-links" aria-label="服务日志">
@@ -31,22 +28,21 @@
       </div>
 
       <div v-if="nodeList.length" class="node-card-grid">
-        <article v-for="node in nodeList" :key="node.nodeId" class="node-card">
+        <article v-for="node in nodeList" :key="node.nodeId" class="node-card" :class="{ expanded: isNodeExpanded(node.nodeId) }"
+          role="button" tabindex="0" :aria-expanded="isNodeExpanded(node.nodeId)" @click="toggleNode(node.nodeId)" @keydown.enter.prevent="toggleNode(node.nodeId)" @keydown.space.prevent="toggleNode(node.nodeId)">
           <div class="node-card-head">
             <div class="node-title-wrap">
               <div class="node-title-line">
                 <div class="node-title">{{ node.displayName || '未命名节点' }}</div>
-                <span class="node-role" :class="{ test: node.routingRole === 'TEST' }">
-                  {{ node.routingRole === 'TEST' ? '测试' : '正式' }}
-                </span>
               </div>
-              <div class="node-host" :title="node.nodeId">{{ node.nodeId }}</div>
             </div>
             <span class="node-overall-state" :class="node.presentation.tone">
               <i aria-hidden="true"></i>{{ node.presentation.label }}
             </span>
           </div>
 
+          <div v-if="isNodeExpanded(node.nodeId)" class="node-expanded-content" @click.stop>
+          <div class="node-expanded-identity"><span class="node-role" :class="{ test: node.routingRole === 'TEST' }">{{ node.routingRole === 'TEST' ? '测试节点' : '正式节点' }}</span><span class="node-host" :title="node.nodeId">{{ node.nodeId }}</span></div>
           <p class="node-state-description">{{ node.presentation.description }}</p>
 
           <div v-if="node.capacityWarning" class="node-notice">
@@ -178,11 +174,22 @@
             <button v-if="node.lifecycleState === 'DISABLED'" type="button" class="manage-btn manage-btn-ghost" @click="changeLifecycle(node, 'MAINTENANCE')">
               维护
             </button>
+            <button v-if="canRetire(node)" type="button" class="manage-btn manage-btn-danger" @click="retireOfflineNode(node)">
+              退役节点
+            </button>
+          </div>
           </div>
         </article>
       </div>
 
       <ManageEmptyState v-else title="暂无节点" description="Agent 连接后会自动注册并显示在这里。" />
+    </div>
+
+    <div class="manage-panel test-routing-panel">
+      <div class="test-routing-heading">
+        <div><h3>测试分流</h3><p>将指定游戏账号固定运行在测试节点，便于实际使用验证。</p></div>
+      </div>
+      <TestNodeConfig />
     </div>
 
     <ModernSheet v-model="showConfig" title="节点配置">
@@ -223,8 +230,7 @@ import request from '@/utils/request'
 import ModernSheet from '@/components/ModernSheet.vue'
 import ManageEmptyState from '@/components/manage/ManageEmptyState.vue'
 import ManageModuleHeader from '@/components/manage/ManageModuleHeader.vue'
-import WorkerArtifactPanel from '@/components/manage/modules/WorkerArtifactPanel.vue'
-import FrontendArtifactPanel from '@/components/manage/modules/FrontendArtifactPanel.vue'
+import TestNodeConfig from '@/components/TestNodeConfig.vue'
 
 const games = [
   { id: 1, name: '秘密花园' },
@@ -232,6 +238,13 @@ const games = [
   { id: 3, name: '我的花园世界' },
 ]
 const nodeList = ref([])
+const expandedNodeIds = ref(new Set())
+const isNodeExpanded = (nodeId) => expandedNodeIds.value.has(nodeId)
+const toggleNode = (nodeId) => {
+  const next = new Set(expandedNodeIds.value)
+  next.has(nodeId) ? next.delete(nodeId) : next.add(nodeId)
+  expandedNodeIds.value = next
+}
 const showConfig = ref(false)
 const savingConfig = ref(false)
 const editingNodeId = ref('')
@@ -402,6 +415,27 @@ const canActivate = (node) => ['DISABLED', 'MAINTENANCE'].includes(node.lifecycl
 const isDisabling = (node) => node.targetLifecycleState === 'DISABLED'
   && ['ACTIVE', 'DRAINING'].includes(node.lifecycleState)
 const canRequestDisable = (node) => node.lifecycleState === 'ACTIVE' && !isDisabling(node)
+const canRetire = (node) => node.healthState === 'OFFLINE'
+  && Number(node.assignedCount || 0) === 0
+  && node.lifecycleState !== 'RETIRED'
+const retireOfflineNode = async (node) => {
+  try {
+    await showConfirmDialog({
+      title: '退役离线节点',
+      message: '该节点 Agent 已离线且没有分配账号。退役后将从节点列表隐藏，但保留历史记录；之后需要人工重新启用。',
+      confirmButtonText: '确认退役',
+    })
+    const res = await request({
+      url: `/manage/node/${encodeURIComponent(node.nodeId)}/lifecycle`, method: 'POST', params: { target: 'RETIRED' },
+    })
+    if (res.code !== 200) throw new Error(res.remark || '节点退役失败')
+    showNotify({ type: 'success', message: '离线节点已退役' })
+    await refresh()
+  } catch (error) {
+    if (error === 'cancel' || error === 'close') return
+    showNotify({ type: 'danger', message: error.message || '节点退役失败' })
+  }
+}
 const healthLabel = (state) => ({ ONLINE: '在线', SUSPECT: '连接中断', OFFLINE: '离线', UNKNOWN: '未知' })[state] || state
 const workerLabel = (state) => ({ WORKER_RUNNING: 'Worker 运行中', WORKER_STOPPED: 'Worker 已停止', WORKER_STARTING: 'Worker 启动中', WORKER_STOPPING: 'Worker 停止中', WORKER_RESTARTING: 'Worker 重启中', WORKER_FAILED: 'Worker 异常' })[state] || 'Worker 未知'
 const configLabel = (state) => ({ NOT_CONFIGURED: '未配置', PENDING: '待应用', APPLYING: '应用中', APPLIED: '已应用', REJECTED: '被拒绝' })[state] || state
@@ -518,13 +552,19 @@ defineExpose({ refresh })
 .manage-log-links { display:flex; flex-wrap:wrap; gap:7px; }
 .node-card-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(300px,1fr)); gap:10px; }
 .node-card { min-width:0; padding:14px; border:1px solid rgba(15,23,42,.08); border-radius:14px; background:rgba(255,255,255,.92); box-shadow:0 1px 2px rgba(15,23,42,.03),0 8px 24px rgba(15,23,42,.04); }
-.node-card-head { display:flex; align-items:flex-start; justify-content:space-between; gap:8px; }
+.node-card:not(.expanded) { cursor:pointer; transition:box-shadow 160ms ease-out, border-color 160ms ease-out; }
+.node-card:not(.expanded):hover { border-color:rgba(49,91,125,.22); box-shadow:0 3px 12px rgba(15,23,42,.08); }
+.node-card-head { position:relative; display:flex; align-items:center; justify-content:space-between; gap:8px; padding-right:16px; }
+.node-card-head::after { position:absolute; top:7px; right:2px; width:7px; height:7px; border-right:1.5px solid #98a2b3; border-bottom:1.5px solid #98a2b3; transform:rotate(45deg); transition:transform 180ms ease-out; content:''; }
+.node-card.expanded .node-card-head::after { top:10px; transform:rotate(225deg); }
 .node-title-wrap { min-width:0; }
 .node-title-line { display:flex; align-items:center; gap:7px; min-width:0; }
 .node-title { overflow:hidden; color:#172033; font-size:15px; font-weight:750; letter-spacing:-.01em; text-overflow:ellipsis; white-space:nowrap; }
 .node-role { flex:none; padding:3px 7px; border-radius:999px; background:#eef2f7; color:#667085; font-size:10px; font-weight:650; }
 .node-role.test { background:#fff3dc; color:#a85c00; }
 .node-host { margin-top:4px; overflow:hidden; color:#8a94a6; font-family:ui-monospace,SFMono-Regular,Consolas,monospace; font-size:10px; text-overflow:ellipsis; white-space:nowrap; }
+.node-expanded-identity { display:flex; align-items:center; gap:8px; min-width:0; margin-top:10px; }
+.node-expanded-identity .node-host { min-width:0; margin-top:0; }
 .node-overall-state { display:inline-flex; flex:none; align-items:center; gap:5px; min-height:26px; padding:0 9px; border-radius:999px; background:#f2f4f7; color:#667085; font-size:11px; font-weight:700; white-space:nowrap; }
 .node-overall-state i { width:6px; height:6px; border-radius:50%; background:currentColor; box-shadow:0 0 0 3px rgba(102,112,133,.1); }
 .node-overall-state.success { background:#eaf8ef; color:#18864b; }
@@ -568,6 +608,10 @@ defineExpose({ refresh })
 .node-card-actions { display:flex; flex-wrap:wrap; gap:7px; margin-top:12px; }
 .node-log-btn { color:#315b7d; background:#f1f7fc; border-color:#d7e7f3; }
 .node-config-form { max-height:70vh; overflow:auto; padding:4px 16px 20px; }
+.test-routing-panel { margin-top: 12px; }
+.test-routing-heading { margin-bottom: 10px; }
+.test-routing-heading h3 { margin: 0; color: var(--manage-text); font-size: 15px; }
+.test-routing-heading p { margin: 4px 0 0; color: var(--manage-muted); font-size: 12px; }
 .node-config-form > label { display:grid; gap:5px; margin-top:12px; color:var(--manage-text); font-size:13px; }
 .node-config-form input { width:100%; min-height:38px; box-sizing:border-box; padding:7px 9px; border:1px solid var(--manage-border); border-radius:7px; font:inherit; }
 .node-config-form fieldset { margin:12px 0 0; padding:8px 10px; border:1px solid var(--manage-border); border-radius:7px; }
@@ -579,5 +623,5 @@ defineExpose({ refresh })
 .node-config-impact.blocked { background:#fff5df; color:#8a5200; }
 .node-config-impact strong { font-size:12px; }
 @media (max-width:768px) { .node-summary-grid { grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; } .node-stat-tile { min-height:44px; padding:6px 7px; flex-direction:column; align-items:flex-start; } .node-card-grid { grid-template-columns:1fr; } .node-card { padding:13px; border-radius:13px; } .node-metric-grid { grid-template-columns:1fr 1.35fr 1fr; } .runtime-kpi-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .pool-health-row { grid-template-columns:52px 1fr 1fr; } .pool-health-row span:last-child { grid-column:2 / -1; } }
-@media (prefers-reduced-motion:reduce) { .node-technical-details summary::before { transition:none; } }
+@media (prefers-reduced-motion:reduce) { .node-card:not(.expanded),.node-card-head::after,.node-technical-details summary::before { transition:none; } }
 </style>

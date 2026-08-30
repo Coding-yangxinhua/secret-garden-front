@@ -13,7 +13,9 @@
         </div>
         <div class="apple-cell-right">
           <van-switch
-            :modelValue="autoExchange"
+            :modelValue="toIntegerSwitch(autoExchange)"
+            :active-value="1"
+            :inactive-value="0"
             @update:modelValue="$emit('update:autoExchange', $event)"
             size="22"
           />
@@ -55,11 +57,14 @@ import { showNotify } from 'vant'
 import request from '@/utils/request'
 
 const props = defineProps({
-  autoExchange: Boolean,
+  autoExchange: { type: [Number, Boolean], default: 0 },
   sharingEnabled: { type: Boolean, default: true },
 })
 
 defineEmits(['update:autoExchange'])
+
+const toIntegerSwitch = (value) =>
+  value === true || value === 1 || value === '1' || value === 'true' ? 1 : 0
 
 // 输入与状态
 const codeInput = ref('')

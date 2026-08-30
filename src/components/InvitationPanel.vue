@@ -91,6 +91,7 @@
 </template>
 
 <script setup>
+import { copyText as copyClipboardText } from '@/utils/clipboard'
 import { computed, onMounted, ref } from 'vue'
 import { showNotify } from 'vant'
 import request from '@/utils/request'
@@ -118,23 +119,7 @@ const loadInvitation = async () => {
 }
 
 const copyText = async (text) => {
-  if (navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(text)
-      return
-    } catch {
-      // Embedded browsers may expose Clipboard API but reject permission.
-    }
-  }
-  const input = document.createElement('textarea')
-  input.value = text
-  input.style.position = 'fixed'
-  input.style.opacity = '0'
-  document.body.appendChild(input)
-  input.select()
-  const copied = document.execCommand('copy')
-  input.remove()
-  if (!copied) throw new Error('copy failed')
+  if (!await copyClipboardText(text)) throw new Error('copy failed')
 }
 
 const copyInviteLink = async () => {

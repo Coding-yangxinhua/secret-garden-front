@@ -138,7 +138,10 @@
               size="22"
               active-color="#ff6767"
               inactive-color="#e5e5ea"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -153,7 +156,10 @@
               size="22"
               active-color="#ff6767"
               inactive-color="#e5e5ea"
-            />
+
+            :active-value="1"
+            :inactive-value="0"
+          />
           </div>
         </div>
 
@@ -314,6 +320,21 @@
                 <app-icon name="arrow" size="12" color="#C7C7CC" />
               </button>
             </div>
+          </div>
+
+          <div class="elve-row">
+            <div>
+              <div class="elve-row-label">主花数量</div>
+              <div class="elve-row-desc">每轮优先种植的主花土地数量</div>
+            </div>
+            <CustomArrayStepper
+              v-model="localConfig.quality.elves.mainSeedNum"
+              :min="4"
+              :step="4"
+              :max="64"
+              :inputDisabled="false"
+              class="apple-stepper-wrap"
+            />
           </div>
 
           <div class="elve-row">
@@ -510,6 +531,7 @@ const props = defineProps({
           status: 0,
           mainSeedId: '',
           subSeedId: '',
+          mainSeedNum: 4,
           plantTime: 0,
           helpCount: 5,
           clearMode: 0,
@@ -542,6 +564,12 @@ const toStatusValue = (value, fallback = 0) => {
   return value ?? fallback
 }
 
+const normalizeElvesMainSeedNum = (value) => {
+  const numeric = Number(value)
+  if (!Number.isFinite(numeric)) return 4
+  return Math.min(64, Math.max(4, Math.round(numeric / 4) * 4))
+}
+
 const normalizeLocalConfig = () => {
   if (!localConfig.quality) localConfig.quality = {}
   localConfig.quality.status = toStatusValue(localConfig.quality.status)
@@ -563,6 +591,7 @@ const normalizeLocalConfig = () => {
     status: toStatusValue(rawElves?.status),
     mainSeedId: rawElves?.mainSeedId ?? '',
     subSeedId: rawElves?.subSeedId ?? '',
+    mainSeedNum: normalizeElvesMainSeedNum(rawElves?.mainSeedNum),
     plantTime: rawElves?.plantTime ?? 0,
     helpCount: rawElves?.helpCount ?? 5,
     clearMode: rawElves?.clearMode ?? 0,
@@ -675,7 +704,7 @@ const plantSpiritName = computed(() => {
 
 const qualityPlantEnabled = computed({
   get() {
-    return localConfig.autoPlant === 5
+    return Number(localConfig.autoPlant) === 5
   },
   set(checked) {
     localConfig.autoPlant = checked ? 5 : 0

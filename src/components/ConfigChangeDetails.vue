@@ -7,7 +7,7 @@
       </div>
       <div class="audit-change-items">
         <div v-for="change in group.changes" :key="change.path" class="audit-change-item">
-          <div class="audit-change-label">{{ configChangeLabel(change, { gameId }) }}</div>
+          <div class="audit-change-label">{{ configChangeLabel(change, displayContext) }}</div>
           <div class="audit-change-lines">
             <div
               v-for="(line, index) in summaryLines(change)"
@@ -40,13 +40,19 @@ import {
 const props = defineProps({
   changes: { type: Array, default: () => [] },
   gameId: { type: [String, Number], default: '' },
+  friends: { type: Array, default: () => [] },
   compact: { type: Boolean, default: false },
 })
+
+const displayContext = computed(() => ({
+  gameId: props.gameId,
+  friends: props.friends,
+}))
 
 const groupedChanges = computed(() => {
   const groups = new Map()
   props.changes.forEach((change) => {
-    const module = configChangeModule(change, { gameId: props.gameId })
+    const module = configChangeModule(change, displayContext.value)
     if (!groups.has(module)) groups.set(module, [])
     groups.get(module).push(change)
   })
@@ -54,7 +60,7 @@ const groupedChanges = computed(() => {
 })
 
 const summaryLines = (change) =>
-  String(configChangeSummary(change, { gameId: props.gameId }) || '')
+  String(configChangeSummary(change, displayContext.value) || '')
     .split('\n')
     .map((text) => {
       const separatorIndex = text.indexOf(' → ')

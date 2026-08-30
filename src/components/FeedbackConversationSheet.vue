@@ -22,7 +22,7 @@
           <div class="ticket-context">
             <div class="context-tags">
               <span :class="feedback?.type === 2 ? 'bug' : 'suggestion'">
-                {{ feedback?.type === 2 ? 'Bug 反馈' : '优化建议' }}
+                {{ feedback?.type === 2 ? '功能紧急关闭' : 'Bug 与优化' }}
               </span>
               <span :class="`status-${feedback?.status}`">{{ statusText(feedback?.status) }}</span>
             </div>

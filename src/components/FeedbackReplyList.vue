@@ -28,7 +28,7 @@
           <button class="feedback-summary" type="button" @click="openConversation(item)">
             <span class="feedback-meta">
               <span class="type-badge" :class="item.type === 1 ? 'suggestion' : 'bug'">
-                {{ item.type === 1 ? '优化' : 'Bug' }}
+                {{ item.type === 1 ? 'Bug 与优化' : '功能紧急关闭' }}
               </span>
               <span class="status-badge" :class="`status-${item.status}`">
                 {{ statusText(item.status) }}
