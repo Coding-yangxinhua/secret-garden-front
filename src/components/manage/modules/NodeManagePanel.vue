@@ -272,7 +272,7 @@ const parseConfig = (node) => {
   if (!node.desiredConfigJson) return {}
   try { return JSON.parse(node.desiredConfigJson) } catch { return {} }
 }
-const processNodeData = (data) => (Array.isArray(data) ? data : []).map((node) => {
+const processNodeData = (data) => (Array.isArray(data) ? data : []).filter((node) => node.workerManaged !== false).map((node) => {
   const userIds = parseJsonArray(node.observedUserIds)
   const config = parseConfig(node)
   const assignedCount = Number(node.assignedSessionCount ?? userIds.length)
