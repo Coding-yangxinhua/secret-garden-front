@@ -556,17 +556,17 @@ watch(
       if (!localConfig.value.ad) localConfig.value.ad = {}
       if (!localConfig.value.ad.water) {
         localConfig.value.ad.water = {
-          autoWaterAd: true,
-          autoWater: true,
+          autoWaterAd: 1,
+          autoWater: 1,
           maxWaterNum: 60,
-          lackGet: false,
+          lackGet: 0,
         }
       }
       if (!localConfig.value.ad.pearl) {
         localConfig.value.ad.pearl = {
-          autoPearlAd: true,
-          autoPearlHarvest: false,
-          autoPearlDraw: false,
+          autoPearlAd: 1,
+          autoPearlHarvest: 0,
+          autoPearlDraw: 0,
         }
       }
       if (!localConfig.value.ad.land) localConfig.value.ad.land = {}
@@ -623,6 +623,7 @@ const cancelTime = () => {
 
 // 配置变更处理
 const onConfigChange = () => {
+  normalizeBooleanSwitches()
   emit('update:config', localConfig.value)
 }
 

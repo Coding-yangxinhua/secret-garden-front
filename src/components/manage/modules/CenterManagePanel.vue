@@ -115,7 +115,6 @@ const remark = ref('')
 const MAX_ARTIFACT_SIZE = 160 * 1024 * 1024
 const ARTIFACT_UPLOAD_TIMEOUT = 60 * 60 * 1000
 const ARTIFACT_UPLOAD_ATTEMPTS = 3
-const MULTIPART_THRESHOLD = 16 * 1024 * 1024
 const MULTIPART_PART_SIZE = 8 * 1024 * 1024
 const HASH_CHUNK_SIZE = 4 * 1024 * 1024
 let pollGeneration = 0
@@ -252,7 +251,8 @@ const uploadArtifactDirect = async () => {
     if (init.code !== 200) throw new Error(init.remark || 'Center artifact upload initialization failed')
     uploadVersion = Number(init.data?.versionNo || 0)
     let uploaded = false
-    if (file.size >= MULTIPART_THRESHOLD) {
+    const multipartThreshold = Number(init.data?.multipartThreshold || MULTIPART_PART_SIZE)
+    if (file.size >= multipartThreshold) {
       const parts = []
       const count = Math.ceil(file.size / MULTIPART_PART_SIZE)
       for (let partNumber = 1; partNumber <= count; partNumber += 1) {
@@ -297,11 +297,11 @@ const uploadArtifactDirect = async () => {
         await new Promise((resolve) => window.setTimeout(resolve, attempt * 1500))
       }
     }
+    const complete = await request({ url: `/manage/center/artifact/${init.data.versionNo}/upload/complete`, method: 'POST', params: { sha256, sizeBytes: file.size } })
+    if (complete.code !== 200) throw new Error(complete.remark || 'Center artifact upload verification failed')
     showUpload.value = false
     remark.value = ''
     await loadStatus(false)
-    const complete = await request({ url: `/manage/center/artifact/${init.data.versionNo}/upload/complete`, method: 'POST', params: { sha256, sizeBytes: file.size } })
-    if (complete.code !== 200) throw new Error(complete.remark || 'Center artifact upload verification failed')
     showNotify({ type: 'success', message: `Center v${complete.data.versionNo} uploaded` })
   } catch (error) {
     const status = error?.response?.status || error?.request?.status || ''

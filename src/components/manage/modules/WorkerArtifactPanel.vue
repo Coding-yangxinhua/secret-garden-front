@@ -110,6 +110,12 @@ const loadArtifacts = async () => {
   if (res.code === 200) artifacts.value = Array.isArray(res.data) ? res.data : []
 }
 const selectAllTargets = () => { targetNodeIds.value = matchingNodes.value.map((node) => node.nodeId) }
+const selectOutdatedTargets = (versionNo) => {
+  const targetVersion = Number(versionNo)
+  targetNodeIds.value = matchingNodes.value
+    .filter((node) => Number(node.appliedArtifactVersion || 0) !== targetVersion)
+    .map((node) => node.nodeId)
+}
 const resetSheet = () => {
   affectedGameIds.value = []
   targetNodeIds.value = []
@@ -127,7 +133,7 @@ const openDeploy = (artifact) => {
   mode.value = 'deploy'
   selectedArtifact.value = artifact
   affectedGameIds.value = parseGames(artifact)
-  selectAllTargets()
+  selectOutdatedTargets(artifact.versionNo)
   showSheet.value = true
 }
 const legacyUpload = async () => {
@@ -173,6 +179,23 @@ const upload = async () => {
   const version = init.data.versionNo
   try {
     const sha256 = await calculateSha256(file)
+  const threshold = Number(init.data.multipartThreshold || 8 * 1024 * 1024)
+  if (file.size < threshold) {
+    if (!init.data.uploadUrl) throw new Error('上传地址不可用')
+    let uploaded = false
+    for (let attempt = 1; attempt <= 3 && !uploaded; attempt += 1) {
+      try {
+        await axios.put(init.data.uploadUrl, file, { timeout: ARTIFACT_UPLOAD_TIMEOUT, headers: { 'Content-Type': 'application/java-archive' }, onUploadProgress: (event) => { if (event.total) uploadProgress.value = Math.round(event.loaded * 100 / event.total) } })
+        uploaded = true
+      } catch (error) {
+        if (attempt === 3) throw error
+        await new Promise((resolve) => window.setTimeout(resolve, attempt * 1000))
+      }
+    }
+    const complete = await request({ url: `/manage/worker-artifact/${version}/upload/complete`, method: 'POST', params: { sha256, sizeBytes: file.size } })
+    if (complete.code !== 200) throw new Error(complete.remark || 'JAR 上传校验失败')
+    return complete.data
+  }
   const partSize = Number(init.data.partSize || 8 * 1024 * 1024)
   const count = Math.ceil(file.size / partSize)
   const parts = []

@@ -775,8 +775,9 @@ const saveConfig = async ({ silent = false } = {}) => {
   })
 
   try {
+    const config = normalizeSwitchFields(accountInfo.value.config)
     const payload = {
-      config: accountInfo.value.config,
+      config,
       userAlts: accountInfo.value.userAlts || [],
     }
     const { code, remark, data } = await request({ method: 'post', url, data: payload })
@@ -804,6 +805,27 @@ const saveConfig = async ({ silent = false } = {}) => {
     saveToast.value?.close()
   }
   return false
+}
+
+const normalizeSwitchFields = (source) => {
+  const config = JSON.parse(JSON.stringify(source || {}))
+  const fields = [
+    ['ad', 'water', 'autoWaterAd'], ['ad', 'water', 'autoWater'],
+    ['ad', 'water', 'lackGet'], ['ad', 'pearl', 'autoPearlAd'],
+    ['ad', 'pearl', 'autoPearlHarvest'], ['ad', 'pearl', 'autoPearlDraw'],
+    ['ad', 'land', 'autoSpeedAd'], ['ad', 'land', 'autoSpeedCard'],
+    ['ad', 'autoWelfare'], ['ad', 'autoStory'], ['ad', 'autoShopAd'],
+    ['ad', 'autoAdExpired'], ['ad', 'autoLike'], ['ad', 'autoShare'],
+    ['ad', 'autoRandEvent'], ['ad', 'autoFosterAd'], ['ad', 'autoSign'],
+    ['ad', 'antoAntiFraud'], ['ad', 'autoMail'], ['ad', 'autoBox'],
+  ]
+  for (const path of fields) {
+    let parent = config
+    for (let i = 0; i < path.length - 1; i += 1) parent = parent?.[path[i]]
+    const key = path[path.length - 1]
+    if (parent && key in parent) parent[key] = parent[key] === true || parent[key] === 'true' || parent[key] === 1 || parent[key] === '1' ? 1 : 0
+  }
+  return config
 }
 
 const userById = (userId) =>
