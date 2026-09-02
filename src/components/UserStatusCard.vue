@@ -764,6 +764,12 @@ const runtimePresentation = (u) => {
   } else if (reason === 'START_RETRY') {
     result.text = '启动重试中'
     result.detail = actionTime ? `${actionTime} 再次尝试` : '系统将自动重试'
+  } else if (reason === 'STOPPING_NODE') {
+    result.text = '停止中'
+    result.detail = '正在停止节点'
+  } else if (reason === 'LEASE_RELEASING') {
+    result.text = '停止中'
+    result.detail = '正在释放运行占用'
   } else if (reason === 'NODE_LOST') {
     result.text = '节点恢复中'
     result.detail = '正在确认原节点状态'

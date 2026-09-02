@@ -39,7 +39,9 @@
         <button type="button" class="manage-btn manage-btn-danger" :disabled="!selectedNodeId || busy" @click="restartCenter">
           重启 Center
         </button>
-        <button type="button" class="manage-btn manage-btn-primary" :disabled="busy" @click="showUpload = true">
+        <!-- Artifact upload is independent from an in-flight Center operation.
+             A disconnected manager Agent must not prevent staging the next JAR. -->
+        <button type="button" class="manage-btn manage-btn-primary" :disabled="uploading" @click="showUpload = true">
           上传新版本
         </button>
       </div>
