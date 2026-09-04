@@ -139,13 +139,17 @@
           <strong>¥{{ money(order.totalAmount) }}</strong>
         </div>
         <canvas ref="qrCanvas" class="pay-qr" />
-        <p v-if="order.expiresAt" class="pay-expiry" :class="{ expired: expirySeconds <= 0 }">
+        <div v-if="order.expiresAt" class="pay-expiry" :class="{ expired: expirySeconds <= 0 }">
           <strong>{{ expiryLabel }}</strong>
           <span>{{ expirySeconds > 0 ? '二维码剩余有效时间' : '二维码已过期' }}</span>
           <small>有效至 {{ formatDate(order.expiresAt) }}</small>
-        </p>
-        <p>请使用{{ order.payChannelName || '所选应用' }}扫码支付</p>
-        <a v-if="order.payUrl" :href="order.payUrl" target="_blank" rel="noopener">无法扫码？打开支付页</a>
+        </div>
+        <p class="pay-hint">请使用{{ order.payChannelName || '所选应用' }}扫码支付</p>
+        <a v-if="order.payUrl" class="pay-open" :href="order.payUrl" target="_blank" rel="noopener">打开支付页</a>
+        <div class="pay-actions">
+          <button type="button" class="pay-back" @click="resetOrder">返回套餐</button>
+          <button type="button" class="pay-redeem" @click="emit('goExchange')">已有卡密？去兑换</button>
+        </div>
       </div>
       <div v-else-if="['DELIVERED', 'REDEEMED', 'COMPLETED'].includes(order.status)" class="success-panel">
         <div class="success-hero">
@@ -531,12 +535,17 @@ defineExpose({ loadCatalog })
 .pay-amount strong { flex: 0 0 auto; font-size: 20px; font-variant-numeric: tabular-nums; }
 .pay-qr { width: 220px; height: 220px; padding: 8px; border-radius: 10px; background: #fff; }
 .pay-panel p, .pending-panel p, .problem-panel p { margin: 9px 0 4px; color: var(--secondary); font-size: 12px; line-height: 1.5; }
-.pay-panel .pay-expiry { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 12px; color: #71717a; font-variant-numeric: tabular-nums; }
-.pay-panel .pay-expiry strong { color: #f04444; font-size: 22px; line-height: 1.15; letter-spacing: 1px; }
-.pay-panel .pay-expiry span { font-size: 13px; color: #3f3f46; }
-.pay-panel .pay-expiry small { font-size: 12px; color: #a1a1aa; }
+.pay-panel .pay-expiry { display: flex; flex-direction: column; align-items: center; gap: 3px; margin: 2px 0 2px; color: #71717a; font-variant-numeric: tabular-nums; }
+.pay-panel .pay-expiry strong { color: #f04444; font-size: 28px; line-height: 1.1; letter-spacing: 1px; }
+.pay-panel .pay-expiry span { font-size: 12px; color: #52525b; }
+.pay-panel .pay-expiry small { font-size: 11px; color: #a1a1aa; }
 .pay-panel .pay-expiry.expired strong { color: #a1a1aa; }
-.pay-panel a { min-height: 36px; padding: 8px 6px; color: var(--action); font-size: 13px; text-decoration: none; }
+.pay-hint { margin-top: 13px !important; }
+.pay-panel .pay-open { display: inline-flex; align-items: center; justify-content: center; min-height: 40px; margin-top: 5px; padding: 0 24px; border-radius: 10px; color: #fff; background: var(--action); font-size: 13px; text-decoration: none; }
+.pay-actions { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--separator); }
+.pay-actions button { border: 0; background: transparent; font-size: 13px; }
+.pay-back { min-height: 34px; color: var(--text); font-weight: 600; }
+.pay-redeem { min-height: 28px; color: var(--action); font-size: 12px !important; }
 .success-panel { display: flex; flex-direction: column; gap: 14px; padding: 2px 0 8px; opacity: 1; transform: translateY(0); transition: opacity 200ms ease, transform 220ms var(--ease-out); }
 .success-hero { display: flex; flex-direction: column; align-items: center; padding: 10px 0 8px; text-align: center; }
 .success-icon { display: grid; place-items: center; width: 48px; height: 48px; margin-bottom: 11px; border-radius: 50%; color: #248a3d; background: #e8f7ec; font-size: 24px; font-weight: 700; }
