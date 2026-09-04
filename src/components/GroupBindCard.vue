@@ -208,10 +208,10 @@
         <strong>{{ statusTitle }}</strong>
         <p>{{ order.lastError || '系统会自动继续处理，无需重复下单' }}</p>
       </div>
-      <button v-if="canReset && !['DELIVERED', 'REDEEMED', 'COMPLETED'].includes(order.status)" class="checkout-ghost" @click="resetOrder">返回套餐</button>
+      <button v-if="canReset && !isPaying && !['DELIVERED', 'REDEEMED', 'COMPLETED'].includes(order.status)" class="checkout-ghost" @click="resetOrder">返回套餐</button>
     </template>
 
-    <p v-if="!order || !['DELIVERED', 'REDEEMED', 'COMPLETED'].includes(order.status)" class="checkout-exchange" @click="emit('goExchange')">已有卡密？去兑换</p>
+    <p v-if="!order" class="checkout-exchange" @click="emit('goExchange')">已有卡密？去兑换</p>
   </div>
 </template>
 
