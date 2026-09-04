@@ -139,8 +139,10 @@
           <strong>¥{{ money(order.totalAmount) }}</strong>
         </div>
         <canvas ref="qrCanvas" class="pay-qr" />
-        <p v-if="order.expiresAt" class="pay-expiry">
-          二维码有效至 {{ formatDate(order.expiresAt) }}
+        <p v-if="order.expiresAt" class="pay-expiry" :class="{ expired: expirySeconds <= 0 }">
+          <strong>{{ expiryLabel }}</strong>
+          <span>{{ expirySeconds > 0 ? '二维码剩余有效时间' : '二维码已过期' }}</span>
+          <small>有效至 {{ formatDate(order.expiresAt) }}</small>
         </p>
         <p>请使用{{ order.payChannelName || '所选应用' }}扫码支付</p>
         <a v-if="order.payUrl" :href="order.payUrl" target="_blank" rel="noopener">无法扫码？打开支付页</a>
@@ -236,12 +238,25 @@ const historyTotal = ref(0)
 const historyPage = ref(1)
 const createRequestId = ref('')
 const qrCanvas = ref(null)
+const nowTick = ref(Date.now())
 let pollTimer
+let expiryTimer
 
 const products = computed(() => catalog.value.products || [])
 const paymentChannels = computed(() => catalog.value.paymentChannels || [])
 const needsContact = computed(() => selected.value && selected.value.contactFormat && selected.value.contactFormat !== 'any')
 const isPaying = computed(() => order.value && ['WAITING_PAYMENT'].includes(order.value.status))
+const expirySeconds = computed(() => {
+  if (!order.value?.expiresAt) return 0
+  return Math.max(0, Math.ceil((new Date(order.value.expiresAt).getTime() - nowTick.value) / 1000))
+})
+const expiryLabel = computed(() => {
+  const total = expirySeconds.value
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = total % 60
+  return `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`
+})
 const isTerminalProblem = computed(() => order.value && ['PAYMENT_EXPIRED', 'CREATE_FAILED', 'CREATE_UNCERTAIN'].includes(order.value.status))
 const canReset = computed(() => !!order.value)
 const statusTitle = computed(() => ({
@@ -399,8 +414,14 @@ const openOrder = async (item) => {
   if (['WAITING_PAYMENT', 'PAID', 'FULFILLING', 'FULFILLMENT_RETRY'].includes(item.status)) startPolling()
 }
 
-onMounted(loadCatalog)
-onBeforeUnmount(stopPolling)
+onMounted(() => {
+  loadCatalog()
+  expiryTimer = window.setInterval(() => { nowTick.value = Date.now() }, 1000)
+})
+onBeforeUnmount(() => {
+  stopPolling()
+  if (expiryTimer) window.clearInterval(expiryTimer)
+})
 defineExpose({ loadCatalog })
 </script>
 
@@ -510,7 +531,11 @@ defineExpose({ loadCatalog })
 .pay-amount strong { flex: 0 0 auto; font-size: 20px; font-variant-numeric: tabular-nums; }
 .pay-qr { width: 220px; height: 220px; padding: 8px; border-radius: 10px; background: #fff; }
 .pay-panel p, .pending-panel p, .problem-panel p { margin: 9px 0 4px; color: var(--secondary); font-size: 12px; line-height: 1.5; }
-.pay-panel .pay-expiry { margin-top: 12px; color: #3f3f46; font-variant-numeric: tabular-nums; }
+.pay-panel .pay-expiry { display: flex; flex-direction: column; align-items: center; gap: 3px; margin-top: 12px; color: #71717a; font-variant-numeric: tabular-nums; }
+.pay-panel .pay-expiry strong { color: #f04444; font-size: 22px; line-height: 1.15; letter-spacing: 1px; }
+.pay-panel .pay-expiry span { font-size: 13px; color: #3f3f46; }
+.pay-panel .pay-expiry small { font-size: 12px; color: #a1a1aa; }
+.pay-panel .pay-expiry.expired strong { color: #a1a1aa; }
 .pay-panel a { min-height: 36px; padding: 8px 6px; color: var(--action); font-size: 13px; text-decoration: none; }
 .success-panel { display: flex; flex-direction: column; gap: 14px; padding: 2px 0 8px; opacity: 1; transform: translateY(0); transition: opacity 200ms ease, transform 220ms var(--ease-out); }
 .success-hero { display: flex; flex-direction: column; align-items: center; padding: 10px 0 8px; text-align: center; }
