@@ -259,6 +259,7 @@
 import { ref, computed, reactive } from 'vue'
 import { showToast, showConfirmDialog } from 'vant'
 import request from '@/utils/request'
+import { unbindGameAccount } from '@/utils/accountUnbind'
 import { filterVisibleGames, isGameVisible } from '@/config/gameVisibility'
 
 const emit = defineEmits(['account-updated'])
@@ -426,16 +427,14 @@ const unbindAccount = async (index) => {
       title: '确认解绑',
       message: '确定要解绑该游戏账号吗？此操作不可恢复。',
     })
-    const res = await request({
-      url: `/user/unbind?userId=${boundAccounts.value[index].id}`,
-      method: 'GET',
-    })
-    if (res.code === 200) {
-      boundAccounts.value.splice(index, 1)
-      showToast('解绑成功')
-      emit('account-updated', { action: 'unbind' })
-    } else showToast(res.remark || '解绑失败')
-  } catch (error) {}
+    const account = boundAccounts.value[index]
+    await unbindGameAccount(account.id)
+    boundAccounts.value.splice(index, 1)
+    showToast('解绑成功')
+    emit('account-updated', { action: 'unbind', userId: account.id })
+  } catch (error) {
+    if (error !== 'cancel') showToast(error?.message || '解绑失败')
+  }
 }
 
 // 🔥 核心新增：账号刷新功能（调用修改接口，复用原参数）

@@ -134,6 +134,7 @@ import { showToast, showConfirmDialog, showDialog } from 'vant'
 import ModernSheet from './ModernSheet.vue'
 import SingleSelectSheet from './SingleSelectSheet.vue'
 import request from '@/utils/request'
+import { unbindGameAccount } from '@/utils/accountUnbind'
 import { OVERLAY_LAYER } from '@/utils/overlayLayers'
 
 const emit = defineEmits(['account-updated'])
@@ -250,16 +251,13 @@ const unbindAccount = async (index) => {
       message: '确定要解绑该游戏账号吗？此操作不可恢复。',
       zIndex: OVERLAY_LAYER.DIALOG,
     })
-    const res = await request({
-      url: `/user/unbind?userId=${account.id}`,
-      method: 'GET',
-    })
-    if (res.code === 200) {
-      boundAccounts.value.splice(index, 1)
-      showSheetToast('解绑成功')
-      emit('account-updated', { action: 'unbind', userId: account.id })
-    } else showSheetToast(res.remark || '解绑失败')
-  } catch {}
+    await unbindGameAccount(account.id)
+    boundAccounts.value.splice(index, 1)
+    showSheetToast('解绑成功')
+    emit('account-updated', { action: 'unbind', userId: account.id })
+  } catch (error) {
+    if (error !== 'cancel') showSheetToast(error?.message || '解绑失败')
+  }
 }
 
 const unbindCurrentAccount = async () => {

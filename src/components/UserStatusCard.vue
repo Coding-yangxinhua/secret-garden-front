@@ -240,15 +240,27 @@
 
             <!-- 🚀 主要操作 -->
             <button
-              v-if="hasAvailableAllocationTime"
+              v-if="shouldOpenPurchase"
+              class="modal-primary"
+              @click="openPurchase"
+            >
+              开卡购买
+            </button>
+            <button
+              v-else
               class="modal-primary"
               :disabled="!canConfirmAllocation || showPermissionWarning || allocationSubmitting"
               @click="confirmAllocation"
             >
-              {{ allocationSubmitting ? '分配中...' : '确认分配' }}
+              {{
+                allocationSubmitting
+                  ? '分配中...'
+                  : allocationPauseDays < 0
+                    ? '确认回收'
+                    : '确认分配'
+              }}
             </button>
-            <button v-else class="modal-primary" @click="openPurchase">开卡购买</button>
-            <p v-if="!hasAvailableAllocationTime" class="allocation-empty-hint">
+            <p v-if="shouldOpenPurchase" class="allocation-empty-hint">
               暂无可分配时长，开卡后可继续为该账号分配。
             </p>
             <button class="modal-dismiss" @click="closePopup">取消</button>
@@ -331,8 +343,9 @@ const realAvailableTimes = computed(() => {
   }
 })
 
-const hasAvailableAllocationTime = computed(
-  () => realAvailableTimes.value.nonPauseable >= 24 || realAvailableTimes.value.pauseable >= 24,
+// 只有没有可暂停时长且没有调整动作时才引导开卡；负数必须保留回收入口。
+const shouldOpenPurchase = computed(
+  () => allocationPauseDays.value === 0 && realAvailableTimes.value.pauseableDays === 0,
 )
 
 // 显示用库存（分配时实时扣减）
@@ -418,6 +431,12 @@ const isBillingFrozen = computed(() => {
     !isBillingTransitionPending.value
   )
 })
+
+const isStopping = computed(() => currentSelectedUser.value?.sessionState?.displayPhase === 'STOPPING')
+
+const shouldRunCountdown = computed(() =>
+  !isBillingFrozen.value && (isTimeConsuming.value || isStopping.value),
+)
 
 const vipStatusHint = computed(() => {
   if (isFreeRunning.value) return '免费中 · 不计时'
@@ -747,7 +766,7 @@ const runtimePresentation = (u) => {
       icon: 'calendar-clock',
       text: '启动中',
       tone: 'waiting',
-      detail: '等待 Worker 确认运行',
+      detail: '等待节点确认运行',
     },
     STOPPING: { icon: 'pause', text: '停止中', tone: 'stopping', detail: '等待当前任务安全退出' },
     WAITING: { icon: 'calendar-clock', text: '等待中', tone: 'waiting', detail: '' },
@@ -853,6 +872,15 @@ const vipStatusStyle = computed(() => {
   return { color: '#1890ff', bgColor: 'rgba(24,144,255,0.1)' }
 })
 
+const formatRemainingCountdown = (remain) => {
+  const safeRemain = Math.max(0, Number(remain) || 0)
+  const d = Math.floor(safeRemain / 86400000)
+  const h = Math.floor((safeRemain % 86400000) / 3600000)
+  const m = Math.floor((safeRemain % 3600000) / 60000)
+  const s = Math.floor((safeRemain % 60000) / 1000)
+  return `${d}天${h}小时${m}分钟${s}秒后到期`
+}
+
 // 🔥 终极修复：暂停状态固定显示，绝不跳动
 const updateVipStatus = () => {
   const sub = currentSelectedUser.value?.subscribe
@@ -882,8 +910,17 @@ const updateVipStatus = () => {
 
   // 不可暂停 VIP：固定日期
   if (sub.pauseEnable === 0) {
+    if (isStopping.value) {
+      vipStatusDisplay.value = formatRemainingCountdown(vipRemainingTime.value)
+      return
+    }
     const expiredDate = new Date(validUtilTime).toLocaleDateString()
     vipStatusDisplay.value = `${expiredDate} 到期`
+    return
+  }
+
+  if (isStopping.value && pauseTime === 0) {
+    vipStatusDisplay.value = formatRemainingCountdown(vipRemainingTime.value)
     return
   }
 
@@ -893,12 +930,7 @@ const updateVipStatus = () => {
   }
 
   if (isFreeRunning.value) {
-    const remain = vipRemainingTime.value
-    const d = Math.floor(remain / 86400000)
-    const h = Math.floor((remain % 86400000) / 3600000)
-    const m = Math.floor((remain % 3600000) / 60000)
-    const s = Math.floor((remain % 60000) / 1000)
-    vipStatusDisplay.value = `${d}天${h}小时${m}分钟${s}秒后到期`
+    vipStatusDisplay.value = formatRemainingCountdown(vipRemainingTime.value)
     return
   }
 
@@ -906,12 +938,7 @@ const updateVipStatus = () => {
   // 🔥 核心：已暂停 → 锁死服务器时间，本地不做任何倒计时
   // ==============================================
   if (sub.pauseEnable === 1 && pauseTime > 0) {
-    const remain = vipRemainingTime.value
-    const d = Math.floor(remain / 86400000)
-    const h = Math.floor((remain % 86400000) / 3600000)
-    const m = Math.floor((remain % 3600000) / 60000)
-    const s = Math.floor((remain % 60000) / 1000)
-    vipStatusDisplay.value = `${d}天${h}小时${m}分钟${s}秒后到期`
+    vipStatusDisplay.value = formatRemainingCountdown(vipRemainingTime.value)
     return
   }
 
@@ -919,12 +946,7 @@ const updateVipStatus = () => {
   // 🔥 核心：未暂停 → 正常实时倒计时
   // ==============================================
   if (sub.pauseEnable === 1 && pauseTime == 0) {
-    const remain = vipRemainingTime.value
-    const d = Math.floor(remain / 86400000)
-    const h = Math.floor((remain % 86400000) / 3600000)
-    const m = Math.floor((remain % 3600000) / 60000)
-    const s = Math.floor((remain % 60000) / 1000)
-    vipStatusDisplay.value = `${d}天${h}小时${m}分钟${s}秒后到期`
+    vipStatusDisplay.value = formatRemainingCountdown(vipRemainingTime.value)
   }
 }
 
@@ -937,7 +959,7 @@ const startCountdown = () => {
   const pauseTime = Number(sub.pauseTime) || 0
 
   // 只有满足条件，才延迟10ms启动（等待数据完全更新）
-  if (sub.pauseEnable === 1 && pauseTime == 0 && isTimeConsuming.value && !isVipExpired.value) {
+  if (shouldRunCountdown.value && pauseTime === 0 && !isVipExpired.value) {
     setTimeout(() => {
       now.value = Date.now() // 强制同步最新时间
       updateVipStatus()
@@ -1055,7 +1077,7 @@ watch(
     // 🔥 全局强制转数字（唯一改动）
     const pauseTime = Number(sub.pauseTime) || 0
     // 符合条件才启动倒计时
-    if (sub.pauseEnable === 1 && pauseTime == 0 && isTimeConsuming.value && !isVipExpired.value) {
+    if (pauseTime === 0 && shouldRunCountdown.value && !isVipExpired.value) {
       startCountdown()
     }
 

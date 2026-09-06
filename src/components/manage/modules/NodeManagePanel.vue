@@ -545,7 +545,7 @@ const parseConfig = (node) => {
 }
 const processNodeData = (data) =>
   (Array.isArray(data) ? data : [])
-    .filter((node) => node.workerManaged !== false)
+    .filter((node) => node.lifecycleState !== 'RETIRED')
     .map((node) => {
       const userIds = parseJsonArray(node.observedUserIds)
       const config = parseConfig(node)
