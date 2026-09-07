@@ -510,13 +510,13 @@
           </div>
         </section>
         <div
-          v-if="selectedUsagePeriod.clippedAtDayStart || selectedUsagePeriod.clippedAtDayEnd || selectedUsagePeriod.nodeId"
+          v-if="selectedUsagePeriod.clippedAtDayStart || selectedUsagePeriod.clippedAtDayEnd || selectedUsagePeriod.nodeName"
           class="period-detail-context"
         >
           <p v-if="selectedUsagePeriod.clippedAtDayStart || selectedUsagePeriod.clippedAtDayEnd">
             时间轴仅展示所选日期内的部分。
           </p>
-          <span v-if="selectedUsagePeriod.nodeId">运行节点 · {{ selectedUsagePeriod.nodeId }}</span>
+          <span v-if="selectedUsagePeriod.nodeName">运行节点 · {{ selectedUsagePeriod.nodeName }}</span>
         </div>
         <div class="modern-sheet-safe-bottom"></div>
       </div>

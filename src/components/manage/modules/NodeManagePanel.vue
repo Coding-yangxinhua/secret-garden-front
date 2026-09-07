@@ -504,7 +504,7 @@ const savingConfig = ref(false)
 const editingNodeId = ref('')
 const editingNodeLifecycle = ref('')
 const originalConfig = ref({})
-const DEFAULT_WORKER_JVM_ARGS = '-Xms256m -Xmx1152m -XX:+ExitOnOutOfMemoryError -Dspring.profiles.active=prod'
+const DEFAULT_WORKER_JVM_ARGS = '-Xms256m -Xmx768m -XX:+ExitOnOutOfMemoryError -Dspring.profiles.active=prod'
 const form = reactive({
   displayName: '',
   supportedGameIds: [],
@@ -647,7 +647,7 @@ const changeLifecycle = async (node, target) => {
         title: '停用节点',
         message:
           node.assignedCount > 0
-            ? `系统将停止接收新账号，并安全迁移当前 ${node.assignedCount} 个账号；排空后自动停止 Worker。`
+            ? `系统将立即停用 Worker；当前 ${node.assignedCount} 个账号会在运行状态确认后重新分配。`
             : '系统将停用节点并自动停止 Worker。',
         confirmButtonText: '确认停用',
       })
@@ -766,7 +766,7 @@ const configLabel = (state) =>
 const artifactLabel = (state) =>
   ({
     NOT_CONFIGURED: '未配置',
-    PENDING: '等待排空',
+    PENDING: '等待更新',
     DOWNLOADING: '更新中',
     APPLIED: '已应用',
     FAILED: '失败',
@@ -876,14 +876,14 @@ const nodePresentation = (node) => {
   if (node.lifecycleState === 'DRAINING')
     return {
       tone: 'warning',
-      label: '正在排空',
-      description: `停用请求已记录，不再接收新账号；剩余 ${node.assignedCount} 个账号处理完成后会自动停止 Worker。`,
+      label: '正在停用',
+      description: '节点保留了历史停用状态，Center 会直接停止 Worker 并收敛到已停用。',
     }
   if (node.lifecycleState === 'DISABLED' && node.workerState !== 'WORKER_STOPPED')
     return {
       tone: 'warning',
       label: '正在停用',
-      description: '账号已经排空，Agent 正在停止 Worker。',
+      description: '停用状态已保存，Agent 正在停止 Worker。',
     }
   if (node.lifecycleState === 'DISABLED')
     return {
