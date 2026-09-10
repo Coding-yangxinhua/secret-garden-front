@@ -20,11 +20,18 @@
       <!-- 运行状态卡片 -->
       <div
         class="status-card"
+        :class="{ 'credential-invalid-card': isCredentialInvalid }"
+        :role="isCredentialInvalid ? 'button' : undefined"
+        :tabindex="isCredentialInvalid ? 0 : undefined"
+        :aria-label="isCredentialInvalid ? '修改游戏账号密码' : undefined"
         :style="{
           backgroundColor: projectedRunningStatusDesc.bgColor,
           borderColor: projectedRunningStatusDesc.borderColor,
           color: projectedRunningStatusDesc.color,
         }"
+        @click="openCredentialSettings"
+        @keydown.enter="openCredentialSettings"
+        @keydown.space.prevent="openCredentialSettings"
       >
         <van-loading
           v-if="projectedRunningStatusDesc.icon === 'loading'"
@@ -114,12 +121,6 @@
                   <div class="user-status-badges">
                     <span class="user-status-badge" :class="getProjectedUserStatusClass(otherUser)">
                       {{ getProjectedUserStatusText(otherUser) }}
-                    </span>
-                    <span
-                      v-if="isUserSubscriptionExpired(otherUser)"
-                      class="user-status-badge status-subscription-expired"
-                    >
-                      套餐已到期
                     </span>
                   </div>
                   <app-icon
@@ -295,7 +296,13 @@ const props = defineProps({
   systemUser: { type: Object, required: true },
   messageUnreadCount: { type: Number, default: 0 },
 })
-const emit = defineEmits(['update:currentUser', 'allot-success', 'open-messages', 'open-purchase'])
+const emit = defineEmits([
+  'update:currentUser',
+  'allot-success',
+  'open-messages',
+  'open-purchase',
+  'open-credential-settings',
+])
 
 // 响应式数据
 const showUserDropdown = ref(false)
@@ -704,30 +711,6 @@ const getUserStatusClass = (u) => {
   return 'status-unknown'
 }
 
-const isUserSubscriptionExpired = (u) => {
-  const subscribe = u?.subscribe
-  if (!subscribe || subscribe.subscribeId == null || Number(subscribe.subscribeId) === -1) {
-    return false
-  }
-  if (!subscribe.validUtil) return false
-
-  if (
-    subscribe.effectiveRemainingMs !== null &&
-    subscribe.effectiveRemainingMs !== undefined &&
-    subscribe.effectiveRemainingMs !== ''
-  ) {
-    const effectiveRemainingMs = Number(subscribe.effectiveRemainingMs)
-    if (Number.isFinite(effectiveRemainingMs)) {
-      return effectiveRemainingMs <= 0
-    }
-  }
-
-  const validUtilTime = safeParseDate(subscribe.validUtil)
-  if (validUtilTime === 0) return false
-  const pauseTime = Number(subscribe.pauseTime) || 0
-  return (subscribe.pauseEnable === 1 ? validUtilTime - pauseTime : validUtilTime - Date.now()) <= 0
-}
-
 const formatActionTime = (value) => {
   const timestamp = Number(value)
   if (!Number.isFinite(timestamp) || timestamp <= 0) return ''
@@ -833,6 +816,15 @@ const projectedRunningStatusDesc = computed(() => {
   if (!currentSelectedUser.value) return { ...runningStatusDesc.value, detail: '' }
   return runtimePresentation(currentSelectedUser.value)
 })
+
+const isCredentialInvalid = computed(
+  () => projectedRunningStatusDesc.value?.text === '游戏密码已失效',
+)
+
+const openCredentialSettings = () => {
+  if (!isCredentialInvalid.value || !currentSelectedUser.value?.id) return
+  emit('open-credential-settings', currentSelectedUser.value.id)
+}
 
 const getProjectedUserStatusText = (u) => (u ? runtimePresentation(u).text : getUserStatusText(u))
 const getProjectedUserStatusClass = (u) => {
@@ -1470,11 +1462,6 @@ defineExpose({
   background: rgba(142, 142, 147, 0.08);
   color: #8c8c8c;
   border: 1px solid rgba(142, 142, 147, 0.12);
-}
-.user-status-badge.status-subscription-expired {
-  background: rgba(255, 77, 79, 0.1);
-  color: #d14343;
-  border: 1px solid rgba(255, 77, 79, 0.18);
 }
 .user-selected-check {
   width: 22px;

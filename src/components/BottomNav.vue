@@ -645,12 +645,12 @@ const openFeedback = () => {
   router.push({ name: 'feedback' })
 }
 
-const openAccountBindSheet = () => {
+const openAccountBindSheet = (gameUserId = null) => {
   if (!systemUser.value) {
     router.push({ name: 'login' })
     return
   }
-  accountBindSheetRef.value?.openSheet()
+  accountBindSheetRef.value?.openSheet(gameUserId)
 }
 
 defineExpose({

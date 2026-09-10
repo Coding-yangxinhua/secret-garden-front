@@ -44,6 +44,7 @@
           @allot-success="getConfig"
           @open-messages="openMessageCenter"
           @open-purchase="openPurchase"
+          @open-credential-settings="openCredentialSettings"
         />
       </div>
 
@@ -1058,6 +1059,15 @@ const openAccountModal = () => {
   // 通过 BottomNav 的 AccountBindSheet 子组件打开账号绑定
   if (bottomNavRef.value?.openAccountBindSheet) {
     bottomNavRef.value.openAccountBindSheet()
+  } else {
+    showNotify({ type: 'primary', message: '请点击底部「更多 → 账号绑定」' })
+  }
+}
+
+const openCredentialSettings = (gameUserId) => {
+  if (!systemUserLocal.value) return router.push({ name: 'login' })
+  if (bottomNavRef.value?.openAccountBindSheet) {
+    bottomNavRef.value.openAccountBindSheet(gameUserId)
   } else {
     showNotify({ type: 'primary', message: '请点击底部「更多 → 账号绑定」' })
   }

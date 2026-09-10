@@ -206,11 +206,18 @@ const listAccounts = async () => {
 }
 
 // ---- 公开方法 ----
-const openSheet = async () => {
+const openSheet = async (gameUserId = null) => {
   showSheet.value = true
   currentView.value = 'main'
   resetForm()
   await listAccounts()
+  if (gameUserId != null) {
+    const targetIndex = boundAccounts.value.findIndex(
+      (account) => String(account.id) === String(gameUserId),
+    )
+    if (targetIndex >= 0) editAccount(targetIndex)
+    else showSheetToast('未找到对应游戏账号，请从列表中选择')
+  }
 }
 
 // ---- 内部方法 ----

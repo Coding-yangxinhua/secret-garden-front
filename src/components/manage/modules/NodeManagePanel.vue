@@ -596,7 +596,7 @@ const openConfig = (node) => {
 }
 
 const editingNodeOnline = computed(() =>
-  ['ACTIVE', 'DRAINING'].includes(editingNodeLifecycle.value),
+  editingNodeLifecycle.value === 'ACTIVE',
 )
 const normalizedIds = (value) =>
   [...(value || [])]
@@ -715,7 +715,7 @@ const isWorkerStarting = (node) =>
   node.lifecycleState === 'WORKER_UPDATING'
 const isDisabling = (node) =>
   node.targetLifecycleState === 'DISABLED' &&
-  ['ACTIVE', 'DRAINING', 'WORKER_STARTING', 'WORKER_RESTARTING', 'WORKER_UPDATING'].includes(node.lifecycleState)
+  ['ACTIVE', 'WORKER_STARTING', 'WORKER_RESTARTING', 'WORKER_UPDATING'].includes(node.lifecycleState)
 const canRequestDisable = (node) =>
   ['ACTIVE', 'WORKER_STARTING', 'WORKER_RESTARTING', 'WORKER_UPDATING'].includes(node.lifecycleState) &&
   !isDisabling(node)
@@ -873,12 +873,6 @@ const nodePresentation = (node) => {
           label: 'Worker 更新中',
           description: 'Worker 正在更新，完成后会按目标状态自动恢复。',
         }
-  if (node.lifecycleState === 'DRAINING')
-    return {
-      tone: 'warning',
-      label: '正在停用',
-      description: '节点保留了历史停用状态，Center 会直接停止 Worker 并收敛到已停用。',
-    }
   if (node.lifecycleState === 'DISABLED' && node.workerState !== 'WORKER_STOPPED')
     return {
       tone: 'warning',
