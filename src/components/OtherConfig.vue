@@ -139,6 +139,74 @@
         </div>
         <QualityColorSelector v-model="localConfig.other.palace.color" title="提交品质选择" />
       </div>
+      <!-- ───────── 自动珍珠雇佣 ───────── -->
+      <div class="apple-cell">
+        <div class="apple-cell-left">
+          <div class="apple-cell-title">
+            {{
+              currentUser?.gameId == 1
+                ? '自动抓花农'
+                : currentUser?.gameId == 2
+                  ? '自动珍珠雇佣'
+                  : '未知'
+            }}
+          </div>
+          <div class="apple-cell-label">随机抓捕推荐玩家</div>
+        </div>
+        <div class="apple-cell-right">
+          <van-switch :disabled="!localConfig" v-model="localConfig.autoRob" size="22"
+            :active-value="1"
+            :inactive-value="0"
+          />
+        </div>
+      </div>
+
+      <div
+        v-if="currentUser?.gameId == 2 && localConfig.autoRob"
+        class="apple-sub-section apple-indent"
+      >
+        <div class="apple-cell">
+          <div class="apple-cell-left">
+            <div class="apple-cell-title">雇佣券不足时购买</div>
+            <div class="apple-cell-label">无券时自动用钻石购买雇佣券</div>
+          </div>
+          <div class="apple-cell-right">
+            <van-switch
+              :disabled="!localConfig"
+              v-model="localConfig.ad.pearl.buyHireTicket"
+              size="22"
+              :active-value="1"
+              :inactive-value="0"
+            />
+          </div>
+        </div>
+
+        <div
+          v-if="localConfig.ad.pearl.buyHireTicket"
+          class="apple-sub-section apple-indent"
+        >
+          <div class="apple-cell">
+            <div class="apple-cell-left">
+              <div class="apple-cell-title">购买档位</div>
+              <div class="apple-cell-label">花费对应钻石购买雇佣券</div>
+            </div>
+            <div class="apple-cell-right">
+              <div class="apple-segment">
+                <button
+                  v-for="tier in tiers"
+                  :key="tier.id"
+                  class="apple-segment-btn"
+                  :class="{ active: (localConfig.ad.pearl.hireBuyId || 1) === tier.id }"
+                  @click="localConfig.ad.pearl.hireBuyId = tier.id"
+                >
+                  {{ tier.label }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
 
       <!-- ───────── 星灵派遣 ───────── -->
       <div class="apple-cell">
@@ -467,27 +535,6 @@
         </div>
       </div>
 
-      <div class="apple-cell">
-        <div class="apple-cell-left">
-          <div class="apple-cell-title">
-            {{
-              currentUser?.gameId == 1
-                ? '自动抓花农'
-                : currentUser?.gameId == 2
-                  ? '自动珍珠雇佣'
-                  : '未知'
-            }}
-          </div>
-          <div class="apple-cell-label">随机抓捕推荐玩家</div>
-        </div>
-        <div class="apple-cell-right">
-          <van-switch :disabled="!localConfig" v-model="localConfig.autoRob" size="22"
-            :active-value="1"
-            :inactive-value="0"
-          />
-        </div>
-      </div>
-
       <div class="apple-cell" v-if="currentUser?.userName == null">
         <div class="apple-cell-left">
           <div class="apple-cell-title">更好的游戏</div>
@@ -589,6 +636,16 @@ const syncLocalConfig = (newConfig) => {
   if (!localConfig.value.other) localConfig.value.other = {}
   if (!localConfig.value.other.hd12) localConfig.value.other.hd12 = { status: 0 }
   if (localConfig.value.other.hd12.status == null) localConfig.value.other.hd12.status = 0
+  if (!localConfig.value.ad) localConfig.value.ad = {}
+  if (!localConfig.value.ad.pearl) {
+    localConfig.value.ad.pearl = {
+      autoPearlAd: 1,
+      autoPearlHarvest: 0,
+      autoPearlDraw: 0,
+      buyHireTicket: 0,
+      hireBuyId: 1,
+    }
+  }
 }
 
 // 初始化数据
@@ -605,6 +662,12 @@ watch(
   },
   { deep: true, flush: 'pre' },
 )
+
+const tiers = [
+  { id: 1, label: '一档' },
+  { id: 2, label: '二档' },
+  { id: 3, label: 'VIP档' },
+]
 
 const typeOptions = [
   { text: '星灵币', value: 1107 },

@@ -813,7 +813,7 @@ const normalizeSwitchFields = (source) => {
   const fields = [
     ['ad', 'water', 'autoWaterAd'], ['ad', 'water', 'autoWater'],
     ['ad', 'water', 'lackGet'], ['ad', 'pearl', 'autoPearlAd'],
-    ['ad', 'pearl', 'autoPearlHarvest'], ['ad', 'pearl', 'autoPearlDraw'],
+    ['ad', 'pearl', 'autoPearlHarvest'], ['ad', 'pearl', 'autoPearlDraw'], ['ad', 'pearl', 'buyHireTicket'],
     ['ad', 'land', 'autoSpeedAd'], ['ad', 'land', 'autoSpeedCard'],
     ['ad', 'autoWelfare'], ['ad', 'autoStory'], ['ad', 'autoShopAd'],
     ['ad', 'autoAdExpired'], ['ad', 'autoLike'], ['ad', 'autoShare'],

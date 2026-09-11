@@ -111,6 +111,8 @@ const DOMAIN_FIELDS = {
   'config.ad.pearl.autoPearlAd': switchField('珍珠领取', '珍珠广告'),
   'config.ad.pearl.autoPearlHarvest': switchField('珍珠领取', '珍珠收获'),
   'config.ad.pearl.autoPearlDraw': switchField('珍珠领取', '珍珠抽奖'),
+  'config.ad.pearl.buyHireTicket': switchField('珍珠领取', '雇佣券购买'),
+  'config.ad.pearl.hireBuyId': { module: '珍珠领取', label: '购买档位', type: 'number' },
   'config.ad.land.autoSpeedAd': switchField('土地加速', '视频加速'),
   'config.ad.land.autoSpeedMode': {
     module: '土地加速', label: '视频加速范围', values: { 0: '所有鲜花', 1: '仅竞赛鲜花' },
