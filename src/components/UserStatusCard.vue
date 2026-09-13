@@ -102,36 +102,91 @@
         </div>
 
         <transition name="dropdown">
-          <div v-show="showUserDropdown" class="user-dropdown">
-            <div class="user-list">
-              <div
-                v-for="otherUser in otherUsers"
-                :key="otherUser.id"
-                class="user-item"
-                :class="{ selected: otherUser.id === currentUserValue }"
-                @click="selectUser(otherUser.id)"
+          <div
+            v-show="showUserDropdown"
+            class="user-dropdown"
+            @touchstart.stop
+            @touchmove.stop
+            @pointerdown.stop
+            @pointermove.stop
+          >
+            <div class="user-list-toolbar">
+              <button
+                type="button"
+                class="user-sort-toggle"
+                :class="{ active: sortMode }"
+                :aria-label="sortMode ? '完成账号排序' : '开启账号排序'"
+                :title="sortMode ? '完成账号排序' : '开启账号排序'"
+                @pointerdown.stop
+                @touchstart.stop
+                @click="toggleSortMode"
               >
-                <div class="user-info">
-                  <span class="user-name">{{ otherUser.nickName || otherUser.userName }}</span>
-                  <span class="user-openid" v-if="otherUser.nickName && otherUser.userName">
-                    {{ otherUser.userName }}
-                  </span>
+                <cute-icon
+                  name="sort-alt"
+                  size="14"
+                  :color="sortMode ? '#1677ff' : '#4b5563'"
+                />
+              </button>
+            </div>
+            <div class="user-list" @pointermove="handleUserListPointerMove">
+              <template v-for="group in groupedOtherUsers" :key="group.gameId">
+                <div v-if="groupedOtherUsers.length > 1" class="user-game-divider">
+                  <span>{{ group.label }}</span>
+                  <button
+                    type="button"
+                    class="user-game-toggle"
+                    :aria-label="group.hidden ? `显示${group.label}` : `隐藏${group.label}`"
+                    @click.stop="toggleGameGroup(group.gameId)"
+                  >
+                    <app-icon :name="group.hidden ? 'arrow-down' : 'arrow-up'" size="14" />
+                  </button>
                 </div>
-                <div class="user-status">
-                  <div class="user-status-badges">
-                    <span class="user-status-badge" :class="getProjectedUserStatusClass(otherUser)">
-                      {{ getProjectedUserStatusText(otherUser) }}
-                    </span>
+                <template v-if="!group.hidden">
+                  <div
+                    v-for="otherUser in group.users"
+                    :key="otherUser.id"
+                    class="user-item"
+                    :data-user-id="otherUser.id"
+                    :data-game-id="group.gameId"
+                    :class="{
+                      selected: otherUser.id === currentUserValue,
+                      dragging: sortMode && draggedUser?.id === String(otherUser.id),
+                      'drag-over': sortMode && dragOverUser?.id === String(otherUser.id),
+                    }"
+                    :style="sortMode && draggedUser?.id === String(otherUser.id) ? { '--drag-offset-y': `${dragOffsetY}px` } : undefined"
+                    :draggable="sortMode"
+                    @pointerdown="startUserPointerDrag(otherUser, group.gameId, $event)"
+                    @pointerup="endUserPointerDrag($event)"
+                    @pointercancel="endUserPointerDrag($event)"
+                    @dragstart="startUserDrag(otherUser, group.gameId, $event)"
+                    @dragover.prevent
+                    @drop="dropUser(group.gameId, otherUser.id, $event)"
+                    @dragend="endUserDrag"
+                    @click="selectUser(otherUser.id)"
+                  >
+                    <div class="user-info">
+                      <span class="user-name">{{ otherUser.nickName || otherUser.userName }}</span>
+                      <span class="user-openid" v-if="otherUser.nickName && otherUser.userName">
+                        {{ otherUser.userName }}
+                      </span>
+                    </div>
+                    <div class="user-status">
+                      <div class="user-status-badges">
+                        <span class="user-status-badge" :class="getProjectedUserStatusClass(otherUser)">
+                          {{ getProjectedUserStatusText(otherUser) }}
+                        </span>
+                      </div>
+                      <app-icon
+                        v-if="otherUser.id === currentUserValue"
+                        name="success"
+                        size="14"
+                        color="#ff6767"
+                        class="user-selected-check"
+                      />
+                    </div>
                   </div>
-                  <app-icon
-                    v-if="otherUser.id === currentUserValue"
-                    name="success"
-                    size="14"
-                    color="#ff6767"
-                    class="user-selected-check"
-                  />
-                </div>
-              </div>
+                </template>
+              </template>
             </div>
           </div>
         </transition>
@@ -413,6 +468,156 @@ const currentSelectedUser = computed(() => {
 })
 
 const otherUsers = computed(() => props.systemUser?.otherUsers || [])
+
+const gameLabels = Object.freeze({
+  1: '秘密花园',
+  2: '深海花园',
+  3: '我的花园世界',
+  4: '奇幻果园',
+})
+
+const USER_GROUP_ORDER_KEY = 'garden-helper-user-group-order'
+const USER_ACCOUNT_ORDER_KEY = 'garden-helper-user-account-order'
+const USER_HIDDEN_GROUPS_KEY = 'garden-helper-user-hidden-groups'
+const readStoredJson = (key, fallback) => {
+  try {
+    const value = JSON.parse(localStorage.getItem(key) || 'null')
+    return value ?? fallback
+  } catch {
+    return fallback
+  }
+}
+const storedGroupOrder = ref(readStoredJson(USER_GROUP_ORDER_KEY, []))
+const storedAccountOrder = ref(readStoredJson(USER_ACCOUNT_ORDER_KEY, {}))
+const hiddenGameGroups = ref(new Set(readStoredJson(USER_HIDDEN_GROUPS_KEY, [])))
+const draggedUser = ref(null)
+const dragOverUser = ref(null)
+const sortMode = ref(false)
+const dragStartY = ref(0)
+const dragOffsetY = ref(0)
+
+const persistUserPreferences = () => {
+  localStorage.setItem(USER_GROUP_ORDER_KEY, JSON.stringify(storedGroupOrder.value))
+  localStorage.setItem(USER_ACCOUNT_ORDER_KEY, JSON.stringify(storedAccountOrder.value))
+  localStorage.setItem(USER_HIDDEN_GROUPS_KEY, JSON.stringify([...hiddenGameGroups.value]))
+}
+
+const toggleSortMode = () => {
+  sortMode.value = !sortMode.value
+  if (!sortMode.value) endUserDrag()
+}
+
+const groupedOtherUsers = computed(() => {
+  const byGame = new Map()
+  otherUsers.value.forEach((user) => {
+    const gameId = Number(user?.gameId) || 0
+    let group = byGame.get(gameId)
+    if (!group) {
+      group = { gameId, label: gameLabels[gameId] || '其他游戏', users: [], hidden: hiddenGameGroups.value.has(gameId) }
+      byGame.set(gameId, group)
+    }
+    group.users.push(user)
+  })
+  const knownGameIds = [...byGame.keys()]
+  const canonicalGameOrder = [1, 2, 3, 4]
+  const order = [...canonicalGameOrder, ...storedGroupOrder.value, ...knownGameIds]
+    .map(Number)
+    .filter((gameId, index, values) => knownGameIds.includes(gameId) && values.indexOf(gameId) === index)
+  storedGroupOrder.value = order
+  const groups = order.map((gameId) => byGame.get(gameId)).filter(Boolean)
+  groups.forEach((group) => {
+    const preferred = (storedAccountOrder.value[group.gameId] || []).map(String)
+    const rank = new Map(preferred.map((id, index) => [id, index]))
+    group.users.sort((left, right) => {
+      const leftRank = rank.has(String(left.id)) ? rank.get(String(left.id)) : Number.MAX_SAFE_INTEGER
+      const rightRank = rank.has(String(right.id)) ? rank.get(String(right.id)) : Number.MAX_SAFE_INTEGER
+      return leftRank - rightRank
+    })
+  })
+  return groups
+})
+
+const toggleGameGroup = (gameId) => {
+  const next = new Set(hiddenGameGroups.value)
+  if (next.has(gameId)) next.delete(gameId)
+  else next.add(gameId)
+  hiddenGameGroups.value = next
+  persistUserPreferences()
+}
+
+const startUserDrag = (user, gameId, event) => {
+  if (!sortMode.value) return
+  draggedUser.value = { id: String(user.id), gameId }
+  event.dataTransfer?.setData('text/plain', String(user.id))
+  if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+}
+
+const startUserPointerDrag = (user, gameId, event) => {
+  if (!sortMode.value || event.pointerType !== 'touch') return
+  event.preventDefault()
+  event.stopPropagation()
+  draggedUser.value = { id: String(user.id), gameId }
+  dragOverUser.value = { id: String(user.id), gameId }
+  dragStartY.value = event.clientY
+  dragOffsetY.value = 0
+  event.currentTarget?.setPointerCapture?.(event.pointerId)
+}
+
+const handleUserListPointerMove = (event) => {
+  if (!sortMode.value || event.pointerType !== 'touch' || !draggedUser.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  dragOffsetY.value = event.clientY - dragStartY.value
+  const gameId = draggedUser.value.gameId
+  const rows = [...document.querySelectorAll('.user-item')]
+    .filter((row) => Number(row.dataset.gameId) === gameId && row.dataset.userId !== draggedUser.value.id)
+  if (!rows.length) return
+  const target = rows.reduce((closest, row) => {
+    const rect = row.getBoundingClientRect()
+    const distance = event.clientY < rect.top
+      ? rect.top - event.clientY
+      : event.clientY > rect.bottom
+        ? event.clientY - rect.bottom
+        : 0
+    if (!closest || distance < closest.distance) return { row, distance }
+    return closest
+  }, null)?.row
+  const targetId = target?.dataset?.userId
+  if (targetId) dragOverUser.value = { id: String(targetId), gameId }
+}
+
+const endUserPointerDrag = (event) => {
+  if (event.pointerType !== 'touch' || !draggedUser.value) return
+  event.preventDefault()
+  event.stopPropagation()
+  if (dragOverUser.value) {
+    dropUser(dragOverUser.value.gameId, dragOverUser.value.id, event)
+  }
+  endUserDrag()
+}
+
+const dropUser = (gameId, targetId, event) => {
+  event.preventDefault()
+  const source = draggedUser.value
+  if (!source || source.gameId !== gameId || source.id === String(targetId)) return
+  const group = groupedOtherUsers.value.find((item) => item.gameId === gameId)
+  if (!group) return
+  const ids = group.users.map((user) => String(user.id))
+  const fromIndex = ids.indexOf(source.id)
+  const toIndex = ids.indexOf(String(targetId))
+  if (fromIndex < 0 || toIndex < 0) return
+  ids.splice(fromIndex, 1)
+  ids.splice(toIndex, 0, source.id)
+  storedAccountOrder.value = { ...storedAccountOrder.value, [gameId]: ids }
+  persistUserPreferences()
+}
+
+const endUserDrag = () => {
+  draggedUser.value = null
+  dragOverUser.value = null
+  dragStartY.value = 0
+  dragOffsetY.value = 0
+}
 
 const isFreeRunning = computed(() => {
   const sub = currentSelectedUser.value?.subscribe
@@ -1359,6 +1564,79 @@ defineExpose({
   -webkit-overflow-scrolling: touch;
   border-radius: 12px;
 }
+.user-list-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-height: 30px;
+  padding: 2px 10px 3px;
+}
+.user-sort-toggle {
+  display: inline-flex;
+  align-items: center;
+  width: 24px;
+  height: 24px;
+  justify-content: center;
+  padding: 0;
+  color: #4b5563;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+}
+.user-sort-toggle :deep(> div) {
+  width: 14px !important;
+  height: 14px !important;
+}
+.user-sort-toggle :deep(svg) {
+  width: 14px !important;
+  height: 14px !important;
+}
+.user-sort-toggle:hover {
+  color: #1f2937;
+  background: transparent;
+}
+.user-sort-toggle.active {
+  color: #1677ff;
+  background: transparent;
+}
+.user-game-divider {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 26px;
+  padding: 6px 10px 3px;
+  color: #8c8c93;
+  font-size: 11px;
+  font-weight: 600;
+}
+.user-game-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: rgba(142, 142, 147, 0.2);
+}
+.user-game-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 22px;
+  padding: 0;
+  color: #8c8c93;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  cursor: pointer;
+  line-height: 1;
+  transform: translateY(-1px);
+}
+.user-game-toggle:hover {
+  background: rgba(142, 142, 147, 0.12);
+}
 .user-item {
   display: flex;
   justify-content: space-between;
@@ -1372,6 +1650,30 @@ defineExpose({
     box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
   border-bottom: 1px solid rgba(60, 60, 67, 0.07);
   -webkit-tap-highlight-color: transparent;
+}
+.user-item[draggable='true'] {
+  cursor: grab;
+  touch-action: none;
+  position: relative;
+  transition:
+    transform 0.18s ease,
+    background 0.18s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.18s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.user-item[draggable='true']:active {
+  cursor: grabbing;
+}
+.user-item.dragging {
+  z-index: 2;
+  transform: translate3d(0, calc(var(--drag-offset-y, 0px) - 2px), 0) scale(1.025);
+  transition: none !important;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px dashed rgba(255, 103, 103, 0.72);
+  box-shadow: 0 9px 18px rgba(98, 70, 82, 0.2);
+}
+.user-item.drag-over:not(.dragging) {
+  transform: translateY(4px);
+  box-shadow: inset 0 2px 0 rgba(255, 103, 103, 0.62);
 }
 .user-item:last-child {
   border-bottom: none;

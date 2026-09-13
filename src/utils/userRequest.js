@@ -26,6 +26,8 @@ export const userReg = (loginData) => {
     data: loginData,
   })
 }
+export const getRegisterCaptcha = () => request({ method: 'get', url: '/user/register/captcha' })
+export const checkRegisterIp = () => request({ method: 'get', url: '/user/register/check' })
 
 // 获得用户信息
 export const getUserInfo = () => {

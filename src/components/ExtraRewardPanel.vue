@@ -1,5 +1,6 @@
 <template>
   <div class="activity-panel">
+    <div class="reward-notice">重复注册账号后再绑定，奖励无效哦。</div>
     <van-loading v-if="loading" class="loading" size="24" color="#ff6767" />
     <template v-else-if="records.length">
       <div v-for="item in orderedRewards" :key="item.cardDays">
@@ -117,6 +118,7 @@ onMounted(fetchRecords)
 
 <style scoped>
 .activity-panel { padding: 12px 14px 24px; min-height: 180px; color: #1d1d1f; }
+.reward-notice { margin: 0 0 12px; padding: 9px 11px; border: 1px solid rgba(217,77,130,.14); border-radius: 12px; background: rgba(255,248,251,.9); color: #b34a73; font-size: 11px; line-height: 1.45; }
 .loading { display: flex; justify-content: center; margin-top: 60px; }
 .reward-card { display: flex; gap: 11px; align-items: center; margin-bottom: 12px; padding: 14px; border: 1px solid rgba(0,0,0,.04); border-radius: 17px; box-shadow: 0 5px 16px rgba(0,0,0,.05); }
 .type-new { background: linear-gradient(135deg, #fff5f5, #ffe7e7); }

@@ -2,7 +2,7 @@
   <div class="checkout-card" data-sheet-scroll>
     <div v-if="loading" class="checkout-state">正在读取套餐…</div>
 
-    <template v-else-if="!bound">
+    <template v-else-if="!bound && catalog.canBindGroup !== false">
       <div class="checkout-hero">
         <div class="checkout-icon"><app-icon name="friends-o" size="27" /></div>
         <h1>进群有礼</h1>
@@ -229,7 +229,7 @@ const creating = ref(false)
 const bound = ref(false)
 const groupName = ref('')
 const contact = ref('')
-const catalog = ref({ groupName: '', products: [] })
+const catalog = ref({ groupName: '', products: [], canBindGroup: true, defaultGroup: false })
 const selected = ref(null)
 const selectedChannel = ref(null)
 const quantity = ref(1)

@@ -22,7 +22,7 @@
           <span>水滴</span>
         </div>
 
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">定时水滴</div>
             <div class="apple-cell-label">定时领取水滴广告</div>
@@ -39,7 +39,7 @@
           </div>
         </div>
 
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">水桶领取</div>
             <div class="apple-cell-label">自动领取水桶中的水滴</div>
@@ -94,7 +94,7 @@
       </div>
 
       <!-- 珍珠相关配置 -->
-      <div v-if="props.user.gameId === 2" class="apple-sub-section">
+      <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-sub-section">
         <div class="apple-sub-header">
           <app-icon name="gem-o" size="14" color="#86868B" />
           <span>珍珠</span>
@@ -117,7 +117,7 @@
           </div>
         </div>
 
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">珍珠收获</div>
             <div class="apple-cell-label">自动收获珍珠</div>
@@ -134,7 +134,7 @@
           </div>
         </div>
 
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">珍珠抽奖</div>
             <div class="apple-cell-label">自动参与珍珠抽奖</div>
@@ -149,17 +149,18 @@
             :inactive-value="0"
           />
           </div>
+
         </div>
       </div>
 
       <!-- 土地相关配置 -->
-      <div v-if="props.user.gameId === 2" class="apple-sub-section">
+      <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-sub-section">
         <div class="apple-sub-header">
           <app-icon name="location-o" size="14" color="#86868B" />
           <span>土地</span>
         </div>
         <!-- 恢复：自动加速卡开关（之前被意外移除） -->
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">视频加速</div>
             <div class="apple-cell-label">观看视频加速土地收获</div>
@@ -235,7 +236,7 @@
           </div>
         </div>
         <!-- 恢复：自动加速卡开关（之前被意外移除） -->
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">自动加速卡</div>
             <div class="apple-cell-label">使用加速卡加速土地</div>
@@ -296,7 +297,7 @@
           <span>其他功能</span>
         </div>
 
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">主线剧情</div>
             <div class="apple-cell-label">自动推进主线剧情</div>
@@ -309,7 +310,7 @@
           </div>
         </div>
 
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">免费钻石礼包</div>
             <div class="apple-cell-label">自动领取免费钻石礼包</div>
@@ -322,7 +323,7 @@
           </div>
         </div>
 
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">视频双倍</div>
             <div class="apple-cell-label">观看视频获得双倍奖励</div>
@@ -348,7 +349,7 @@
           </div>
         </div>
 
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">深海寻宝</div>
             <div class="apple-cell-label">自动参与深海寻宝活动</div>
@@ -361,7 +362,7 @@
           </div>
         </div>
 
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">随机小动物互动</div>
             <div class="apple-cell-label">自动与小动物互动</div>
@@ -387,7 +388,7 @@
           </div>
         </div>
 
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">自动分享</div>
             <div class="apple-cell-label">自动分享到社交平台</div>
@@ -400,7 +401,7 @@
           </div>
         </div>
 
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">培育广告加速</div>
             <div class="apple-cell-label">观看广告加速培育</div>
@@ -413,7 +414,7 @@
           </div>
         </div>
 
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">反诈骗奖励</div>
             <div class="apple-cell-label">自动领取反诈骗奖励</div>
@@ -439,7 +440,7 @@
           </div>
         </div>
 
-        <div v-if="props.user.gameId === 2" class="apple-cell">
+        <div v-if="[2, 4].includes(Number(props.user.gameId))" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">宝箱奖励</div>
             <div class="apple-cell-label">订单、日常达到对应目标的奖励</div>
@@ -631,7 +632,7 @@ const onConfigChange = () => {
 const adFeatureLabel = computed(() => {
   if (props.user.gameId === 1) {
     return '自动领取所有广告奖励、转盘奖励、活动水滴、剧情奖励等'
-  } else if (props.user.gameId === 2) {
+  } else if ([2, 4].includes(Number(props.user.gameId))) {
     return '自动领取所有广告、分享、转盘奖励、任务奖励等'
   } else {
     return '自动领取各类奖励'

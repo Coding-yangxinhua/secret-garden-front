@@ -69,7 +69,7 @@
           </div>
 
           <!-- 仅 gameId == 2 显示云布上限 -->
-          <div v-if="currentUser.gameId == 2" class="apple-cell">
+          <div v-if="[2, 4].includes(Number(currentUser.gameId))" class="apple-cell">
             <div class="apple-cell-left">
               <div class="apple-cell-title">云布订单数量上限</div>
             </div>
@@ -86,7 +86,7 @@
           </div>
 
           <!-- 材料订单数量上限 -->
-          <div v-if="currentUser.gameId == 2" class="apple-cell">
+          <div v-if="[2, 4].includes(Number(currentUser.gameId))" class="apple-cell">
             <div class="apple-cell-left">
               <div class="apple-cell-title">材料订单数量上限</div>
             </div>
@@ -128,7 +128,7 @@
           </div>
 
           <!-- 团单品质选择（仅 gameId == 2 且开启了自动团单） -->
-          <template v-if="currentUser.gameId == 2 && local.order.autoChallenge > 0">
+          <template v-if="[2, 4].includes(Number(currentUser.gameId)) && local.order.autoChallenge > 0">
             <div class="apple-cell">
               <div class="apple-cell-left">
                 <div class="apple-cell-title">种子筛选</div>

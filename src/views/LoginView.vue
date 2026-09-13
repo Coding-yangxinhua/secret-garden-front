@@ -267,9 +267,7 @@
                 class="form-input"
                 @blur="validateCode"
               />
-              <button class="captcha-btn" @click="generateCaptcha">
-                {{ captchaText }}
-              </button>
+              <button class="captcha-btn" type="button" @click="generateCaptcha"><img v-if="captchaImage" :src="captchaImage" alt="验证码" /></button>
             </div>
             <div v-if="registerErrors.code" class="error-message">{{ registerErrors.code }}</div>
           </div>
@@ -415,11 +413,11 @@
 </template>
 
 <script setup>
-import { showNotify } from 'vant'
+import { showNotify, showConfirmDialog } from 'vant'
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useUserStore } from '@/stores/user'
-import { userLogin, userReg, queryBoundSystemUser } from '@/utils/userRequest'
+import { userLogin, userReg, queryBoundSystemUser, getRegisterCaptcha, checkRegisterIp } from '@/utils/userRequest'
 import CuteIcon from '@/components/CuteIcon.vue'
 import ModernSheet from '@/components/ModernSheet.vue'
 import RegistrationCredentialModal from '@/components/RegistrationCredentialModal.vue'
@@ -438,7 +436,9 @@ const showSavedAccounts = ref(false)
 const loginUsernameInput = ref(null)
 const savedAccounts = ref([])
 const selectedSavedUsername = ref('')
-const captchaText = ref('ABCD')
+const captchaText = ref('')
+const captchaImage = ref('')
+const captchaId = ref('')
 const showRegistrationSuccess = ref(false)
 const registrationResult = reactive({
   username: '',
@@ -599,15 +599,9 @@ const onLoginUsernameInput = () => {
 }
 
 // 生成验证码
-const generateCaptcha = () => {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
-  let result = ''
-  for (let i = 0; i < 4; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length))
-  }
-  captchaText.value = result
-  // 清除验证码错误信息
-  registerErrors.code = ''
+const generateCaptcha = async () => {
+  const result = await getRegisterCaptcha()
+  if (result.code === 200) { captchaId.value = result.data.id; captchaImage.value = result.data.image; registerForm.code = ''; registerErrors.code = '' }
 }
 
 // 切换到登录
@@ -698,9 +692,6 @@ const validateConfirmPassword = () => {
 const validateCode = () => {
   if (!registerForm.code) {
     registerErrors.code = '请输入验证码哦~'
-  } else if (registerForm.code.toUpperCase() !== captchaText.value.toUpperCase()) {
-    registerErrors.code = '验证码不对呢，再试试看？'
-    generateCaptcha() // 重新生成验证码
   } else {
     registerErrors.code = ''
   }
@@ -775,9 +766,20 @@ const onRegisterSubmit = async () => {
   if (!isRegisterFormValid.value) {
     return
   }
+  const check = await checkRegisterIp()
+  if (check.code === 200 && check.data && !check.data.rewardEligibleByIp) {
+    try {
+      await showConfirmDialog({
+        title: '新人奖励提示',
+        message: `当前已注册 ${check.data.registeredCount} 个账号，新账号将无法激活新人/邀请奖励，是否继续注册？`,
+      })
+    } catch {
+      return
+    }
+  }
   isLoading.value = true
   try {
-    let result = await userReg(registerForm)
+    let result = await userReg({ ...registerForm, captchaId: captchaId.value })
     const { code, remark } = result
     if (code === 200) {
       showNotify({ type: 'success', message: '注册成功！' })
@@ -787,6 +789,7 @@ const onRegisterSubmit = async () => {
       // 显示成功提示弹窗
       showRegistrationSuccess.value = true
     } else {
+      await generateCaptcha()
       // 注册失败，显示错误信息
       showNotify({ type: 'danger', message: remark })
     }
@@ -1277,19 +1280,20 @@ onMounted(() => {
 
 /* 验证码按钮 */
 .captcha-btn {
-  background: linear-gradient(135deg, #f472b6, #ec4899);
-  color: white;
-  border: none;
-  padding: 8px 14px;
+  flex: 0 0 92px;
+  width: 92px;
+  height: 36px;
+  padding: 0;
+  overflow: hidden;
+  background: #fff3fa;
+  border: 0;
   border-radius: 10px;
-  font-size: 13px;
-  font-weight: 500;
   cursor: pointer;
   transition:
     box-shadow 0.2s ease,
     opacity 0.2s ease;
-  width: 72px;
 }
+.captcha-btn img { display: block; width: 100%; height: 100%; border-radius: 8px; }
 
 /* 选项行 */
 .options-row {
@@ -2309,8 +2313,7 @@ onMounted(() => {
 }
 
 .submit-btn,
-.close-btn,
-.captcha-btn {
+.close-btn {
   background: linear-gradient(135deg, #fb6dab 0%, #ec4899 100%);
 }
 

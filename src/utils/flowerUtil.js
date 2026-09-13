@@ -1,7 +1,7 @@
 import { ensureGameMetadata, metadataState } from '@/services/gameMetadata'
 
 const flowerMap = (gameId) =>
-  new Map((metadataState.flowersByGame[Number(gameId)] || []).map((item) => [Number(item.id), item]))
+  new Map((metadataState.flowersByGame[Number(gameId) === 4 ? 2 : Number(gameId)] || []).map((item) => [Number(item.id), item]))
 
 const getFlowerNameMap = () => flowerMap(1)
 
@@ -10,10 +10,11 @@ const noTradePrices = Object.freeze([0])
 const getTradePriceOptions = (gameId, flowerId) => {
   const normalizedGameId = Number(gameId)
   const normalizedFlowerId = Number(flowerId)
-  if ((normalizedGameId !== 1 && normalizedGameId !== 2) || !Number.isFinite(normalizedFlowerId)) {
+  const sourceGameId = normalizedGameId === 4 ? 2 : normalizedGameId
+  if ((sourceGameId !== 1 && sourceGameId !== 2) || !Number.isFinite(normalizedFlowerId)) {
     return noTradePrices
   }
-  return metadataState.tradeByGame[normalizedGameId]?.get(normalizedFlowerId) || noTradePrices
+  return metadataState.tradeByGame[sourceGameId]?.get(normalizedFlowerId) || noTradePrices
 }
 
 const getAllFlowers = () => metadataState.flowersByGame
@@ -23,7 +24,7 @@ const getFlowerNameByGameAndFlowerId = (gameId, flowerId) => {
     ? 1
     : gameId === 'ds' || gameId === 'DS'
       ? 2
-      : Number(gameId)
+      : Number(gameId) === 4 ? 2 : Number(gameId)
   const id = Number(flowerId)
   if (normalizedGameId === 1 || normalizedGameId === 2) {
     return flowerMap(normalizedGameId).get(id)?.name || '未知鲜花'

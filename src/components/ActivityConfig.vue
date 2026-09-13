@@ -1,5 +1,5 @@
 <template>
-  <div class="activity-config-card apple-card" v-if="user.gameId == 2">
+  <div class="activity-config-card apple-card" v-if="[2, 4].includes(Number(user.gameId))">
     <div class="apple-card-header">
       <cute-icon name="calendar-heart" size="20" color="#ff6767" />
       <span class="apple-card-title">活动管理</span>

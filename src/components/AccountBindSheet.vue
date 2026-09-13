@@ -153,6 +153,7 @@ const showGamePicker = ref(false)
 
 const gameOptions = [
   { text: '深海花园', value: 2 },
+  { text: '奇幻果园', value: 4 },
 ]
 
 const showSheetToast = (message) => {

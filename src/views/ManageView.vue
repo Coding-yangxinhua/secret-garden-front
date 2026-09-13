@@ -52,7 +52,7 @@ const moduleDefinitions = [
     description: '发布公告并控制目标游戏与页面刷新',
     icon: 'volume-o',
     component: markRaw(AnnouncementManagePanel),
-    permission: [1, 2],
+    permission: [2],
     refreshable: true,
   },
   {
@@ -88,7 +88,7 @@ const moduleDefinitions = [
     description: '免费运行与首次开卡奖励规则',
     icon: 'gift-card-o',
     component: markRaw(OperationPolicyPanel),
-    permission: [1, 2],
+    permission: [2],
     refreshable: true,
   },
   {
@@ -106,7 +106,7 @@ const moduleDefinitions = [
     description: '卡密与兑换码生成工具',
     icon: 'coupon-o',
     component: markRaw(CardCodeManagePanel),
-    permission: [2],
+    permission: [1, 2],
     refreshable: true,
   },
   {

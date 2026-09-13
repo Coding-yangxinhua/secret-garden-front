@@ -52,7 +52,7 @@
 
       <!-- 种植详细配置（子分区） -->
       <div
-        v-show="localConfig.club.clubPlant.status == 1 && currentUser.gameId == 2"
+        v-show="localConfig.club.clubPlant.status == 1 && [2, 4].includes(Number(currentUser.gameId))"
         class="apple-sub-section apple-indent"
       >
         <div class="apple-sub-header">
@@ -155,7 +155,7 @@
       </div>
 
       <!-- 公会分享 -->
-      <template v-if="currentUser.gameId == 2">
+      <template v-if="[2, 4].includes(Number(currentUser.gameId))">
         <div class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">公会分享</div>
@@ -323,7 +323,7 @@
       </div>
 
       <!-- 公会协助 -->
-      <div class="apple-cell" v-if="currentUser.gameId == 2">
+      <div class="apple-cell" v-if="[2, 4].includes(Number(currentUser.gameId))">
         <div class="apple-cell-left">
           <div class="apple-cell-title">公会协助</div>
           <div class="apple-cell-label">自动协助公会成员</div>
@@ -337,7 +337,7 @@
       </div>
 
       <!-- 公会红包 -->
-      <div class="apple-cell" v-if="currentUser.gameId == 2">
+      <div class="apple-cell" v-if="[2, 4].includes(Number(currentUser.gameId))">
         <div class="apple-cell-left">
           <div class="apple-cell-title">公会红包</div>
           <div class="apple-cell-label">自动抢公会红包</div>
@@ -355,7 +355,7 @@
       </div>
 
       <!-- 公会竞赛 -->
-      <div class="apple-cell" v-if="currentUser.gameId == 2">
+      <div class="apple-cell" v-if="[2, 4].includes(Number(currentUser.gameId))">
         <div class="apple-cell-left">
           <div class="apple-cell-title">公会竞赛</div>
           <div class="apple-cell-label">自动参加公会竞赛</div>

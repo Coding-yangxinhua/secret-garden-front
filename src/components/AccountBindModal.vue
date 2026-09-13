@@ -294,6 +294,7 @@ const rawGameOptions = [
   { name: '秘密花园', value: 1 },
   { name: '深海花园', value: 2 },
   { name: '我的花园世界', value: 3 },
+  { name: '奇幻果园', value: 4 },
 ]
 const gameOptions = filterVisibleGames(rawGameOptions)
 const rawPlatformOptions = [

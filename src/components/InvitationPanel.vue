@@ -9,6 +9,7 @@
         </div>
         <span class="invite-gift" aria-hidden="true">🎁</span>
       </div>
+      <div class="invite-notice">重复注册账号后再绑定，邀请奖励无效哦。</div>
 
       <div class="invite-code-row">
         <span>我的邀请码</span>
@@ -176,6 +177,7 @@ onMounted(loadInvitation)
 h3, h4, p { margin: 0; }
 h3 { font-size: 19px; letter-spacing: -.02em; }
 .invite-card-head p { margin-top: 7px; color: rgba(60,60,67,.65); font-size: 12px; line-height: 1.55; }
+.invite-notice { margin-top: 12px; padding: 9px 11px; border: 1px solid rgba(217,77,130,.14); border-radius: 12px; background: rgba(255,255,255,.62); color: #b34a73; font-size: 11px; line-height: 1.45; }
 .invite-gift { margin-left: auto; font-size: 34px; }
 .invite-code-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; padding: 12px 13px; border-radius: 14px; background: rgba(255,255,255,.78); }
 .invite-code-row span { color: rgba(60,60,67,.56); font-size: 12px; }

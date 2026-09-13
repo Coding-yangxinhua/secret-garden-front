@@ -31,7 +31,7 @@
             placeholder="需要生成的兑换码数量"
           />
         </div>
-        <div class="form-row">
+        <div class="form-row" v-if="isAdmin">
           <label class="form-label">代理销售（可选）</label>
           <div class="agent-search-box">
             <div class="agent-search-inner">
@@ -84,7 +84,7 @@
     </div>
 
     <!-- ========== 代理销售卡密统计 ========== -->
-    <div class="card" v-if="stats.length > 0">
+    <div class="card" v-if="isAdmin && stats.length > 0">
       <div class="card-header"><span class="card-title">📊 代理销售卡密统计</span></div>
       <div class="stats-table">
         <div class="stats-header">
@@ -111,7 +111,10 @@
 <script setup>
 import { copyText } from '@/utils/clipboard'
 import { ref, reactive, onMounted } from 'vue'
+import { computed } from 'vue'
 import request from '@/utils/request'
+import { storeToRefs } from 'pinia'
+import { useUserStore } from '@/stores/user'
 import { showNotify, Icon as VanIcon, Loading as VanLoading } from 'vant'
 
 // ================= 兑换码生成 =================
@@ -119,6 +122,8 @@ const codeForm = reactive({ subscribeId: 2, validUses: 3, count: 1 })
 const codeResults = ref([])
 const generating = ref(false)
 const generatedOnce = ref(false)
+const { userInfo } = storeToRefs(useUserStore())
+const isAdmin = computed(() => Number(userInfo.value?.userType) >= 2)
 
 // ================= 代理销售搜索 =================
 const agentKeyword = ref('')
@@ -222,6 +227,10 @@ const copyAllCodes = async () => {
 const stats = ref([])
 
 const fetchStats = async () => {
+  if (!isAdmin.value) {
+    stats.value = []
+    return
+  }
   try {
     const res = await request({
       url: '/manage/cardCodeStats',

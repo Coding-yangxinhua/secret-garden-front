@@ -136,7 +136,7 @@
               @input="usernameError = ''"
             />
           </div>
-          <p class="sheet-hint">提示：用户名仅可修改一次，请谨慎操作</p>
+          <p class="sheet-hint">用户名仅可修改一次，请谨慎操作</p>
           <p v-if="usernameError" class="sheet-error">{{ usernameError }}</p>
         </div>
         <button class="sheet-btn sheet-btn-primary" :disabled="!usernameForm.trim() || saving" @click="submitUsername">

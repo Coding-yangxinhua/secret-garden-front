@@ -6,7 +6,7 @@
     </div>
     <div class="apple-card-content">
       <!-- 水滴阈值 -->
-      <div class="apple-cell" v-show="currentUser.gameId == 2">
+      <div class="apple-cell" v-show="[2, 4].includes(Number(currentUser.gameId))">
         <div class="apple-cell-left">
           <div class="apple-cell-title">水滴阈值</div>
           <div class="apple-cell-label">低于水滴阈值将不再种植</div>
@@ -91,7 +91,7 @@
       <div v-else class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">种植设置</div>
-          <div class="apple-cell-label">开启{{ currentUser.gameId == 2 ? '深海花园' : '我的花园世界' }}自动种植配置</div>
+          <div class="apple-cell-label">开启{{ [2, 4].includes(Number(currentUser.gameId)) ? '深海花园' : '我的花园世界' }}自动种植配置</div>
         </div>
         <div class="apple-cell-right">
           <van-switch
@@ -674,7 +674,7 @@ const plantModeOptions = computed(() => {
       },
       { text: '自选', value: 1 },
     ]
-  } else if (props.currentUser.gameId == 2) {
+  } else if ([2, 4].includes(Number(props.currentUser.gameId))) {
     return [
       { text: '关闭', value: 0 },
       { text: '自选', value: 1 },

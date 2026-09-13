@@ -1,5 +1,5 @@
 <template>
-  <div class="steal-config-card apple-card" v-if="user.gameId == 2">
+  <div class="steal-config-card apple-card" v-if="[2, 4].includes(Number(user.gameId))">
     <div class="apple-card-header">
       <cute-icon name="flower" size="20" color="#ff6767" />
       <span class="apple-card-title">摸花配置</span>
