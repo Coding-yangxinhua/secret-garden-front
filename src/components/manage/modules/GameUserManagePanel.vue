@@ -68,7 +68,7 @@
     <ModernSheet v-model="showBindSheet" title="绑定游戏账号" :swipe-to-close="false">
       <form class="manage-sheet-form" @submit.prevent="submitBind">
         <div class="manage-form-grid">
-          <label class="manage-form-row"><span class="manage-label">游戏</span><select v-model.number="bindForm.gameId" class="manage-select"><option :value="1">秘密花园</option><option :value="2">深海花园</option><option :value="3">我的花园世界</option><option :value="4">奇幻果园</option></select></label>
+          <label class="manage-form-row"><span class="manage-label">游戏</span><select v-model.number="bindForm.gameId" class="manage-select"><option :value="1">秘密花园</option><option :value="2">深海花园</option><option :value="4">奇幻果园</option></select></label>
           <label class="manage-form-row"><span class="manage-label">游戏账号</span><input v-model.trim="bindForm.userName" class="manage-input" required /></label>
           <label class="manage-form-row"><span class="manage-label">游戏密码</span><input v-model="bindForm.password" class="manage-input" type="password" :placeholder="bindForm.gameUserId ? '***  留空保持已保存密码' : '输入游戏密码'" :required="!bindForm.gameUserId" /></label>
           <div class="manage-form-row target-account-picker">
@@ -104,7 +104,7 @@ const keyword = ref(String(route.query.gameUserKeyword || '')); const searched =
 const systemAccounts = ref([]); const unboundAccounts = ref([])
 const bindForm = reactive({ gameUserId: null, expectedSystemUserId: null, targetSystemUserId: '', gameId: 2, userName: '', password: '', reason: '' })
 const ok = (res) => [0, 200, '0', '200'].includes(res?.code); const message = (res, fallback) => res?.remark || res?.message || res?.msg || fallback
-const gameLabel = (id) => ({ 1: '秘密花园', 2: '深海花园', 3: '我的花园世界', 4: '奇幻果园' })[Number(id)] || `游戏 ${id}`
+const gameLabel = (id) => ({ 1: '秘密花园', 2: '深海花园', 4: '奇幻果园' })[Number(id)] || `游戏 ${id}`
 const phase = (p) => ({ RUNNING: '运行中', STARTING: '启动中', RECOVERING: '恢复中', WAITING: '等待中', STOPPING: '停止中', ACTION_REQUIRED: '需处理', PAUSED: '已暂停' })[p] || '未运行'
 const statusLabel = (user) => phase(user?.sessionState?.displayPhase)
 

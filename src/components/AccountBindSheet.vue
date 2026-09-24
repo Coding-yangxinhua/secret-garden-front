@@ -69,6 +69,7 @@
             <span class="abs-choice-value">{{ selectedGameName }}</span>
             <app-icon name="arrow" size="14" color="#c7c7cc" />
           </button>
+          <template v-if="!isSecretGardenSelected">
           <div class="abs-divider"></div>
           <div class="abs-row">
             <span class="abs-row-label-fixed">账号</span>
@@ -92,11 +93,35 @@
               :border="false"
             />
           </div>
+          </template>
         </div>
 
-        <!-- 编辑模式：刷新 / 解绑 -->
-        <div class="abs-sub-actions" v-if="editingIndex !== null">
-          <button class="abs-btn abs-btn-outline" @click="refreshCurrentAccount">
+        <div v-if="isSecretGardenSelected && (editingIndex === null || qrSessionId || qrStatus)" class="abs-qr-card">
+          <p class="abs-qr-title">微信授权</p>
+          <p v-if="qrStatus !== 'QR_READY'" class="abs-qr-status">{{ qrStatus || '需要微信扫码授权' }}</p>
+          <div v-if="qrStatus === 'QR_READY' && qrImageUrl" class="abs-qr-frame">
+            <img :src="qrImageUrl" alt="秘密花园微信小程序授权二维码" class="abs-qr-image" />
+          </div>
+          <p v-if="qrStatus === 'QR_READY' && qrImageUrl" class="abs-qr-instruction">扫码授权微信小程序</p>
+          <p v-if="qrStatus && qrStatus !== 'QR_READY'" class="abs-empty-desc">{{ qrStatusText }}</p>
+          <p v-if="qrExpiresAt" class="abs-qr-expiry">二维码有效期至 {{ qrExpiresAt }}</p>
+          <button v-if="!qrSessionId" class="abs-btn abs-btn-primary" :disabled="qrLoading" @click="startQrBinding">
+            {{ qrLoading ? '正在准备…' : '扫码授权' }}
+          </button>
+        </div>
+
+        <!-- 秘密花园编辑：一个主操作，解绑降级为文字操作 -->
+        <div v-if="editingIndex !== null && isSecretGardenSelected" class="abs-secret-editor-actions">
+          <button class="abs-btn abs-btn-primary" :disabled="refreshing || isSecretGardenOperationActive" @click="refreshCurrentAccount">
+            <span v-if="refreshing || isSecretGardenOperationActive" class="abs-spinner abs-spinner-pink"></span>
+            <span v-else>刷新登录</span>
+          </button>
+          <button class="abs-text-action abs-danger-action" @click="unbindCurrentAccount">解绑账号</button>
+        </div>
+
+        <!-- 其他游戏编辑：刷新 / 解绑 -->
+        <div class="abs-sub-actions" v-else-if="editingIndex !== null">
+          <button class="abs-btn abs-btn-outline" :disabled="refreshing" @click="refreshCurrentAccount">
             <span v-if="refreshing" class="abs-spinner abs-spinner-pink"></span>
             <span v-else>刷新账号</span>
           </button>
@@ -106,13 +131,15 @@
         <!-- 主操作按钮 -->
         <button
           class="abs-btn abs-btn-primary"
+          v-if="!isSecretGardenSelected"
           :disabled="!canBind || isBinding"
           @click="handleBind"
         >
           <span v-if="isBinding" class="abs-spinner"></span>
           <span v-else>{{ editingIndex !== null ? '保存修改' : '立即绑定' }}</span>
         </button>
-        <button class="abs-btn abs-btn-ghost" @click="switchToMainView">取消</button>
+        <button v-if="!isSecretGardenSelected" class="abs-btn abs-btn-ghost" @click="switchToMainView">取消</button>
+        <button v-else-if="editingIndex === null" class="abs-text-action" @click="switchToMainView">返回账号列表</button>
       </div>
     </template>
 
@@ -136,6 +163,7 @@ import SingleSelectSheet from './SingleSelectSheet.vue'
 import request from '@/utils/request'
 import { unbindGameAccount } from '@/utils/accountUnbind'
 import { OVERLAY_LAYER } from '@/utils/overlayLayers'
+import { gameOptions as getGameOptions, gameLabel } from '@/config/gameCatalog'
 
 const emit = defineEmits(['account-updated'])
 
@@ -150,11 +178,15 @@ const refreshing = ref(false)
 const editingIndex = ref(null)
 const boundAccounts = ref([])
 const showGamePicker = ref(false)
+const qrSessionId = ref('')
+const qrImageUrl = ref('')
+const qrExpiresAt = ref('')
+const qrStatus = ref('')
+const qrStatusMessage = ref('')
+const qrLoading = ref(false)
+let qrTimer = null
 
-const gameOptions = [
-  { text: '深海花园', value: 2 },
-  { text: '奇幻果园', value: 4 },
-]
+const gameOptions = getGameOptions((game) => [1, 2, 4].includes(game.id))
 
 const showSheetToast = (message) => {
   showToast({
@@ -181,15 +213,38 @@ const form = reactive({
 const selectedGameName = computed(
   () => gameOptions.find((game) => game.value === Number(form.gameId))?.text || '请选择游戏',
 )
+const isSecretGardenSelected = computed(() => Number(form.gameId) === 1)
+const activeSecretGardenStatuses = [
+  'STARTING', 'CHECKING_COOKIE', 'QR_READY', 'AUTHORIZED', 'PREPARING_PROFILE',
+  'STOPPING_APPLET', 'WAITING_APPLET_EXIT', 'STARTING_APPLET', 'WAITING_GAME_INIT',
+  'WAITING_GAME_TOKEN', 'LAUNCHING_APPLET', 'WAITING_TOKEN', 'TOKEN_READY',
+]
+const isSecretGardenOperationActive = computed(() =>
+  isSecretGardenSelected.value && !!qrSessionId.value && activeSecretGardenStatuses.includes(qrStatus.value),
+)
+const qrStatusText = computed(() => qrStatusMessage.value || ({
+  STARTING: '正在连接手游助手…', CHECKING_COOKIE: '正在检查微信授权状态…',
+  QR_READY: '请使用微信扫描二维码并确认授权秘密花园',
+  AUTHORIZED: '微信授权成功，正在准备启动小程序…', PREPARING_PROFILE: '正在准备微信账号…',
+  STOPPING_APPLET: '正在关闭已有小程序…', WAITING_APPLET_EXIT: '正在等待旧小程序完全退出…',
+  STARTING_APPLET: '正在启动秘密花园小程序…', WAITING_GAME_INIT: '小程序已打开，正在等待游戏初始化…',
+  WAITING_GAME_TOKEN: '游戏已初始化，正在等待登录请求…',
+  LAUNCHING_APPLET: '正在启动秘密花园小程序…', WAITING_TOKEN: '小程序已启动，正在获取游戏 Token…',
+  TOKEN_READY: '已获取游戏 Token，正在同步账号…', COMPLETED: '授权完成',
+  AUTH_REQUIRED: '微信授权状态需重新确认，请点击刷新继续', EXPIRED: '授权操作已过期，请重新开始',
+  FAILED: '授权服务执行失败，请稍后重试',
+}[qrStatus.value] || '点击按钮获取授权二维码'))
 
 const gameName = (gameId) =>
-  gameOptions.find((game) => game.value === Number(gameId))?.text || '未知游戏'
+  gameLabel(gameId)
 
 const canBind = computed(
   () =>
-    form.userName.trim() !== '' &&
-    Number(form.gameId) > 0 &&
-    (editingIndex.value !== null || form.password.trim() !== ''),
+    Number(form.gameId) === 1 || (
+      form.userName.trim() !== '' &&
+      Number(form.gameId) > 0 &&
+      (editingIndex.value !== null || form.password.trim() !== '')
+    ),
 )
 
 // ---- API ----
@@ -228,6 +283,7 @@ const resetForm = () => {
   form.password = ''
   form.gameId = 2
   editingIndex.value = null
+  qrSessionId.value = ''; qrImageUrl.value = ''; qrExpiresAt.value = ''; qrStatus.value = ''; qrStatusMessage.value = ''
 }
 
 const switchToMainView = () => {
@@ -242,6 +298,38 @@ const switchToBindForm = () => {
 
 const selectGame = (gameId) => {
   form.gameId = Number(gameId)
+}
+
+const stopQrPolling = () => { if (qrTimer) { clearInterval(qrTimer); qrTimer = null } }
+const pollQrStatus = async () => {
+  if (!qrSessionId.value) return
+  try {
+    const res = await request({ url: `/user/secret-garden/bind-sessions/${qrSessionId.value}`, method: 'GET' })
+    if (res.code !== 200) return
+    const data = res.data || {}
+    qrStatus.value = data.status || ''
+    qrStatusMessage.value = data.statusMessage || ''
+    qrImageUrl.value = qrStatus.value === 'QR_READY' ? (data.qrImageUrl || '') : ''
+    const qrExpiry = data.qrExpiresAt || data.expiresAt
+    qrExpiresAt.value = qrStatus.value === 'QR_READY' && qrExpiry ? new Date(qrExpiry).toLocaleString() : ''
+    if (qrStatus.value === 'COMPLETED') { stopQrPolling(); await listAccounts(); showSheetToast('秘密花园绑定成功'); switchToMainView() }
+    if (['EXPIRED', 'FAILED'].includes(qrStatus.value)) {
+      stopQrPolling()
+      qrSessionId.value = ''
+    }
+  } catch { /* transient polling failure; next tick retries */ }
+}
+const startQrBinding = async () => {
+  try {
+    qrLoading.value = true; stopQrPolling()
+    const res = await request({ url: '/user/secret-garden/bind-sessions', method: 'POST', data: { targetAccountId: form.id || null } })
+    if (res.code !== 200 && res.code !== 202) throw new Error(res.remark || '授权服务不可用')
+    const data = res.data || {}; qrSessionId.value = data.sessionId; qrStatus.value = data.status || 'STARTING'
+    qrStatusMessage.value = data.statusMessage || ''
+    qrImageUrl.value = data.qrImageUrl || ''; const qrExpiry = data.qrExpiresAt || data.expiresAt
+    qrExpiresAt.value = qrExpiry ? new Date(qrExpiry).toLocaleString() : ''
+    qrTimer = setInterval(pollQrStatus, 1500); await pollQrStatus()
+  } catch (error) { showSheetToast(error.message || '授权服务不可用') } finally { qrLoading.value = false }
 }
 
 const editAccount = (index) => {
@@ -275,10 +363,33 @@ const unbindCurrentAccount = async () => {
 }
 
 const refreshCurrentAccount = async () => {
-  if (editingIndex.value === null) return
+  if (editingIndex.value === null || refreshing.value || isSecretGardenOperationActive.value) return
   const account = boundAccounts.value[editingIndex.value]
   try {
     refreshing.value = true
+    if (Number(form.gameId) === 1) {
+      stopQrPolling()
+      const refreshRes = await request({
+        url: `/user/secret-garden/bind-sessions/refresh/${account.id}`,
+        method: 'POST',
+      })
+      if (refreshRes.code !== 200 && refreshRes.code !== 202) {
+        throw new Error(refreshRes.remark || '刷新失败')
+      }
+      const data = refreshRes.data || {}
+      qrSessionId.value = data.sessionId || ''
+      qrStatus.value = data.status || 'STARTING'
+      qrStatusMessage.value = data.statusMessage || ''
+      qrImageUrl.value = data.qrImageUrl || ''
+      const qrExpiry = data.qrExpiresAt || data.expiresAt
+      qrExpiresAt.value = qrExpiry ? new Date(qrExpiry).toLocaleString() : ''
+      if (qrSessionId.value) {
+        qrTimer = setInterval(pollQrStatus, 1500)
+        await pollQrStatus()
+      }
+      showSheetToast('正在刷新账号 Token')
+      return
+    }
     const res = await request({
       url: '/user/bind',
       method: 'POST',
@@ -293,8 +404,8 @@ const refreshCurrentAccount = async () => {
       showSheetToast('刷新成功')
       emit('account-updated', { action: 'refresh' })
     } else showSheetToast(res.remark || '刷新失败')
-  } catch {
-    showSheetToast('网络异常')
+  } catch (error) {
+    showSheetToast(error?.message || '网络异常')
   } finally {
     refreshing.value = false
   }
@@ -332,6 +443,7 @@ const handleBind = async () => {
 // Sheet 关闭时重置
 watch(showSheet, (val) => {
   if (!val) {
+    stopQrPolling()
     isBinding.value = false
     refreshing.value = false
     resetForm()
@@ -521,6 +633,90 @@ defineExpose({ openSheet })
   font-family: -apple-system, 'PingFang SC', 'SF Pro Text', sans-serif;
 }
 
+/* ---- 秘密花园微信授权 ---- */
+.abs-qr-card {
+  margin-top: 16px;
+  padding: 18px 16px 16px;
+  border: 1px solid rgba(255, 103, 103, 0.12);
+  border-radius: 16px;
+  background:
+    linear-gradient(145deg, rgba(255, 246, 246, 0.96), rgba(255, 255, 255, 0.92));
+  box-shadow: 0 8px 26px rgba(255, 103, 103, 0.08);
+  text-align: center;
+}
+.abs-qr-title {
+  margin: 0;
+  color: #1d1d1f;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+.abs-qr-status {
+  margin: 8px 0 0;
+  color: #8e8e93;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.abs-qr-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(100%, 236px);
+  aspect-ratio: 1;
+  margin: 0 auto 12px;
+  padding: 8px;
+  border: 1px solid rgba(60, 60, 67, 0.08);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.06);
+}
+.abs-qr-image {
+  display: block;
+  width: 100%;
+  max-width: 220px;
+  height: auto;
+  aspect-ratio: 1;
+  object-fit: contain;
+  image-rendering: pixelated;
+}
+.abs-qr-instruction {
+  margin: 0 0 8px;
+  color: #1d1d1f;
+  font-size: 15px;
+  font-weight: 600;
+}
+.abs-qr-expiry {
+  margin: 0;
+  color: #8e8e93;
+  font-size: 12px;
+}
+.abs-text-action {
+  width: auto;
+  height: auto;
+  min-height: 34px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: #8e8e93;
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: none;
+}
+.abs-text-action:active { background: rgba(60, 60, 67, 0.06); }
+.abs-danger-action { color: #ff3b30; }
+.abs-secret-editor-actions {
+  margin-top: 16px;
+  text-align: center;
+}
+.abs-secret-editor-actions .abs-btn-primary {
+  margin-top: 0;
+}
+.abs-secret-editor-actions .abs-text-action {
+  margin-top: 8px;
+}
+
 /* ---- 表单标签 ---- */
 .abs-row-label-fixed {
   font-size: 16px;
@@ -690,6 +886,17 @@ defineExpose({ openSheet })
   }
   .abs-choice-value {
     color: #aeaeb2;
+  }
+  .abs-qr-card {
+    border-color: rgba(255, 103, 103, 0.18);
+    background: linear-gradient(145deg, rgba(62, 35, 39, 0.88), rgba(30, 30, 35, 0.9));
+  }
+  .abs-qr-title,
+  .abs-qr-instruction {
+    color: #f2f2f7;
+  }
+  .abs-qr-frame {
+    border-color: rgba(255, 255, 255, 0.08);
   }
   .abs-field {
     --van-field-input-color: #f2f2f7;

@@ -59,6 +59,7 @@ import request from '@/utils/request'
 const props = defineProps({
   autoExchange: { type: [Number, Boolean], default: 0 },
   sharingEnabled: { type: Boolean, default: true },
+  currentUserId: { type: [String, Number], default: '' },
 })
 
 defineEmits(['update:autoExchange'])
@@ -74,7 +75,8 @@ const submitting = ref(false)
 // 获取最新兑换码
 const fetchLatestCdKey = async () => {
   try {
-    const { data } = await request({ method: 'get', url: '/config/getCdKey' })
+    const params = props.currentUserId ? `?userId=${encodeURIComponent(props.currentUserId)}` : ''
+    const { data } = await request({ method: 'get', url: `/config/getCdKey${params}` })
     latestCdKey.value = data || ''
   } catch {
     latestCdKey.value = ''
@@ -91,7 +93,7 @@ const submitCode = async () => {
   try {
     const res = await request({
       method: 'post',
-      url: '/config/shareCdKey',
+      url: `/config/shareCdKey?userId=${encodeURIComponent(props.currentUserId)}`,
       data: { cdKey: codeInput.value.trim() },
     })
     showNotify({

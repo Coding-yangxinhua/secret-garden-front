@@ -91,7 +91,7 @@
       <div v-else class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">种植设置</div>
-          <div class="apple-cell-label">开启{{ [2, 4].includes(Number(currentUser.gameId)) ? '深海花园' : '我的花园世界' }}自动种植配置</div>
+          <div class="apple-cell-label">开启自动种植配置</div>
         </div>
         <div class="apple-cell-right">
           <van-switch
@@ -276,7 +276,7 @@
         </template>
       </div>
 
-      <!-- 深海花园星灵 / 我的花园世界花灵种植配置 -->
+      <!-- 深海花园及奇幻果园星灵种植配置 -->
       <div v-if="[2, 3].includes(Number(currentUser.gameId)) && localConfig.autoPlant == 5" class="plant-dashed-section">
         <div class="apple-sub-header">
           <app-icon name="gem-o" size="14" color="#86868B" />
@@ -699,7 +699,7 @@ const plantText = computed(() => {
 })
 
 const plantSpiritName = computed(() => {
-  return Number(props.currentUser.gameId) === 3 ? '花灵' : '星灵'
+  return '星灵'
 })
 
 const qualityPlantEnabled = computed({

@@ -261,6 +261,7 @@ import { showToast, showConfirmDialog } from 'vant'
 import request from '@/utils/request'
 import { unbindGameAccount } from '@/utils/accountUnbind'
 import { filterVisibleGames, isGameVisible } from '@/config/gameVisibility'
+import { GAME_CATALOG } from '@/config/gameCatalog'
 
 const emit = defineEmits(['account-updated'])
 
@@ -290,22 +291,14 @@ const newAccount = reactive({
 const boundAccounts = ref([])
 
 // 游戏/平台选项
-const rawGameOptions = [
-  { name: '秘密花园', value: 1 },
-  { name: '深海花园', value: 2 },
-  { name: '我的花园世界', value: 3 },
-  { name: '奇幻果园', value: 4 },
-]
+const rawGameOptions = GAME_CATALOG.map((game) => ({ name: game.name, value: game.id }))
 const gameOptions = filterVisibleGames(rawGameOptions)
 const rawPlatformOptions = [
   { name: 'IOS', value: 1 },
   { name: 'Android', value: 2 },
 ]
 
-const isMyGardenWorld = computed(() => Number(newAccount.gameId) === 3)
-const platformOptions = computed(() =>
-  isMyGardenWorld.value ? rawPlatformOptions.filter((p) => p.value === 1) : rawPlatformOptions,
-)
+const platformOptions = computed(() => rawPlatformOptions)
 
 const selectedGameName = computed(() => {
   if (!newAccount.gameId) return ''
@@ -381,7 +374,6 @@ const onGameSelect = (action) => {
     newAccount.gameId = action.value
     if (Number(action.value) === 3 && Number(newAccount.userType) !== 1) {
       newAccount.userType = 1
-      showToast('我的花园世界目前仅支持 iOS，已自动选择 IOS')
     }
   }
   showGamePicker.value = false
@@ -389,7 +381,6 @@ const onGameSelect = (action) => {
 const onPlatformSelect = (action) => {
   if (action.name !== '取消') {
     if (isMyGardenWorld.value && Number(action.value) !== 1) {
-      showToast('我的花园世界目前仅支持 iOS')
       showPlatformPicker.value = false
       return
     }
@@ -495,7 +486,6 @@ const handleBind = async () => {
     return
   }
   if (isMyGardenWorld.value && Number(newAccount.userType) !== 1) {
-    showToast('我的花园世界目前仅支持 iOS')
     return
   }
   try {

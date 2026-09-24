@@ -472,7 +472,6 @@ const otherUsers = computed(() => props.systemUser?.otherUsers || [])
 const gameLabels = Object.freeze({
   1: '秘密花园',
   2: '深海花园',
-  3: '我的花园世界',
   4: '奇幻果园',
 })
 

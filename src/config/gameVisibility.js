@@ -1,6 +1,4 @@
-export const MY_GARDEN_WORLD_GAME_ID = 3
-
-const hiddenGameIds = new Set([MY_GARDEN_WORLD_GAME_ID])
+const hiddenGameIds = new Set()
 
 export const isGameVisible = (gameId) => !hiddenGameIds.has(Number(gameId))
 

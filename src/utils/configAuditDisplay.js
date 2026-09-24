@@ -238,7 +238,7 @@ export const configChangeModule = (change, options = {}) => {
   const presentedModule = presenter?.module?.(change, options)
   if (presentedModule) return presentedModule
   if (change.path?.startsWith('config.quality.elves.')) {
-    return Number(options.gameId) === 3 ? '花灵种植' : '星灵种植'
+    return '星灵种植'
   }
   if (
     change.path === 'config.autoTradeOut'

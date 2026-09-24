@@ -489,7 +489,6 @@ import TestNodeConfig from '@/components/TestNodeConfig.vue'
 const games = [
   { id: 1, name: '秘密花园' },
   { id: 2, name: '深海花园' },
-  { id: 3, name: '我的花园世界' },
   { id: 4, name: '奇幻果园' },
 ]
 const nodeList = ref([])

@@ -228,8 +228,8 @@ watch(
 const userGameName = computed(() => (props.currentUser.gameId == 1 ? '客户' : '顾客'))
 const userOrderName = computed(() => (props.currentUser.gameId == 1 ? '鲜花' : '居民'))
 const orderMaxLimit = computed(() => (props.currentUser.gameId == 1 ? 1500 : 1200))
-const showCustomerOrder = computed(() => props.currentUser.gameId != 3)
-const showChallengeOrder = computed(() => props.currentUser.gameId != 3)
+const showCustomerOrder = computed(() => true)
+const showChallengeOrder = computed(() => true)
 
 // ==================== Sheet 弹窗状态 ====================
 const showCustomerSheet = ref(false)

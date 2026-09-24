@@ -111,7 +111,7 @@ const advancedStealDescription = (rule, { gameId, friends } = {}) => [
   listValues(rule?.type).includes('4') ? stealFriends(rule, { friends }) : null,
   stealQualities(rule),
   isPresent(rule?.stealCount) ? `摸花 ${rule.stealCount} 次` : null,
-  enabled(rule?.special) ? (Number(gameId) === 3 ? '摸花灵' : '摸星灵') : null,
+  enabled(rule?.special) ? '摸星灵' : null,
   enabled(rule?.unowned) ? '只摸未拥有鲜花' : null,
   status(stealEnabled(rule)),
 ].filter(Boolean).join(' · ')
@@ -153,7 +153,7 @@ const stealPresenter = createRuleCollectionPresenter({
         ),
         changedValue('摸花品质', stealQualities(before), stealQualities(after)),
         changedValue(
-          Number(gameId) === 3 ? '摸花灵' : '摸星灵',
+          '摸星灵',
           enabled(before?.special),
           enabled(after?.special),
           status,

@@ -129,7 +129,10 @@
             />
           </template>
           <template #exchangeCode>
-            <ExchangeCodeConfig v-model:autoExchange="config.autoExchange" />
+            <ExchangeCodeConfig
+              v-model:autoExchange="config.autoExchange"
+              :current-user-id="currentUserId"
+            />
           </template>
           <template #activity>
             <ActivityConfig

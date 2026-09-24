@@ -3,7 +3,7 @@ import { otherConfigMetadata } from './otherMetadata'
 const switchField = (module, label) => ({ module, label, type: 'switch' })
 const numberField = (module, label, unit) => ({ module, label, unit })
 
-const plantSpiritModule = ({ gameId } = {}) => (Number(gameId) === 3 ? '花灵种植' : '星灵种植')
+const plantSpiritModule = () => '星灵种植'
 const guildModule = ({ gameId } = {}) => (Number(gameId) === 1 ? '社团功能' : '公会功能')
 
 const DOMAIN_FIELDS = {
