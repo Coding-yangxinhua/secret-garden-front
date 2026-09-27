@@ -17,13 +17,39 @@
       ref="swipeAreaRef"
       class="swipe-area"
       :class="{ 'swipe-area-vertical': !isHorizontal }"
-      @pointerdown="onPointerDown"
-      @pointermove="onPointerMove"
-      @pointerup="onPointerEnd"
-      @pointercancel="onPointerCancel"
-      @click.capture="onClickCapture"
     >
+      <Swiper
+        v-if="isHorizontal"
+        ref="swiperRef"
+        class="swipe-track"
+        :initial-slide="currentIndex"
+        :speed="280"
+        :threshold="8"
+        :short-swipes="true"
+        :long-swipes-ratio="0.18"
+        :resistance-ratio="0.72"
+        :auto-height="true"
+        :watch-overflow="true"
+        :observer="true"
+        :observe-parents="true"
+        :no-swiping-selector="SWIPE_EXCLUSIVE_CONTROL_SELECTOR"
+        no-swiping-class="swiper-no-swiping"
+        :allow-touch-move="isHorizontal"
+        @swiper="onSwiperReady"
+        @slide-change="onSwiperSlideChange"
+        @touch-end="onSwiperTouchEnd"
+      >
+        <SwiperSlide
+          v-for="module in moduleList"
+          :key="module.key"
+          :data-page-key="module.key"
+          class="swipe-page"
+        >
+          <slot :name="module.key" :module="module" />
+        </SwiperSlide>
+      </Swiper>
       <div
+        v-else
         ref="swipeTrackRef"
         class="swipe-track"
         :class="{ 'swipe-track-vertical': !isHorizontal }"
@@ -46,6 +72,8 @@
 
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+import { Swiper, SwiperSlide } from 'swiper/vue'
+import 'swiper/css'
 
 const props = defineProps({
   modelValue: { type: String, default: 'enable' },
@@ -56,13 +84,6 @@ const props = defineProps({
 
 const emit = defineEmits(['update:modelValue', 'update:direction'])
 
-const AXIS_THRESHOLD_PX = 6
-const DISTANCE_THRESHOLD_RATIO = 0.12
-const MIN_DISTANCE_THRESHOLD_PX = 32
-const VELOCITY_HISTORY_MS = 60
-const VELOCITY_SAMPLE_COUNT = 12
-const MOMENTUM_DECELERATION_RATE = 0.998
-const SPRING_OMEGA = 18
 const READING_ANCHOR_TOLERANCE_PX = 2
 const SWIPE_EXCLUSIVE_CONTROL_SELECTOR = [
   'input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"])',
@@ -76,31 +97,17 @@ const SWIPE_EXCLUSIVE_CONTROL_SELECTOR = [
 
 const swipeAreaRef = ref(null)
 const swipeTrackRef = ref(null)
-const isAnimating = ref(false)
+const swiperRef = ref(null)
+const swiperInstance = ref(null)
 const pageRefMap = new Map()
 
 let resizeObserver = null
 let layoutResizeObserver = null
 let heightFrame = 0
-let animationFrame = 0
-let gestureFrame = 0
 let verticalScrollFrame = 0
 let verticalScrollSettleTimer = 0
-let animationToken = 0
-let presentationX = 0
-let visiblePageIndexes = new Set()
 let observedModuleKey = null
 let verticalNavigationTarget = null
-let activePointerId = null
-let tracking = false
-let axis = null
-let startX = 0
-let startY = 0
-let startPresentationX = 0
-let gestureWidth = 0
-let pendingPresentationX = null
-let suppressClickUntil = 0
-const velocitySamples = []
 
 const moduleList = computed(() => {
   if (!props.gameId) return []
@@ -127,279 +134,28 @@ const trackStyle = computed(() => {
 
 const prefersReducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-function getAreaWidth() {
-  return swipeAreaRef.value?.clientWidth || window.innerWidth
-}
-
-function setVisiblePageIndexes(indexes) {
-  if (!isHorizontal.value) {
-    visiblePageIndexes = new Set()
-    for (const page of pageRefMap.values()) {
-      page.style.display = ''
-      page.style.transform = ''
-      page.style.willChange = ''
-    }
-    return
-  }
-
-  const pageCount = moduleList.value.length
-  visiblePageIndexes = new Set(
-    indexes.filter((index) => Number.isInteger(index) && index >= 0 && index < pageCount),
-  )
-  moduleList.value.forEach((module, index) => {
-    const page = pageRefMap.get(module.key)
-    if (!page) return
-    const visible = visiblePageIndexes.has(index)
-    page.style.display = visible ? 'block' : 'none'
-    page.style.willChange = visible ? 'transform' : ''
-    if (!visible) page.style.transform = ''
-  })
-}
-
-function setVisibleWindow(centerIndex) {
-  setVisiblePageIndexes([centerIndex - 1, centerIndex, centerIndex + 1])
-}
-
-function showTransitionPages(targetIndex) {
-  const width = getAreaWidth()
-  const sourceIndex = width > 0
-    ? Math.max(0, Math.min(moduleList.value.length - 1, Math.round(-presentationX / width)))
-    : currentIndex.value
-  setVisiblePageIndexes([sourceIndex, targetIndex])
-}
-
-function applyPresentationX(value) {
-  presentationX = value
-  if (!isHorizontal.value) return
-  const width = getAreaWidth()
-  for (const index of visiblePageIndexes) {
-    const module = moduleList.value[index]
-    const page = module ? pageRefMap.get(module.key) : null
-    if (page) page.style.transform = `translate3d(${index * width + value}px, 0, 0)`
-  }
-}
-
-function schedulePresentationX(value) {
-  pendingPresentationX = value
-  if (gestureFrame) return
-  gestureFrame = requestAnimationFrame(() => {
-    gestureFrame = 0
-    const nextX = pendingPresentationX
-    pendingPresentationX = null
-    if (nextX != null) applyPresentationX(nextX)
-  })
-}
-
-function flushPresentationX() {
-  if (gestureFrame) cancelAnimationFrame(gestureFrame)
-  gestureFrame = 0
-  const nextX = pendingPresentationX
-  pendingPresentationX = null
-  if (nextX != null) applyPresentationX(nextX)
-}
-
-function cancelSpring() {
-  animationToken += 1
-  if (animationFrame) cancelAnimationFrame(animationFrame)
-  animationFrame = 0
-  isAnimating.value = false
-}
-
-function springTo(targetX, initialVelocityPxMs = 0, onComplete) {
-  flushPresentationX()
-  cancelSpring()
-  const fromX = presentationX
-  if (prefersReducedMotion() || Math.abs(targetX - fromX) < 0.5) {
-    applyPresentationX(targetX)
-    onComplete?.()
-    return
-  }
-
-  const token = ++animationToken
-  const startedAt = performance.now()
-  const delta = fromX - targetX
-  const initialVelocity = initialVelocityPxMs * 1000
-  const coefficient = initialVelocity + SPRING_OMEGA * delta
-  isAnimating.value = true
-
-  const tick = (now) => {
-    if (token !== animationToken) return
-    const elapsed = Math.min((now - startedAt) / 1000, 0.55)
-    const decay = Math.exp(-SPRING_OMEGA * elapsed)
-    const value = targetX + (delta + coefficient * elapsed) * decay
-    const velocity = (initialVelocity - SPRING_OMEGA * coefficient * elapsed) * decay
-    applyPresentationX(value)
-
-    if ((Math.abs(value - targetX) < 0.35 && Math.abs(velocity) < 3) || elapsed >= 0.55) {
-      applyPresentationX(targetX)
-      animationFrame = 0
-      isAnimating.value = false
-      onComplete?.()
-      return
-    }
-    animationFrame = requestAnimationFrame(tick)
-  }
-
-  animationFrame = requestAnimationFrame(tick)
-}
-
-function rubberBand(distance, dimension) {
-  const constant = 0.55
-  return (distance * dimension * constant) / (dimension + constant * Math.abs(distance))
-}
-
-function recordPointerSample(pointerX, now) {
-  velocitySamples.push({ x: pointerX, time: now })
-  const cutoff = now - VELOCITY_HISTORY_MS
-  while (velocitySamples.length > 2 && velocitySamples[1].time < cutoff) {
-    velocitySamples.shift()
-  }
-  if (velocitySamples.length > VELOCITY_SAMPLE_COUNT) velocitySamples.shift()
-}
-
-function getReleaseVelocity() {
-  if (velocitySamples.length < 2) return 0
-  const first = velocitySamples[0]
-  const last = velocitySamples[velocitySamples.length - 1]
-  const elapsed = last.time - first.time
-  return elapsed > 0 ? (last.x - first.x) / elapsed : 0
-}
-
-function projectVelocity(velocityPxMs) {
-  return velocityPxMs * MOMENTUM_DECELERATION_RATE / (1 - MOMENTUM_DECELERATION_RATE)
-}
-
-function settleToCurrentPage(initialVelocityPxMs = 0) {
-  showTransitionPages(currentIndex.value)
-  springTo(-currentIndex.value * getAreaWidth(), initialVelocityPxMs, () => {
-    setVisibleWindow(currentIndex.value)
-    applyPresentationX(presentationX)
+function onSwiperReady(swiper) {
+  swiperInstance.value = swiper
+  swiper.slideTo(currentIndex.value, 0)
+  nextTick(() => {
     observeCurrentPage()
     updateSwipeAreaHeight()
   })
 }
 
-function isPrimaryPointer(event) {
-  return event.isPrimary !== false && (event.pointerType !== 'mouse' || event.button === 0)
+function onSwiperTouchEnd() {
+  nextTick(() => updateSwipeAreaHeight())
 }
 
-function requiresExclusivePointer(target) {
-  return target instanceof Element && Boolean(target.closest(SWIPE_EXCLUSIVE_CONTROL_SELECTOR))
-}
-
-function onPointerDown(event) {
-  if (!isHorizontal.value || !isPrimaryPointer(event) || requiresExclusivePointer(event.target)) return
-  cancelSpring()
-  const width = getAreaWidth()
-  const visualIndex = width > 0
-    ? Math.max(0, Math.min(moduleList.value.length - 1, Math.round(-presentationX / width)))
-    : currentIndex.value
-  setVisibleWindow(visualIndex)
-  applyPresentationX(presentationX)
-  activePointerId = event.pointerId
-  tracking = true
-  axis = null
-  startX = event.clientX
-  startY = event.clientY
-  startPresentationX = presentationX
-  gestureWidth = getAreaWidth()
-  velocitySamples.length = 0
-  recordPointerSample(event.clientX, performance.now())
-}
-
-function onPointerMove(event) {
-  if (!tracking || event.pointerId !== activePointerId) return
-  const deltaX = event.clientX - startX
-  const deltaY = event.clientY - startY
-  const now = performance.now()
-  recordPointerSample(event.clientX, now)
-
-  if (!axis && Math.hypot(deltaX, deltaY) >= AXIS_THRESHOLD_PX) {
-    axis = Math.abs(deltaX) > Math.abs(deltaY) ? 'horizontal' : 'vertical'
-    if (axis === 'vertical') {
-      tracking = false
-      activePointerId = null
-      if (swipeAreaRef.value?.hasPointerCapture?.(event.pointerId)) {
-        swipeAreaRef.value.releasePointerCapture(event.pointerId)
-      }
-      settleToCurrentPage()
-      return
-    }
-    swipeAreaRef.value?.setPointerCapture?.(event.pointerId)
-  }
-  if (axis !== 'horizontal') return
-
-  event.preventDefault()
-  const width = gestureWidth
-  let nextX = startPresentationX + deltaX
-  const firstPageX = 0
-  const lastPageX = -(moduleList.value.length - 1) * width
-
-  if (nextX > firstPageX) nextX = rubberBand(nextX - firstPageX, width) + firstPageX
-  if (nextX < lastPageX) nextX = lastPageX + rubberBand(nextX - lastPageX, width)
-
-  schedulePresentationX(nextX)
-}
-
-function onPointerEnd(event) {
-  if (!tracking || event.pointerId !== activePointerId) return
-  flushPresentationX()
-  tracking = false
-  activePointerId = null
-  if (swipeAreaRef.value?.hasPointerCapture?.(event.pointerId)) {
-    swipeAreaRef.value.releasePointerCapture(event.pointerId)
-  }
-
-  if (axis !== 'horizontal') {
-    settleToCurrentPage()
-    return
-  }
-  const now = performance.now()
-  recordPointerSample(event.clientX, now)
-  suppressClickUntil = now + 400
-  const width = gestureWidth
-  const index = currentIndex.value
-  const pageX = -index * width
-  const draggedDistance = presentationX - pageX
-  const releaseVelocity = getReleaseVelocity()
-  const projectedDistance = draggedDistance + projectVelocity(releaseVelocity)
-  const threshold = Math.max(width * DISTANCE_THRESHOLD_RATIO, MIN_DISTANCE_THRESHOLD_PX)
-  let targetIndex = index
-
-  if (Math.abs(projectedDistance) > threshold) {
-    targetIndex += projectedDistance < 0 ? 1 : -1
-  }
-  targetIndex = Math.max(0, Math.min(moduleList.value.length - 1, targetIndex))
-
-  const targetModule = moduleList.value[targetIndex]
-  if (targetModule && targetModule.key !== props.modelValue) {
-    emit('update:modelValue', targetModule.key)
-  }
-  showTransitionPages(targetIndex)
-  springTo(-targetIndex * width, releaseVelocity, () => {
-    setVisibleWindow(targetIndex)
-    applyPresentationX(presentationX)
+function onSwiperSlideChange(swiper) {
+  const module = moduleList.value[swiper.activeIndex]
+  if (!module || module.key === props.modelValue) return
+  observedModuleKey = module.key
+  emit('update:modelValue', module.key)
+  nextTick(() => {
     observeCurrentPage()
     updateSwipeAreaHeight()
   })
-}
-
-function onPointerCancel(event) {
-  if (!tracking || event.pointerId !== activePointerId) return
-  flushPresentationX()
-  tracking = false
-  activePointerId = null
-  if (swipeAreaRef.value?.hasPointerCapture?.(event.pointerId)) {
-    swipeAreaRef.value.releasePointerCapture(event.pointerId)
-  }
-  settleToCurrentPage()
-}
-
-function onClickCapture(event) {
-  if (performance.now() >= suppressClickUntil) return
-  suppressClickUntil = 0
-  event.preventDefault()
-  event.stopPropagation()
 }
 
 function swipeToModule(index) {
@@ -412,15 +168,7 @@ function swipeToModule(index) {
     return
   }
 
-  cancelSpring()
-  emit('update:modelValue', module.key)
-  showTransitionPages(index)
-  springTo(-index * getAreaWidth(), 0, () => {
-    setVisibleWindow(index)
-    applyPresentationX(presentationX)
-    observeCurrentPage()
-    updateSwipeAreaHeight()
-  })
+  swiperInstance.value?.slideTo(index)
 }
 
 function getStickyTopOffset() {
@@ -542,18 +290,17 @@ function updateSwipeAreaHeight() {
     if (swipeTrackRef.value) swipeTrackRef.value.style.height = ''
     return
   }
-  if (tracking) return
   if (heightFrame) cancelAnimationFrame(heightFrame)
   heightFrame = requestAnimationFrame(() => {
     heightFrame = 0
     const area = swipeAreaRef.value
-    const track = swipeTrackRef.value
-    const page = pageRefMap.get(props.modelValue)
-    if (!area || !track || !page) return
-    if (page.style.display === 'none') return
-    const height = `${Math.max(page.scrollHeight, getWorkingAreaMinimumHeight(area))}px`
-    area.style.height = height
-    track.style.height = height
+    const swiper = swiperInstance.value
+    const page = swiper?.slides?.[currentIndex.value]
+    if (!area || !swiper || !page) return
+    const height = Math.max(page.scrollHeight, getWorkingAreaMinimumHeight(area))
+    swiper.wrapperEl.style.height = `${height}px`
+    swiper.el.style.height = `${height}px`
+    area.style.height = `${height}px`
   })
 }
 
@@ -564,22 +311,8 @@ function observeCurrentPage() {
 }
 
 function syncToCurrentIndex(animate = false) {
-  if (!isHorizontal.value || tracking) return
-  const targetX = -currentIndex.value * getAreaWidth()
-  if (animate) {
-    showTransitionPages(currentIndex.value)
-    springTo(targetX, 0, () => {
-      setVisibleWindow(currentIndex.value)
-      applyPresentationX(presentationX)
-      observeCurrentPage()
-      updateSwipeAreaHeight()
-    })
-  }
-  else {
-    cancelSpring()
-    setVisibleWindow(currentIndex.value)
-    applyPresentationX(targetX)
-  }
+  if (!isHorizontal.value || !swiperInstance.value) return
+  swiperInstance.value.slideTo(currentIndex.value, animate ? undefined : 0)
 }
 
 function onWindowResize() {
@@ -593,7 +326,7 @@ watch(
     nextTick(() => {
       if (observedModuleKey === props.modelValue) {
         observedModuleKey = null
-      } else if (isHorizontal.value && !isAnimating.value && !tracking) {
+      } else if (isHorizontal.value) {
         syncToCurrentIndex(true)
       } else if (!isHorizontal.value && verticalNavigationTarget !== props.modelValue) {
         navigateVerticallyToModule(props.modelValue)
@@ -607,14 +340,13 @@ watch(
 watch(
   () => props.direction,
   () => {
-    cancelSpring()
+    swiperInstance.value?.update()
     verticalNavigationTarget = null
     if (verticalScrollSettleTimer) clearTimeout(verticalScrollSettleTimer)
     verticalScrollSettleTimer = 0
     nextTick(() => {
       if (isHorizontal.value) syncToCurrentIndex(false)
       else {
-        setVisiblePageIndexes([])
         navigateVerticallyToModule(props.modelValue, 'auto')
       }
       observeCurrentPage()
@@ -623,7 +355,10 @@ watch(
   },
 )
 
-watch(moduleList, () => nextTick(() => syncToCurrentIndex(false)))
+watch(moduleList, () => nextTick(() => {
+  swiperInstance.value?.update()
+  syncToCurrentIndex(false)
+}))
 
 onMounted(() => {
   resizeObserver = new ResizeObserver(() => updateSwipeAreaHeight())
@@ -647,11 +382,9 @@ onMounted(() => {
 })
 
 onUnmounted(() => {
-  cancelSpring()
   resizeObserver?.disconnect()
   layoutResizeObserver?.disconnect()
   if (heightFrame) cancelAnimationFrame(heightFrame)
-  if (gestureFrame) cancelAnimationFrame(gestureFrame)
   if (verticalScrollFrame) cancelAnimationFrame(verticalScrollFrame)
   if (verticalScrollSettleTimer) clearTimeout(verticalScrollSettleTimer)
   window.removeEventListener('resize', onWindowResize)
@@ -678,8 +411,8 @@ onUnmounted(() => {
 }
 
 .swipe-track {
-  position: relative;
   width: 100%;
+  height: 100%;
 }
 
 .swipe-track-vertical {
@@ -688,15 +421,20 @@ onUnmounted(() => {
 }
 
 .swipe-page {
-  display: none;
-  position: absolute;
-  top: 0;
-  left: 0;
   width: 100%;
   min-width: 0;
   min-height: 0;
   box-sizing: border-box;
   padding: 0 8px;
+}
+
+.swipe-track :deep(.swiper-wrapper) {
+  align-items: flex-start;
+}
+
+.swipe-track :deep(.swiper-slide) {
+  height: auto;
+  min-height: 100%;
 }
 
 .swipe-page-vertical {
