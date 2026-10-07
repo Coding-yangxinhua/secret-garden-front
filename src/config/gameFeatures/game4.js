@@ -25,4 +25,11 @@ export default {
     hd1009: { title: '御敌守玉', describe: '自动完成守玉任务' },
     hd3003: { title: '采药济将', describe: '自动完成活动任务' },
   },
+  plant: { autoPlant: { title: '自动种植' }, autoHarvest: { title: '自动收获' }, quality: { title: '品质种植' }, periods: { title: '定时种植' } },
+  order: { autoComplete: { title: '自动完成订单' }, autoSale: { title: '自动售卖订单' }, clothOrderMaxNum: { title: '布料订单' }, materialOrderMaxNum: { title: '材料订单' }, autoChallenge: { title: '挑战订单' } },
+  steal: { autoSteal: { title: '自动摸花/爬架' }, steals: { title: '摸花规则' } },
+  shop: { autoTradeOut: { title: '自动出售' }, autoTradeIn: { title: '自动收购' } },
+  guild: { clubPlant: { title: '公会种植' }, clubShare: { title: '公会分享' }, autoGuildAd: { title: '视频建设' }, autoHelp: { title: '公会协助' }, hd54: { title: '公会红包' }, autoRace: { title: '公会竞赛' }, race: { title: '竞赛配置' } },
+  ad: { water: { title: '水滴' }, pearl: { title: '珍珠' }, land: { title: '土地' }, autoStory: { title: '主线剧情' }, autoShopAd: { title: '免费钻石礼包' }, autoAdExpired: { title: '视频双倍' }, autoLike: { title: '排行榜点赞' }, autoMail: { title: '邮件奖励' }, autoSign: { title: '每日签到' }, autoWelfare: { title: '深海寻宝' }, autoRandEvent: { title: '随机小动物互动' }, autoShare: { title: '自动分享' }, autoFosterAd: { title: '培育广告加速' }, antoAntiFraud: { title: '反诈骗奖励' }, autoBox: { title: '宝箱奖励' } },
+  other: { flowerUp: { title: '自动鲜花升级' }, palace: { title: '自动皇室特供' }, autoRob: { title: '自动雇佣' }, flowerShare: { title: '花艺分享领取' }, elves: { title: '星灵派遣' }, foster: { title: '自动鲜花培育' }, hd12: { title: '花之密令' }, task: { title: '自动任务' }, autoSell: { title: '售卖花艺' }, autoPet: { title: '自动喂养宠物' }, autoOpenLand: { title: '自动开土地' }, betterGame: { title: '更好的游戏' } },
 }
