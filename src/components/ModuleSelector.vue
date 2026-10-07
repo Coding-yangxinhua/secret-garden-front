@@ -56,6 +56,7 @@ import CuteIcon from './CuteIcon.vue'
 import ModernSheet from './ModernSheet.vue'
 import { filterVisibleGameIds } from '@/config/gameVisibility'
 import { MODULE_GAME_IDS } from '@/config/moduleAvailability'
+import { getGameModule, hasGameFeature } from '@/config/gameFeatures'
 import { getSavedSwipeDirection, SWIPE_DIRECTION_STORAGE_KEY } from '@/utils/swipeNavigation'
 
 const STORAGE_KEY = 'currentSelectedModule'
@@ -262,7 +263,13 @@ const moduleDefs = [
 const allModuleDefs = computed(() =>
   moduleDefs.map((moduleDef) => ({
     ...moduleDef,
-    gameId: filterVisibleGameIds(moduleDef.gameId),
+    label: getGameModule(props.gameId, moduleDef.key)?.title || moduleDef.label,
+    gameId:
+      moduleDef.key === 'configImport'
+        ? filterVisibleGameIds(moduleDef.gameId)
+        : hasGameFeature(props.gameId, `modules.${moduleDef.key}`)
+          ? [props.gameId]
+          : [],
   })),
 )
 

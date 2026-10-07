@@ -1,0 +1,28 @@
+export default {
+  modules: {
+    enable: { title: '启用配置' },
+    plant: { title: '自动种植' },
+    order: { title: '订单管理' },
+    steal: { title: '摸花/爬架管理' },
+    shop: { title: '店铺管理' },
+    guild: { title: '公会配置' },
+    exchangeCode: { title: '兑换码' },
+    activity: { title: '活动配置' },
+    autoAd: { title: '自动广告' },
+    other: { title: '其他配置' },
+  },
+  activity: {
+    hd13: { title: '奇芳争艳', describe: '自动点赞、领取任务奖励' },
+    hd17: { title: '花绣时光', describe: '自动领取已完成的任务' },
+    hd22: { title: '百花辑录', describe: '百花辑录活动自动配置' },
+    hd23: { title: '镶芳聚华', describe: '镶芳聚华活动自动配置' },
+    hd24: { title: '花香茶韵', describe: '自动消消乐' },
+    hd50: { title: '赏花大会', describe: '自动完成赏花大会任务' },
+    hd54: { title: '公会红包', describe: '自动领取公会红包' },
+    hd63: { title: '深海大赢家', describe: '达标后自动领奖并开启下一关' },
+    hd68: { title: '寻芳之旅', describe: '自动领取奖励并完成活动任务' },
+    hd69: { title: '果叽农场', describe: '自动施肥' },
+    hd1009: { title: '御敌守玉', describe: '自动完成守玉任务' },
+    hd3003: { title: '采药济将', describe: '自动完成活动任务' },
+  },
+}

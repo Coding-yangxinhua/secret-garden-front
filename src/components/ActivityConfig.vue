@@ -1,15 +1,15 @@
 <template>
-  <div class="activity-config-card apple-card" v-if="[2, 4].includes(Number(user.gameId))">
+  <div class="activity-config-card apple-card" v-if="user && hasActivityFeatures(user.gameId)">
     <div class="apple-card-header">
       <cute-icon name="calendar-heart" size="20" color="#ff6767" />
       <span class="apple-card-title">活动管理</span>
     </div>
     <div class="apple-card-content">
       <!-- ==================== 花绣时光 hd17 ==================== -->
-      <div class="apple-cell">
+      <div v-if="activityMeta('hd17')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">花绣时光</div>
-          <div class="apple-cell-label">自动领取已完成的任务</div>
+          <div class="apple-cell-title">{{ activityTitle('hd17') }}</div>
+          <div class="apple-cell-label">{{ activityDescribe('hd17') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch :disabled="!config" v-model="localConfig.activity.hd17.status" size="22"
@@ -18,7 +18,7 @@
           />
         </div>
       </div>
-      <div v-show="localConfig.activity.hd17.status" class="apple-sub-section apple-indent">
+      <div v-show="activityMeta('hd17') && localConfig.activity.hd17.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
           <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
@@ -128,9 +128,9 @@
       </div>
 
       <!-- ==================== 花香茶韵 hd24 ==================== -->
-      <div class="apple-cell">
+      <div v-if="activityMeta('hd24')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">花香茶韵</div>
+          <div class="apple-cell-title">{{ activityTitle('hd24') }}</div>
           <div class="apple-cell-label">自动消消乐</div>
         </div>
         <div class="apple-cell-right">
@@ -140,7 +140,7 @@
           />
         </div>
       </div>
-      <div v-show="localConfig.activity.hd24.status" class="apple-sub-section apple-indent">
+      <div v-show="activityMeta('hd24') && localConfig.activity.hd24.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
           <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
@@ -197,9 +197,9 @@
       </div>
 
       <!-- ==================== 镶芳聚华 hd23 ==================== -->
-      <div class="apple-cell">
+      <div v-if="activityMeta('hd23')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">镶芳聚华</div>
+          <div class="apple-cell-title">{{ activityTitle('hd23') }}</div>
           <div class="apple-cell-label">镶芳聚华活动自动配置</div>
         </div>
         <div class="apple-cell-right">
@@ -209,7 +209,7 @@
           />
         </div>
       </div>
-      <div v-show="localConfig.activity.hd23.status" class="apple-sub-section apple-indent">
+      <div v-show="activityMeta('hd23') && localConfig.activity.hd23.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
           <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
@@ -238,7 +238,7 @@
             <div class="apple-cell-label">选择需要上架的花艺</div>
           </div>
           <div class="apple-cell-right" style="max-width: 270px">
-            <ArrangeSelect :gameId="2" v-model="localConfig.activity.hd23.arrangeId" />
+            <ArrangeSelect :gameId="user.gameId" v-model="localConfig.activity.hd23.arrangeId" />
           </div>
         </div>
 
@@ -278,9 +278,9 @@
       </div>
 
       <!-- ==================== 百花辑录 hd22 ==================== -->
-      <div class="apple-cell">
+      <div v-if="activityMeta('hd22')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">百花辑录</div>
+          <div class="apple-cell-title">{{ activityTitle('hd22') }}</div>
           <div class="apple-cell-label">百花辑录活动自动配置</div>
         </div>
         <div class="apple-cell-right">
@@ -290,7 +290,7 @@
           />
         </div>
       </div>
-      <div v-show="localConfig.activity.hd22.status" class="apple-sub-section apple-indent">
+      <div v-show="activityMeta('hd22') && localConfig.activity.hd22.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
           <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
@@ -332,9 +332,9 @@
       </div>
 
       <!-- ==================== 深海大赢家 hd63 ==================== -->
-      <div class="apple-cell">
+      <div v-if="activityMeta('hd63')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">深海大赢家</div>
+          <div class="apple-cell-title">{{ activityTitle('hd63') }}</div>
           <div class="apple-cell-label">达标后自动领奖并开启下一关</div>
         </div>
         <div class="apple-cell-right">
@@ -346,9 +346,9 @@
       </div>
 
       <!-- ==================== 奇芳争艳 hd13 ==================== -->
-      <div class="apple-cell">
+      <div v-if="activityMeta('hd13')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">奇芳争艳</div>
+          <div class="apple-cell-title">{{ activityTitle('hd13') }}</div>
           <div class="apple-cell-label">自动点赞、领取任务奖励</div>
         </div>
         <div class="apple-cell-right">
@@ -358,7 +358,7 @@
           />
         </div>
       </div>
-       <div v-show="localConfig.activity.hd13.status" class="apple-sub-section apple-indent">
+       <div v-show="activityMeta('hd13') && localConfig.activity.hd13.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
           <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
@@ -383,9 +383,9 @@
       </div>
 
       <!-- ==================== 赏花大会 hd50 ==================== -->
-      <div class="apple-cell">
+      <div v-if="activityMeta('hd50')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">赏花大会</div>
+          <div class="apple-cell-title">{{ activityTitle('hd50') }}</div>
           <div class="apple-cell-label">自动完成与提交</div>
         </div>
         <div class="apple-cell-right">
@@ -395,7 +395,7 @@
           />
         </div>
       </div>
-      <div v-show="localConfig.activity.hd50.status" class="apple-sub-section apple-indent">
+      <div v-show="activityMeta('hd50') && localConfig.activity.hd50.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
           <app-icon name="list-o" size="14" color="#86868B" />
           <span>大赛委托</span>
@@ -537,9 +537,9 @@
       </div>
 
       <!-- ==================== 果叽农场 hd69 ==================== -->
-      <div class="apple-cell">
+      <div v-if="activityMeta('hd69')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">果叽农场</div>
+          <div class="apple-cell-title">{{ activityTitle('hd69') }}</div>
           <div class="apple-cell-label">自动看广告，领取奖励</div>
         </div>
         <div class="apple-cell-right">
@@ -549,7 +549,7 @@
           />
         </div>
       </div>
-      <div v-show="localConfig.activity.hd69.status" class="apple-sub-section apple-indent">
+      <div v-show="activityMeta('hd69') && localConfig.activity.hd69.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
           <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
@@ -574,9 +574,9 @@
       </div>
 
       <!-- ==================== 寻芳之旅 hd68 ==================== -->
-      <div class="apple-cell">
+      <div v-if="activityMeta('hd68')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">寻芳之旅</div>
+          <div class="apple-cell-title">{{ activityTitle('hd68') }}</div>
           <div class="apple-cell-label">自动派遣与宝箱领取</div>
         </div>
         <div class="apple-cell-right">
@@ -589,7 +589,7 @@
           />
         </div>
       </div>
-      <div v-show="localConfig.activity.hd68.status" class="apple-sub-section apple-indent">
+      <div v-show="activityMeta('hd68') && localConfig.activity.hd68.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
           <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
@@ -645,9 +645,9 @@
       </div>
 
       <!-- ==================== 采药济将 hd3003 ==================== -->
-      <div class="apple-cell">
+      <div v-if="activityMeta('hd3003')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">采药济将</div>
+          <div class="apple-cell-title">{{ activityTitle('hd3003') }}</div>
           <div class="apple-cell-label">自动领水、疗伤，并领取达标奖励</div>
         </div>
         <div class="apple-cell-right">
@@ -662,9 +662,9 @@
       </div>
 
       <!-- ==================== 御敌守玉 hd1009 ==================== -->
-      <div class="apple-cell">
+      <div v-if="activityMeta('hd1009')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">御敌守玉</div>
+          <div class="apple-cell-title">{{ activityTitle('hd1009') }}</div>
           <div class="apple-cell-label">自动攻击，领取阶段与拼图奖励</div>
         </div>
         <div class="apple-cell-right">
@@ -677,7 +677,7 @@
           />
         </div>
       </div>
-      <div v-show="localConfig.activity.hd1009.status" class="apple-sub-section apple-indent">
+      <div v-show="activityMeta('hd1009') && localConfig.activity.hd1009.status" class="apple-sub-section apple-indent">
         <div class="apple-sub-header">
           <app-icon name="setting-o" size="14" color="#86868B" />
           <span>详细配置</span>
@@ -744,12 +744,18 @@ import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
 import ArrangeSelect from './ArrangeSelect.vue'
 import RaceTaskSelector from './RaceTaskSelector.vue'
 import QualityColorSelector from './QualityColorSelector.vue'
+import { getGameActivity, getGameFeatures } from '@/config/gameFeatures'
 
 const props = defineProps({
   user: { type: Object, required: true },
   config: { type: Object, required: true },
   expandStates: { type: Object, required: true },
 })
+
+const activityMeta = (key) => getGameActivity(props.user?.gameId, key)
+const activityTitle = (key) => activityMeta(key)?.title || `活动 ${key.replace(/^hd/, '')}`
+const activityDescribe = (key) => activityMeta(key)?.describe || ''
+const hasActivityFeatures = (gameId) => Object.keys(getGameFeatures(gameId)?.activity || {}).length > 0
 
 const normalTaskList = [
   { id: 20009, title: '居民订单' },

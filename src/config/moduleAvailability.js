@@ -1,14 +1,14 @@
-export const MODULE_GAME_IDS = Object.freeze({
-  enable: [1, 2, 3, 4],
-  plant: [1, 2, 3, 4],
-  order: [1, 2, 3, 4],
-  alt: [1],
-  stealFlower: [1],
-  steal: [2, 4],
-  shop: [1, 2, 4],
-  guild: [1, 2, 4],
-  exchangeCode: [2, 4],
-  activity: [2, 4],
-  autoAd: [2, 3, 4],
-  other: [1, 2, 4],
-})
+import { GAME_FEATURES } from './gameFeatures'
+
+export const MODULE_GAME_IDS = Object.freeze(
+  Object.fromEntries(
+    [...new Set(Object.values(GAME_FEATURES).flatMap((game) => Object.keys(game.modules || {})))].map(
+      (moduleKey) => [
+        moduleKey,
+        Object.entries(GAME_FEATURES)
+          .filter(([, game]) => game.modules?.[moduleKey])
+          .map(([gameId]) => Number(gameId)),
+      ],
+    ),
+  ),
+)

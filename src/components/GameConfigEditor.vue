@@ -121,8 +121,8 @@
 <script setup>
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import flowerUtil from '@/utils/flowerUtil'
-import { filterVisibleGameIds } from '@/config/gameVisibility'
 import { MODULE_GAME_IDS } from '@/config/moduleAvailability'
+import { getGameModule, hasGameFeature } from '@/config/gameFeatures'
 import SwipeModule from '@/components/SwipeModule.vue'
 import { getSavedSwipeDirection } from '@/utils/swipeNavigation'
 
@@ -239,7 +239,13 @@ const moduleDefs = [
   { key: 'other', label: '其他配置', gameId: MODULE_GAME_IDS.other },
 ]
 const visibleModules = computed(() =>
-  moduleDefs.map((module) => ({ ...module, gameId: filterVisibleGameIds(module.gameId) })),
+  moduleDefs.map((module) => ({
+    ...module,
+    label: getGameModule(currentUser.value?.gameId, module.key)?.title || module.label,
+    gameId: hasGameFeature(currentUser.value?.gameId, `modules.${module.key}`)
+      ? [Number(currentUser.value?.gameId)]
+      : [],
+  })),
 )
 const modulesForGame = computed(() =>
   visibleModules.value.filter((module) => module.gameId.includes(Number(currentUser.value?.gameId))),
