@@ -9,7 +9,7 @@ export default {
     guild: { title: '社团配置' },
     other: { title: '其他配置' },
   },
-  plant: { autoPlant: { title: '自动种植' }, autoHarvest: { title: '自动收获' }, quality: { title: '品质种植' }, periods: { title: '定时种植' } },
+  plant: { autoPlant: { title: '自动种植' }, autoHarvest: { title: '自动收获' }, strategy: { title: '种植模式' }, periods: { title: '定时种植' } },
   order: { autoComplete: { title: '自动完成订单' }, autoSale: { title: '自动售卖订单' }, order: { title: '订单规则' } },
   shop: { autoTradeOut: { title: '自动出售' }, autoTradeIn: { title: '自动收购' }, trade: { title: '交易规则' } },
   guild: { clubPlant: { title: '社团收获' }, autoGuildAd: { title: '视频捐献', describe: '自动观看社团广告获取奖励' } },

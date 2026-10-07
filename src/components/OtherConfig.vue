@@ -15,7 +15,7 @@
       </div>
 
       <!-- ───────── 自动鲜花升级 ───────── -->
-      <div class="apple-cell">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.flowerUp')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">自动鲜花升级</div>
           <div class="apple-cell-label">鲜花自动升级</div>
@@ -33,7 +33,7 @@
       </div>
 
       <div
-        v-if="[2, 4].includes(Number(currentUser?.gameId)) && localConfig.other.flowerUp.status"
+        v-if="hasGameFeature(currentUser?.gameId, 'other.flowerUp') && localConfig.other.flowerUp.status"
         class="apple-sub-section apple-indent"
       >
         <div class="apple-cell">
@@ -69,7 +69,7 @@
       </div>
 
       <!-- ───────── 自动皇室特供 ───────── -->
-      <div class="apple-cell">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.palace')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">自动皇室特供</div>
           <div class="apple-cell-label">自动提交皇室特供</div>
@@ -87,7 +87,7 @@
       </div>
 
       <div
-        v-if="[2, 4].includes(Number(currentUser?.gameId)) && localConfig.other.palace.status"
+        v-if="hasGameFeature(currentUser?.gameId, 'other.palace') && localConfig.other.palace.status"
         class="apple-sub-section apple-indent"
       >
         <div class="apple-cell">
@@ -140,13 +140,13 @@
         <QualityColorSelector v-model="localConfig.other.palace.color" title="提交品质选择" />
       </div>
       <!-- ───────── 自动珍珠雇佣 ───────── -->
-      <div class="apple-cell">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoRob')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">
             {{
               currentUser?.gameId == 1
                 ? '自动抓花农'
-                : [2, 4].includes(Number(currentUser?.gameId))
+              : hasGameFeature(currentUser?.gameId, 'other.autoRob')
                   ? '自动珍珠雇佣'
                   : '未知'
             }}
@@ -161,7 +161,7 @@
         </div>
       </div>
             <div
-        v-if="[2, 4].includes(Number(currentUser?.gameId)) && localConfig.autoRob"
+        v-if="hasGameFeature(currentUser?.gameId, 'other.autoRob') && localConfig.autoRob"
         class="apple-sub-section apple-indent"
       >
         <div class="apple-cell">
@@ -206,7 +206,7 @@
         </div>
       </div>
 
-      <div v-if="[2, 4].includes(Number(currentUser?.gameId))" class="apple-cell">
+      <div v-if="hasGameFeature(currentUser?.gameId, 'other.flowerShare')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">花艺分享领取</div>
           <div class="apple-cell-label">自动领取已完成花艺的分享奖励</div>
@@ -217,7 +217,7 @@
         </div>
       </div>
 
-      <div v-if="[2, 4].includes(Number(currentUser?.gameId)) && localConfig.other.flowerShare.status" class="apple-cell apple-indent">
+      <div v-if="hasGameFeature(currentUser?.gameId, 'other.flowerShare') && localConfig.other.flowerShare.status" class="apple-cell apple-indent">
         <div class="apple-cell-left">
           <div class="apple-cell-title">未制作花艺自动制作</div>
           <div class="apple-cell-label">按未完成花艺列表逐个加入制作任务</div>
@@ -232,7 +232,7 @@
 
 
       <!-- ───────── 星灵派遣 ───────── -->
-      <div class="apple-cell">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.elves')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">星灵派遣</div>
           <div class="apple-cell-label">星灵相关，会自动申请协助但不会领取哦</div>
@@ -246,7 +246,7 @@
       </div>
 
       <div
-        v-if="[2, 4].includes(Number(currentUser?.gameId)) && localConfig.other.elves.status"
+        v-if="hasGameFeature(currentUser?.gameId, 'other.elves') && localConfig.other.elves.status"
         class="apple-sub-section apple-indent"
       >
         <div class="apple-cell">
@@ -283,7 +283,7 @@
         </div>
 
         <div
-          v-if="[2, 4].includes(Number(currentUser?.gameId)) && localConfig.other.elves.autoDispatch"
+          v-if="hasGameFeature(currentUser?.gameId, 'other.elves') && localConfig.other.elves.autoDispatch"
           class="apple-sub-section"
         >
           <!-- 收获模式：Apple 分段控制器 -->
@@ -358,7 +358,7 @@
       </div>
 
       <!-- ───────── 自动鲜花培育 ───────── -->
-      <div class="apple-cell">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.foster')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">自动鲜花培育</div>
           <div class="apple-cell-label">自动培育、视频加速、求助、分享</div>
@@ -376,14 +376,14 @@
       </div>
 
       <div
-        v-if="[2, 4].includes(Number(currentUser?.gameId)) && localConfig.other.foster.status"
+        v-if="hasGameFeature(currentUser?.gameId, 'other.foster') && localConfig.other.foster.status"
         class="apple-sub-section apple-indent"
       >
         <QualityColorSelector v-model="localConfig.other.foster.color" title="培育品质选择" />
       </div>
 
       <!-- ───────── 花之密令 ───────── -->
-      <div v-if="[2, 4].includes(Number(currentUser?.gameId))" class="apple-cell">
+      <div v-if="hasGameFeature(currentUser?.gameId, 'other.hd12')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">花之密令</div>
           <div class="apple-cell-label">自动领取档位、每日任务和成就奖励</div>
@@ -401,7 +401,7 @@
       </div>
 
       <!-- ───────── 自动任务 ───────── -->
-      <div class="apple-cell">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.task')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">自动任务</div>
           <div class="apple-cell-label">任务相关配置</div>
@@ -502,7 +502,7 @@
         <div class="apple-cell-left">
           <div class="apple-cell-title">
             自动{{
-              currentUser?.gameId == 1 ? '摆台' : [2, 4].includes(Number(currentUser?.gameId)) ? '售卖花艺' : '未知'
+              currentUser?.gameId == 1 ? '摆台' : hasGameFeature(currentUser?.gameId, 'other.autoSell') ? '售卖花艺' : '未知'
             }}
           </div>
           <div class="apple-cell-label">仓库由多到少自动售卖</div>
@@ -515,7 +515,7 @@
         </div>
       </div>
 
-      <div class="apple-cell" v-if="currentUser?.gameId == 1">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoCultivate')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">培育忘忧树</div>
           <div class="apple-cell-label">自动培育最高数量道具</div>
@@ -533,7 +533,7 @@
           <div class="apple-cell-title">自动买商店</div>
           <div class="apple-cell-label">
             {{
-              currentUser?.gameId == 1 ? '培育' : [2, 4].includes(Number(currentUser?.gameId)) ? '材料' : '未知'
+              currentUser?.gameId == 1 ? '培育' : hasGameFeature(currentUser?.gameId, 'other.autoShop') ? '材料' : '未知'
             }}商店自动购买
           </div>
         </div>
@@ -545,7 +545,7 @@
         </div>
       </div>
 
-      <div class="apple-cell" v-if="currentUser?.gameId == 1">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoMonster')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">自动打地鼠</div>
           <div class="apple-cell-label">每日上限50次</div>
@@ -558,7 +558,7 @@
         </div>
       </div>
 
-      <div class="apple-cell" v-if="currentUser?.userName == null">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.betterGame') && currentUser?.userName == null">
         <div class="apple-cell-left">
           <div class="apple-cell-title">更好的游戏</div>
           <div class="apple-cell-label">VIP功能/免广告</div>
@@ -571,7 +571,7 @@
         </div>
       </div>
 
-      <div class="apple-cell" v-if="currentUser?.gameId == 1">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoGame')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">自动小游戏</div>
           <div class="apple-cell-label">完成活动游戏任务</div>
@@ -584,7 +584,7 @@
         </div>
       </div>
 
-      <div class="apple-cell" v-if="currentUser?.gameId == 1">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoAd')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">自动领取</div>
           <div class="apple-cell-label">领取所有广告奖励、转盘奖励、活动水滴</div>
@@ -597,7 +597,7 @@
         </div>
       </div>
 
-      <div class="apple-cell" v-if="[2, 4].includes(Number(currentUser?.gameId))">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoPet')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">自动喂养宠物</div>
           <div class="apple-cell-label">自动抚摸、购买宠物粮、喂养宠物</div>
@@ -610,7 +610,7 @@
         </div>
       </div>
 
-      <div class="apple-cell" v-if="[2, 4].includes(Number(currentUser?.gameId))">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoOpenLand')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">自动开土地</div>
           <div class="apple-cell-label">自动开符合条件的土地</div>
@@ -630,6 +630,7 @@
 import { defineProps, defineEmits, ref, computed, watch } from 'vue'
 import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
 import QualityColorSelector from './QualityColorSelector.vue'
+import { hasGameFeature } from '@/config/gameFeatures'
 
 // 定义props
 const props = defineProps({

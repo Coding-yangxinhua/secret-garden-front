@@ -12,7 +12,7 @@
           <div class="apple-cell-title">保持启用</div>
           <div class="apple-cell-label">
             {{
-              currentUser.gameId == 1 || ([2, 4].includes(Number(currentUser.gameId)) && currentUser.userName == null)
+              !hasGameFeature(currentUser.gameId, 'login.reloginWait') || currentUser.userName == null
                 ? '开启后每次登录会自动开始挂机'
                 : '开启后被挤号后会定时自动启动'
             }}
@@ -43,7 +43,7 @@
       <!-- 上号倒计时（子分区） -->
       <div
         v-show="
-          innerLogin.relogin.status == 1 && [2, 4].includes(Number(currentUser.gameId)) && currentUser.userName != null
+          innerLogin.relogin.status == 1 && hasGameFeature(currentUser.gameId, 'login.reloginWait') && currentUser.userName != null
         "
         class="apple-sub-section apple-indent"
       >
@@ -318,6 +318,7 @@
 import { computed, ref, watch, toRaw, onMounted, onUnmounted, reactive } from 'vue'
 import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
 import TimePickerSheet from '@/components/TimePickerSheet.vue'
+import { hasGameFeature } from '@/config/gameFeatures'
 
 const props = defineProps({
   login: {

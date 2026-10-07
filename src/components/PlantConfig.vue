@@ -6,7 +6,7 @@
     </div>
     <div class="apple-card-content">
       <!-- 水滴阈值 -->
-      <div class="apple-cell" v-show="[2, 4].includes(Number(currentUser.gameId))">
+      <div class="apple-cell" v-show="featureEnabled('plant.minWaterNum')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">水滴阈值</div>
           <div class="apple-cell-label">低于水滴阈值将不再种植</div>
@@ -67,7 +67,7 @@
       </div>
 
       <!-- 秘密花园种植模式选择 -->
-      <div v-if="currentUser.gameId == 1" class="apple-cell">
+      <div v-if="featureEnabled('plant.strategy')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">种植模式</div>
           <div class="apple-cell-label">配置种植策略和时间计划</div>
@@ -88,7 +88,7 @@
       </div>
 
       <!-- 支持品质补仓的游戏使用开关配置 -->
-      <div v-else class="apple-cell">
+      <div v-else-if="featureEnabled('plant.quality')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">种植设置</div>
           <div class="apple-cell-label">开启自动种植配置</div>
@@ -202,7 +202,7 @@
       </div>
 
       <!-- 品质补仓任务种植配置 -->
-      <div v-if="[2, 3].includes(Number(currentUser.gameId)) && localConfig.autoPlant == 5" class="plant-dashed-section">
+      <div v-if="featureEnabled('plant.quality') && localConfig.autoPlant == 5" class="plant-dashed-section">
         <div class="apple-sub-header">
           <app-icon name="records-o" size="14" color="#86868B" />
           <span>任务种植设置</span>
@@ -277,7 +277,7 @@
       </div>
 
       <!-- 深海花园及奇幻果园星灵种植配置 -->
-      <div v-if="[2, 3].includes(Number(currentUser.gameId)) && localConfig.autoPlant == 5" class="plant-dashed-section">
+      <div v-if="featureEnabled('plant.quality') && localConfig.autoPlant == 5" class="plant-dashed-section">
         <div class="apple-sub-header">
           <app-icon name="gem-o" size="14" color="#86868B" />
           <span>{{ plantSpiritName }}种植设置</span>
@@ -423,7 +423,7 @@
 
       <!-- 种植时间段配置 -->
       <div
-        v-show="currentUser.gameId == 1 && localConfig.autoPlant == 1"
+        v-show="featureEnabled('plant.periods') && localConfig.autoPlant == 1"
         class="plant-periods-section"
       >
         <div class="apple-sub-header">
@@ -506,6 +506,9 @@ import QualityColorSelector from '@/components/QualityColorSelector.vue'
 import PlantModeSheet from '@/components/PlantModeSheet.vue'
 import TimePickerSheet from '@/components/TimePickerSheet.vue'
 import FlowerPickerSheet from '@/components/FlowerPickerSheet.vue'
+import { hasGameFeature } from '@/config/gameFeatures'
+
+const featureEnabled = (key) => hasGameFeature(props.currentUser?.gameId, key)
 // ==================== Props & Emits ====================
 const props = defineProps({
   plantConfig: {
@@ -660,7 +663,7 @@ const elveHarvestModeOptions = [
 
 // 种植模式选项：根据游戏ID动态生成
 const plantModeOptions = computed(() => {
-  if (props.currentUser.gameId == 1) {
+  if (featureEnabled('plant.strategy')) {
     return [
       { text: '关闭', value: 0 },
       {
@@ -674,7 +677,7 @@ const plantModeOptions = computed(() => {
       },
       { text: '自选', value: 1 },
     ]
-  } else if ([2, 4].includes(Number(props.currentUser.gameId))) {
+  } else if (featureEnabled('plant.quality')) {
     return [
       { text: '关闭', value: 0 },
       { text: '自选', value: 1 },

@@ -1,5 +1,5 @@
 <template>
-  <div class="steal-config-card apple-card" v-if="[2, 4].includes(Number(user.gameId))">
+  <div class="steal-config-card apple-card" v-if="hasGameFeature(user.gameId, 'steal.autoSteal')">
     <div class="apple-card-header">
       <cute-icon name="flower" size="20" color="#ff6767" />
       <span class="apple-card-title">摸花配置</span>
@@ -215,6 +215,7 @@
 </template>
 
 <script setup>
+import { hasGameFeature } from '@/config/gameFeatures'
 import { ref, computed, watch } from 'vue'
 import { showNotify } from 'vant'
 import QualityColorSelector from '@/components/QualityColorSelector.vue'
