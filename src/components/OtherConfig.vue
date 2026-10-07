@@ -160,30 +160,7 @@
           />
         </div>
       </div>
-
-      <div v-if="[2, 4].includes(Number(currentUser?.gameId))" class="apple-cell">
-        <div class="apple-cell-left">
-          <div class="apple-cell-title">花艺分享领取</div>
-          <div class="apple-cell-label">自动领取已完成花艺的分享奖励</div>
-        </div>
-        <div class="apple-cell-right">
-          <van-switch v-model="localConfig.other.flowerShare.status" size="22"
-            :active-value="1" :inactive-value="0" />
-        </div>
-      </div>
-
-      <div v-if="[2, 4].includes(Number(currentUser?.gameId)) && localConfig.other.flowerShare.status" class="apple-cell apple-indent">
-        <div class="apple-cell-left">
-          <div class="apple-cell-title">未制作花艺自动制作</div>
-          <div class="apple-cell-label">按未完成花艺列表逐个加入制作任务</div>
-        </div>
-        <div class="apple-cell-right">
-          <van-switch v-model="localConfig.other.flowerShare.autoMake" size="22"
-            :active-value="1" :inactive-value="0" />
-        </div>
-      </div>
-
-      <div
+            <div
         v-if="[2, 4].includes(Number(currentUser?.gameId)) && localConfig.autoRob"
         class="apple-sub-section apple-indent"
       >
@@ -228,6 +205,30 @@
           </div>
         </div>
       </div>
+
+      <div v-if="[2, 4].includes(Number(currentUser?.gameId))" class="apple-cell">
+        <div class="apple-cell-left">
+          <div class="apple-cell-title">花艺分享领取</div>
+          <div class="apple-cell-label">自动领取已完成花艺的分享奖励</div>
+        </div>
+        <div class="apple-cell-right">
+          <van-switch v-model="localConfig.other.flowerShare.status" size="22"
+            :active-value="1" :inactive-value="0" />
+        </div>
+      </div>
+
+      <div v-if="[2, 4].includes(Number(currentUser?.gameId)) && localConfig.other.flowerShare.status" class="apple-cell apple-indent">
+        <div class="apple-cell-left">
+          <div class="apple-cell-title">未制作花艺自动制作</div>
+          <div class="apple-cell-label">按未完成花艺列表逐个加入制作任务</div>
+        </div>
+        <div class="apple-cell-right">
+          <van-switch v-model="localConfig.other.flowerShare.autoMake" size="22"
+            :active-value="1" :inactive-value="0" />
+        </div>
+      </div>
+
+
 
 
       <!-- ───────── 星灵派遣 ───────── -->

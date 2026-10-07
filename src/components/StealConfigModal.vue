@@ -373,7 +373,7 @@ watch(
 
     // 如果选择了"所有人"且开启了摸星灵，则关闭摸星灵
     if (newType.includes(1) && editingSteal.value.special) {
-      editingSteal.value.special = false
+      editingSteal.value.special = 0
       updateEditingConfig()
     }
   },
@@ -405,7 +405,7 @@ const toggleType = (typeValue) => {
       editingSteal.value.type = [1] // 只保留"所有人"
       // 如果当前开启了摸星灵，则关闭它
       if (editingSteal.value.special) {
-        editingSteal.value.special = false
+        editingSteal.value.special = 0
         updateEditingConfig()
       }
     } else {

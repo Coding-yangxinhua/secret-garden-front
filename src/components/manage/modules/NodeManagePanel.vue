@@ -448,26 +448,23 @@
         <label
           >JVM 参数<input v-model="form.workerJvmArgs" :placeholder="DEFAULT_WORKER_JVM_ARGS"
         /></label>
-        <div
-          v-if="maintenanceChangedFields.length"
-          class="node-config-impact"
-          :class="{ blocked: editingNodeOnline }"
-        >
-          <strong>{{ editingNodeOnline ? '需要先停用节点' : '保存后将在下次启动时生效' }}</strong>
-          <span
-            >{{ maintenanceChangedFields.join('、') }}属于 Worker
-            运行设置，运行中不会直接覆盖。</span
-          >
+        <div v-if="liveChangedFields.length" class="node-config-impact">
+          <strong>保存后立即影响后续调度</strong>
+          <span>{{ liveChangedFields.join('、') }}可以在线修改；不会自动停止或迁移当前运行账号。</span>
         </div>
-        <div v-else-if="editingNodeOnline" class="node-config-impact">
-          <strong>可在线保存</strong>
-          <span>名称、容量提醒、启动速率和节点分组不会重启 Worker。</span>
+        <div v-if="restartChangedFields.length" class="node-config-impact">
+          <strong>保存后将在 Worker 下次启动时生效</strong>
+          <span>{{ restartChangedFields.join('、') }}属于进程启动参数，当前 Worker 运行中不会直接覆盖。</span>
+        </div>
+        <div v-if="!liveChangedFields.length && !restartChangedFields.length" class="node-config-impact">
+          <strong>没有待保存的修改</strong>
+          <span>修改配置后，系统会在保存时提示具体的生效时机。</span>
         </div>
         <div class="node-config-actions">
           <button
             type="submit"
             class="manage-btn manage-btn-primary"
-            :disabled="savingConfig || (editingNodeOnline && maintenanceChangedFields.length > 0)"
+            :disabled="savingConfig"
           >
             保存配置
           </button>
@@ -502,7 +499,6 @@ const toggleNode = (nodeId) => {
 const showConfig = ref(false)
 const savingConfig = ref(false)
 const editingNodeId = ref('')
-const editingNodeLifecycle = ref('')
 const originalConfig = ref({})
 const DEFAULT_WORKER_JVM_ARGS = '-Xms256m -Xmx768m -XX:+ExitOnOutOfMemoryError -Dspring.profiles.active=prod'
 const form = reactive({
@@ -579,7 +575,6 @@ const refresh = () => loadNodes(true)
 const openConfig = (node) => {
   const config = parseConfig(node)
   editingNodeId.value = node.nodeId
-  editingNodeLifecycle.value = node.lifecycleState
   const editable = {
     displayName: node.displayName || config.displayName || '',
     supportedGameIds: [...(config.supportedGameIds || [])],
@@ -595,21 +590,31 @@ const openConfig = (node) => {
   showConfig.value = true
 }
 
-const editingNodeOnline = computed(() =>
-  editingNodeLifecycle.value === 'ACTIVE',
-)
 const normalizedIds = (value) =>
   [...(value || [])]
     .map(Number)
     .sort((a, b) => a - b)
     .join(',')
-const maintenanceChangedFields = computed(() => {
+const liveChangedFields = computed(() => {
   const original = originalConfig.value || {}
   const changed = []
+  if ((form.displayName || '').trim() !== (original.displayName || '').trim())
+    changed.push('节点名称')
   if (normalizedIds(form.supportedGameIds) !== normalizedIds(original.supportedGameIds))
     changed.push('支持游戏')
+  if (Number(form.maxSessions || 0) !== Number(original.maxSessions || 0))
+    changed.push('容量提醒阈值')
+  if (Number(form.maxStartsPerSecond || 0) !== Number(original.maxStartsPerSecond || 0))
+    changed.push('启动速率')
+  if ((form.nodeGroup || '').trim() !== (original.nodeGroup || '').trim())
+    changed.push('节点分组')
   if ((form.proxyPolicy || '').trim() !== (original.proxyPolicy || '').trim())
     changed.push('代理策略')
+  return changed
+})
+const restartChangedFields = computed(() => {
+  const original = originalConfig.value || {}
+  const changed = []
   if ((form.workerJvmArgs || '').trim() !== (original.workerJvmArgs || '').trim())
     changed.push('JVM 参数')
   if (Number(form.workerControlPort || 0) !== Number(original.workerControlPort || 0))
@@ -631,7 +636,10 @@ const saveConfig = async () => {
     })
     if (res.code !== 200) throw new Error(res.remark || '配置保存失败')
     showConfig.value = false
-    showNotify({ type: 'success', message: '配置已下发，等待 Agent 应用' })
+    const restartNotice = restartChangedFields.value.length
+      ? '；端口/JVM 参数将在 Worker 下次启动时生效'
+      : ''
+    showNotify({ type: 'success', message: `配置已保存并下发${restartNotice}` })
     await refresh()
   } catch (error) {
     showNotify({ type: 'danger', message: error.message || '配置保存失败' })
@@ -807,7 +815,7 @@ const versionProgress = (applied, desired) =>
 const versionSummary = (node) =>
   `配置 ${versionProgress(node.appliedConfigVersion, node.desiredConfigVersion)} · 程序 ${versionProgress(node.appliedArtifactVersion, node.desiredArtifactVersion)}`
 const configureHint = (node) =>
-  canConfigure(node) ? '修改节点配置；运行设置会提示先停用' : '已退役节点不可修改'
+  canConfigure(node) ? '修改节点配置；启动参数将在 Worker 下次启动时生效' : '已退役节点不可修改'
 const poolValue = (node, pool, field) =>
   Number(node.workerRuntimeMetrics?.[pool]?.[field] || 0).toLocaleString('zh-CN')
 const runtimeValue = (node, group, field) =>

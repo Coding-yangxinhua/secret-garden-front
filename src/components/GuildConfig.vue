@@ -147,7 +147,7 @@
             </div>
             <FlowerSelect
               v-model="localConfig.club.clubPlant.flowerIds"
-              :game-id="2"
+              :game-id="currentUser.gameId"
               placeholder="请选择要种植的鲜花"
             />
           </div>
@@ -239,7 +239,7 @@
               </div>
               <FlowerSelect
                 v-model="localConfig.club.clubShare.takeFlowerIds"
-                :game-id="2"
+                :game-id="currentUser.gameId"
                 placeholder="请选择要领取的鲜花"
               />
             </div>
@@ -296,7 +296,7 @@
               </div>
               <FlowerSelect
                 v-model="localConfig.club.clubShare.shareFlowerIds"
-                :game-id="2"
+                :game-id="currentUser.gameId"
                 placeholder="请选择要分享的鲜花"
               />
             </div>
@@ -553,7 +553,7 @@
         <div v-if="getTaskStatus(20046)" class="apple-flower-select-wrap">
           <FlowerSelect
             v-model="localConfig.race.flowerIds"
-            :game-id="2"
+            :game-id="currentUser.gameId"
             placeholder="可选择指定接取的鲜花"
           />
         </div>
