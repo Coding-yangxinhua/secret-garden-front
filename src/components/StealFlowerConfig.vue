@@ -100,11 +100,8 @@
     </div>
 
     <!-- 好友选择器弹出层 -->
-    <van-popup v-model:show="showFriendPicker" round position="bottom" class="custom-popup">
-      <div class="popup-header">
-        <span class="popup-title">选择好友</span>
-        <app-icon name="cross" class="close-icon" @click="showFriendPicker = false" />
-      </div>
+    <ModernSheet v-model="showFriendPicker" title="选择好友" :popup-style="{ maxHeight: '82vh' }">
+      <div class="picker-sheet-content" data-sheet-scroll>
       <van-field
         placeholder="搜索好友名称..."
         right-icon="search"
@@ -121,14 +118,12 @@
         cancel-button-text="取消"
         confirm-button-text="确认"
       />
-    </van-popup>
+      </div>
+    </ModernSheet>
 
     <!-- 花种选择器弹出层 -->
-    <van-popup v-model:show="showFlowerPicker" round position="bottom" class="custom-popup">
-      <div class="popup-header">
-        <span class="popup-title">选择花种</span>
-        <app-icon name="cross" class="close-icon" @click="showFlowerPicker = false" />
-      </div>
+    <ModernSheet v-model="showFlowerPicker" title="选择花种" :popup-style="{ maxHeight: '82vh' }">
+      <div class="picker-sheet-content" data-sheet-scroll>
       <van-field
         placeholder="搜索花种名称..."
         right-icon="search"
@@ -145,7 +140,8 @@
         cancel-button-text="取消"
         confirm-button-text="确认"
       />
-    </van-popup>
+      </div>
+    </ModernSheet>
   </div>
 </template>
 
@@ -153,6 +149,7 @@
 import { ref, watch } from 'vue'
 import request from '@/utils/request'
 import { showNotify } from 'vant'
+import ModernSheet from './ModernSheet.vue'
 
 const props = defineProps({
   modelValue: {
@@ -471,33 +468,10 @@ const deleteSteal = (index) => {
   background-color: rgba(255, 59, 48, 0.1);
 }
 
-/* ---------- 弹出层样式 ---------- */
-.custom-popup {
-  border-radius: 20px 20px 0 0;
-  padding: 0;
-  overflow: hidden;
-}
-
-.popup-header {
-  padding: 16px 20px;
-  background-color: #fff;
-  border-bottom: 1px solid #f5f5f5;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.popup-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #1f2937;
-}
-
-.close-icon {
-  cursor: pointer;
-  font-size: 20px;
-  color: #c7c7cc;
-  padding: 4px;
+/* ---------- 选择器内容 ---------- */
+.picker-sheet-content {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .search-field {

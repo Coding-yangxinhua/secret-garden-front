@@ -2,14 +2,14 @@
   <div class="guild-config-card apple-card">
     <div class="apple-card-header">
       <cute-icon name="bank" size="20" color="#52c41a" />
-      <span class="apple-card-title">{{ currentUser.gameId == 1 ? '社团功能' : '公会功能' }}</span>
+      <span class="apple-card-title">{{ featureTitle('modules.guild') }}</span>
     </div>
     <div class="apple-card-content">
       <!-- 捐献/建设 -->
-      <div class="apple-cell">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser.gameId, 'guild.autoDonate')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">
-            {{ currentUser.gameId == 1 ? '社团捐献' : '公会建设' }}
+            {{ featureTitle('guild.autoDonate') }}
           </div>
           <div class="apple-cell-label">自动捐献指定资源</div>
         </div>
@@ -29,13 +29,13 @@
       </div>
 
       <!-- 公会种植开关 -->
-      <div class="apple-cell">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser.gameId, 'guild.clubPlant')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">
-            {{ currentUser.gameId == 1 ? '社团收获' : '公会种植' }}
+            {{ featureTitle('guild.clubPlant') }}
           </div>
           <div class="apple-cell-label">
-            {{ currentUser.gameId == 1 ? '自动收获社团花盆' : '自动收获公会土地' }}
+            {{ featureDescribe('guild.clubPlant') }}
           </div>
         </div>
         <div class="apple-cell-right">
@@ -52,7 +52,7 @@
 
       <!-- 种植详细配置（子分区） -->
       <div
-        v-show="localConfig.club.clubPlant.status == 1 && hasGameFeature(currentUser.gameId, 'guild.clubPlant')"
+        v-if="localConfig.club.clubPlant.status == 1 && hasGameFeature(currentUser.gameId, 'guild.clubPlant.autoPlant')"
         class="apple-sub-section apple-indent"
       >
         <div class="apple-sub-header">
@@ -62,7 +62,8 @@
 
         <div class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">自动种植</div>
+            <div class="apple-cell-title">{{ featureTitle('guild.clubPlant.autoPlant') }}</div>
+            <div class="apple-cell-label">{{ featureDescribe('guild.clubPlant.autoPlant') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch
@@ -305,13 +306,13 @@
       </template>
 
       <!-- 视频捐献/建设 -->
-      <div class="apple-cell">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser.gameId, 'guild.autoGuildAd')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">
-            {{ currentUser.gameId == 1 ? '视频捐献' : '视频建设' }}
+            {{ featureTitle('guild.autoGuildAd') }}
           </div>
           <div class="apple-cell-label">
-            {{ currentUser.gameId == 1 ? '自动观看社团广告获取奖励' : '自动进行视频建设' }}
+            {{ featureDescribe('guild.autoGuildAd') }}
           </div>
         </div>
         <div class="apple-cell-right">
@@ -583,7 +584,10 @@ import FlowerSelect from './FlowerSelect.vue'
 import QualityColorSelector from './QualityColorSelector.vue'
 import RaceTaskSelector from './RaceTaskSelector.vue'
 import FriendMultiSelect from './FriendMultiSelect.vue'
-import { hasGameFeature } from '@/config/gameFeatures'
+import { getGameFeatureDescribe, getGameFeatureTitle, hasGameFeature } from '@/config/gameFeatures'
+
+const featureTitle = (key) => getGameFeatureTitle(currentUser.value?.gameId, key)
+const featureDescribe = (key) => getGameFeatureDescribe(currentUser.value?.gameId, key)
 
 const props = defineProps({
   user: { type: Object, required: true },

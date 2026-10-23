@@ -8,8 +8,8 @@
       <!-- 水滴阈值 -->
       <div class="apple-cell" v-show="featureEnabled('plant.minWaterNum')">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">水滴阈值</div>
-          <div class="apple-cell-label">低于水滴阈值将不再种植</div>
+          <div class="apple-cell-title">{{ featureTitle('plant.minWaterNum') }}</div>
+          <div class="apple-cell-label">{{ featureDescribe('plant.minWaterNum') }}</div>
         </div>
         <div class="apple-cell-right">
           <CustomArrayStepper
@@ -69,8 +69,8 @@
       <!-- 秘密花园种植模式选择 -->
       <div v-if="featureEnabled('plant.strategy')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">种植模式</div>
-          <div class="apple-cell-label">配置种植策略和时间计划</div>
+            <div class="apple-cell-title">{{ featureTitle('plant.strategy') }}</div>
+            <div class="apple-cell-label">{{ featureDescribe('plant.strategy') }}</div>
         </div>
         <div class="apple-cell-right">
           <button class="apple-disclosure-btn" @click="showPlant = true">
@@ -90,8 +90,8 @@
       <!-- 支持品质补仓的游戏使用开关配置 -->
       <div v-else-if="featureEnabled('plant.quality')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">种植设置</div>
-          <div class="apple-cell-label">开启自动种植配置</div>
+            <div class="apple-cell-title">{{ featureTitle('plant.quality') }}</div>
+            <div class="apple-cell-label">{{ featureDescribe('plant.quality') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch
@@ -506,9 +506,11 @@ import QualityColorSelector from '@/components/QualityColorSelector.vue'
 import PlantModeSheet from '@/components/PlantModeSheet.vue'
 import TimePickerSheet from '@/components/TimePickerSheet.vue'
 import FlowerPickerSheet from '@/components/FlowerPickerSheet.vue'
-import { hasGameFeature } from '@/config/gameFeatures'
+import { getGameFeatureDescribe, getGameFeatureTitle, hasGameFeature } from '@/config/gameFeatures'
 
 const featureEnabled = (key) => hasGameFeature(props.currentUser?.gameId, key)
+const featureTitle = (key) => getGameFeatureTitle(props.currentUser?.gameId, key)
+const featureDescribe = (key) => getGameFeatureDescribe(props.currentUser?.gameId, key)
 // ==================== Props & Emits ====================
 const props = defineProps({
   plantConfig: {

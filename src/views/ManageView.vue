@@ -34,6 +34,7 @@ import NodeManagePanel from '@/components/manage/modules/NodeManagePanel.vue'
 import OperationPolicyPanel from '@/components/manage/modules/OperationPolicyPanel.vue'
 import ProxyManagePanel from '@/components/manage/modules/ProxyManagePanel.vue'
 import TimeGrantPanel from '@/components/manage/modules/TimeGrantPanel.vue'
+import UsageCompensationPanel from '@/components/manage/modules/UsageCompensationPanel.vue'
 import { useUserStore } from '@/stores/user'
 import '@/assets/manage-console.css'
 
@@ -115,6 +116,15 @@ const moduleDefinitions = [
     description: '补偿、赠送与系统时长发放',
     icon: 'clock-o',
     component: markRaw(TimeGrantPanel),
+    permission: [2],
+    refreshable: false,
+  },
+  {
+    key: 'usageCompensation',
+    label: '消耗补偿',
+    description: '按计费消耗、游戏、节点和比例补偿订阅时长',
+    icon: 'clock-o',
+    component: markRaw(UsageCompensationPanel),
     permission: [2],
     refreshable: false,
   },

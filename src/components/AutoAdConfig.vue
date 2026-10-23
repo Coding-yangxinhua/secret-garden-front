@@ -9,7 +9,7 @@
       <!-- 功能描述行 -->
       <div class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">自动领取功能</div>
+            <div class="apple-cell-title">{{ featureTitle('modules.autoAd') }}</div>
           <div class="apple-cell-label">{{ adFeatureLabel }}</div>
         </div>
         <div class="apple-cell-right"></div>
@@ -42,7 +42,7 @@
         <div v-if="hasGameFeature(props.user.gameId, 'ad.water')" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">水桶领取</div>
-            <div class="apple-cell-label">自动领取水桶中的水滴</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.water') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch
@@ -103,7 +103,7 @@
         <div v-if="hasGameFeature(props.user.gameId, 'ad.pearl')" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">珍珠广告</div>
-            <div class="apple-cell-label">自动领取珍珠广告奖励</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.pearl') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch
@@ -120,7 +120,7 @@
         <div v-if="hasGameFeature(props.user.gameId, 'ad.pearl')" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">珍珠收获</div>
-            <div class="apple-cell-label">自动收获珍珠</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.pearl') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch
@@ -137,7 +137,7 @@
         <div v-if="hasGameFeature(props.user.gameId, 'ad.pearl')" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">珍珠抽奖</div>
-            <div class="apple-cell-label">自动参与珍珠抽奖</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.pearl') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch
@@ -238,7 +238,7 @@
         <!-- 恢复：自动加速卡开关（之前被意外移除） -->
         <div v-if="hasGameFeature(props.user.gameId, 'ad.land')" class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">自动加速卡</div>
+            <div class="apple-cell-title">{{ featureTitle('ad.land') }}</div>
             <div class="apple-cell-label">使用加速卡加速土地</div>
           </div>
           <div class="apple-cell-right">
@@ -300,7 +300,7 @@
         <div v-if="hasGameFeature(props.user.gameId, 'ad.autoStory')" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">主线剧情</div>
-            <div class="apple-cell-label">自动推进主线剧情</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.autoStory') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch v-model="localConfig.ad.autoStory" size="22" @change="onConfigChange"
@@ -313,7 +313,7 @@
         <div v-if="hasGameFeature(props.user.gameId, 'ad.autoShopAd')" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">免费钻石礼包</div>
-            <div class="apple-cell-label">自动领取免费钻石礼包</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.autoShopAd') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch v-model="localConfig.ad.autoShopAd" size="22" @change="onConfigChange"
@@ -326,7 +326,7 @@
         <div v-if="hasGameFeature(props.user.gameId, 'ad.autoAdExpired')" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">视频双倍</div>
-            <div class="apple-cell-label">观看视频获得双倍奖励</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.autoAdExpired') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch v-model="localConfig.ad.autoAdExpired" size="22" @change="onConfigChange"
@@ -339,7 +339,7 @@
         <div v-if="hasGameFeature(props.user.gameId, 'ad.autoLike')" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">排行榜点赞</div>
-            <div class="apple-cell-label">自动为排行榜好友点赞</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.autoLike') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch v-model="localConfig.ad.autoLike" size="22" @change="onConfigChange"
@@ -351,8 +351,8 @@
 
         <div v-if="hasGameFeature(props.user.gameId, 'ad.autoWelfare')" class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">深海寻宝</div>
-            <div class="apple-cell-label">自动参与深海寻宝活动</div>
+            <div class="apple-cell-title">{{ featureTitle('ad.autoWelfare') }}</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.autoWelfare') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch v-model="localConfig.ad.autoWelfare" size="22" @change="onConfigChange"
@@ -364,8 +364,8 @@
 
         <div v-if="hasGameFeature(props.user.gameId, 'ad.autoRandEvent')" class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">随机小动物互动</div>
-            <div class="apple-cell-label">自动与小动物互动</div>
+            <div class="apple-cell-title">{{ featureTitle('ad.autoRandEvent') }}</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.autoRandEvent') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch v-model="localConfig.ad.autoRandEvent" size="22" @change="onConfigChange"
@@ -377,8 +377,8 @@
 
         <div v-if="hasGameFeature(props.user.gameId, 'ad.autoSign')" class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">每日签到</div>
-            <div class="apple-cell-label">自动完成每日签到</div>
+            <div class="apple-cell-title">{{ featureTitle('ad.autoSign') }}</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.autoSign') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch v-model="localConfig.ad.autoSign" size="22" @change="onConfigChange"
@@ -390,8 +390,8 @@
 
         <div v-if="hasGameFeature(props.user.gameId, 'ad.autoShare')" class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">自动分享</div>
-            <div class="apple-cell-label">自动分享到社交平台</div>
+            <div class="apple-cell-title">{{ featureTitle('ad.autoShare') }}</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.autoShare') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch v-model="localConfig.ad.autoShare" size="22" @change="onConfigChange"
@@ -403,8 +403,8 @@
 
         <div v-if="hasGameFeature(props.user.gameId, 'ad.autoFosterAd')" class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">培育广告加速</div>
-            <div class="apple-cell-label">观看广告加速培育</div>
+            <div class="apple-cell-title">{{ featureTitle('ad.autoFosterAd') }}</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.autoFosterAd') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch v-model="localConfig.ad.autoFosterAd" size="22" @change="onConfigChange"
@@ -416,8 +416,8 @@
 
         <div v-if="hasGameFeature(props.user.gameId, 'ad.antoAntiFraud')" class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">反诈骗奖励</div>
-            <div class="apple-cell-label">自动领取反诈骗奖励</div>
+            <div class="apple-cell-title">{{ featureTitle('ad.antoAntiFraud') }}</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.antoAntiFraud') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch v-model="localConfig.ad.antoAntiFraud" size="22" @change="onConfigChange"
@@ -429,8 +429,8 @@
 
         <div v-if="hasGameFeature(props.user.gameId, 'ad.autoMail')" class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">邮件奖励</div>
-            <div class="apple-cell-label">自动领取邮件奖励</div>
+            <div class="apple-cell-title">{{ featureTitle('ad.autoMail') }}</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.autoMail') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch v-model="localConfig.ad.autoMail" size="22" @change="onConfigChange"
@@ -442,8 +442,8 @@
 
         <div v-if="hasGameFeature(props.user.gameId, 'ad.autoBox')" class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">宝箱奖励</div>
-            <div class="apple-cell-label">订单、日常达到对应目标的奖励</div>
+            <div class="apple-cell-title">{{ featureTitle('ad.autoBox') }}</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.autoBox') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch v-model="localConfig.ad.autoBox" size="22" @change="onConfigChange"
@@ -480,7 +480,10 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
-import { hasGameFeature } from '@/config/gameFeatures'
+import { getGameFeatureDescribe, getGameFeatureTitle, hasGameFeature } from '@/config/gameFeatures'
+
+const featureTitle = (key) => getGameFeatureTitle(props.user.gameId, key)
+const featureDescribe = (key) => getGameFeatureDescribe(props.user.gameId, key)
 
 // 接收父组件传递的props
 const props = defineProps({
@@ -630,15 +633,7 @@ const onConfigChange = () => {
 }
 
 // 根据游戏ID动态生成功能描述
-const adFeatureLabel = computed(() => {
-  if (!hasGameFeature(props.user.gameId, 'ad.autoWelfare')) {
-    return '自动领取所有广告奖励、转盘奖励、活动水滴、剧情奖励等'
-  } else if (hasGameFeature(props.user.gameId, 'ad.autoWelfare')) {
-    return '自动领取所有广告、分享、转盘奖励、任务奖励等'
-  } else {
-    return '自动领取各类奖励'
-  }
-})
+const adFeatureLabel = computed(() => featureDescribe('modules.autoAd'))
 </script>
 
 <style scoped>

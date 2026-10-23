@@ -1,3 +1,10 @@
+import { getGameFeatureDescribe, getGameFeatureTitle } from '@/config/gameFeatures'
+
+const featureText = (key, field) => (context = {}) =>
+  field === 'title'
+    ? getGameFeatureTitle(context.gameId, key)
+    : getGameFeatureDescribe(context.gameId, key)
+
 const OTHER_CONFIG_FIELDS = {
   // 花之密令既可能以 status 叶子字段记录，也可能在旧配置缺失对象时整体记录。
   // 两种路径都按开关状态展示，避免回退为“详细设置已调整”。
@@ -40,7 +47,7 @@ const OTHER_CONFIG_FIELDS = {
 
   'config.autoSell': {
     module: '更多功能',
-    label: ({ gameId }) => (Number(gameId) === 1 ? '自动摆台' : Number(gameId) === 2 ? '自动售卖花艺' : '自动售卖'),
+    label: featureText('other.autoSell', 'title'),
     type: 'switch',
   },
   'config.autoCultivate': { module: '更多功能', label: '培育忘忧树', type: 'switch' },
@@ -48,7 +55,7 @@ const OTHER_CONFIG_FIELDS = {
   'config.autoMonster': { module: '更多功能', label: '自动打地鼠', type: 'switch' },
   'config.autoRob': {
     module: '更多功能',
-    label: ({ gameId }) => (Number(gameId) === 1 ? '自动抓花农' : Number(gameId) === 2 ? '自动珍珠雇佣' : '自动雇佣'),
+    label: featureText('other.autoRob', 'title'),
     type: 'switch',
   },
   'config.betterGame': { module: '更多功能', label: '更好的游戏', type: 'switch' },

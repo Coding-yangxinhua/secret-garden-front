@@ -1,10 +1,12 @@
 import { otherConfigMetadata } from './otherMetadata'
+import { getGameFeatureTitle } from '@/config/gameFeatures'
 
 const switchField = (module, label) => ({ module, label, type: 'switch' })
 const numberField = (module, label, unit) => ({ module, label, unit })
 
 const plantSpiritModule = () => '星灵种植'
-const guildModule = ({ gameId } = {}) => (Number(gameId) === 1 ? '社团功能' : '公会功能')
+const featureTitle = (key) => ({ gameId } = {}) => getGameFeatureTitle(gameId, key)
+const guildModule = featureTitle('modules.guild')
 
 const DOMAIN_FIELDS = {
   // 自动种植与顶层业务入口
@@ -26,12 +28,12 @@ const DOMAIN_FIELDS = {
   // 订单管理
   'config.autoComplete': {
     module: '订单管理',
-    label: ({ gameId } = {}) => (Number(gameId) === 1 ? '客户订单' : '顾客订单'),
+    label: featureTitle('order.autoComplete'),
     values: { 0: '关闭', 1: '缺库存补种', 2: '缺库存不管', 3: '缺库存拒绝' },
   },
   'config.autoSale': {
     module: '订单管理',
-    label: ({ gameId } = {}) => (Number(gameId) === 1 ? '鲜花订单' : '居民订单'),
+    label: featureTitle('order.autoSale'),
     values: { 0: '关闭', 1: '缺库存补种', 2: '缺库存不管' },
   },
   'config.order.orderMaxNum': numberField('订单管理', '居民订单数量上限', '单'),
@@ -39,7 +41,7 @@ const DOMAIN_FIELDS = {
   'config.order.materialOrderMaxNum': numberField('订单管理', '材料订单数量上限', '单'),
   'config.order.autoChallenge': {
     module: '订单管理',
-    label: ({ gameId } = {}) => (Number(gameId) === 1 ? '订单挑战自动完成' : '组团订单自动完成'),
+    label: featureTitle('order.autoChallenge'),
     values: { 0: '关闭', 1: '仅免费', 2: '免费及付费' },
   },
   'config.order.seedOnly': switchField('订单管理', '仅提交有种子的鲜花'),
@@ -48,14 +50,14 @@ const DOMAIN_FIELDS = {
   // 公会、社团与竞赛
   'config.autoDonate': {
     module: guildModule,
-    label: ({ gameId } = {}) => (Number(gameId) === 1 ? '社团捐献' : '公会建设'),
+    label: featureTitle('guild.autoDonate'),
     values: ({ gameId } = {}) => (Number(gameId) === 1
       ? { 0: '关闭', 1: '5000金币', 2: '20000金币', 3: '10玉石' }
       : { 0: '关闭', 2: '金币建设', 3: '钻石建设' }),
   },
   'config.autoGuildAd': {
     module: guildModule,
-    label: ({ gameId } = {}) => (Number(gameId) === 1 ? '视频捐献' : '视频建设'),
+    label: featureTitle('guild.autoGuildAd'),
     type: 'switch',
   },
   'config.autoHelp': switchField('公会功能', '自动协助公会成员'),

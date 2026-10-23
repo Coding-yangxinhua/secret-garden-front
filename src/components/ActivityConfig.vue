@@ -131,7 +131,7 @@
       <div v-if="activityMeta('hd24')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">{{ activityTitle('hd24') }}</div>
-          <div class="apple-cell-label">自动消消乐</div>
+           <div class="apple-cell-label">{{ activityDescribe('hd24') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch :disabled="!config" v-model="localConfig.activity.hd24.status" size="22"
@@ -200,7 +200,7 @@
       <div v-if="activityMeta('hd23')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">{{ activityTitle('hd23') }}</div>
-          <div class="apple-cell-label">镶芳聚华活动自动配置</div>
+           <div class="apple-cell-label">{{ activityDescribe('hd23') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch :disabled="!config" v-model="localConfig.activity.hd23.status" size="22"
@@ -217,13 +217,13 @@
 
         <div class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">流彩原石数量</div>
-            <div class="apple-cell-label">达到此数量后不再上架花艺</div>
+            <div class="apple-cell-title">{{ activityTitle('hd23.stoneNum') }}</div>
+            <div class="apple-cell-label">{{ activityDescribe('hd23.stoneNum') }}</div>
           </div>
           <div class="apple-cell-right">
             <custom-array-stepper
               :min="0"
-              :max="9999"
+              :max="99999"
               :step="100"
               v-model="localConfig.activity.hd23.stoneNum"
               :inputDisabled="false"
@@ -234,8 +234,8 @@
 
         <div class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">花艺组合</div>
-            <div class="apple-cell-label">选择需要上架的花艺</div>
+            <div class="apple-cell-title">{{ activityTitle('hd23.arrangeId') }}</div>
+            <div class="apple-cell-label">{{ activityDescribe('hd23.arrangeId') }}</div>
           </div>
           <div class="apple-cell-right" style="max-width: 270px">
             <ArrangeSelect :gameId="user.gameId" v-model="localConfig.activity.hd23.arrangeId" />
@@ -244,8 +244,8 @@
 
         <div class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">自动制作</div>
-            <div class="apple-cell-label">自动制作所选花艺</div>
+            <div class="apple-cell-title">{{ activityTitle('hd23.autoMake') }}</div>
+            <div class="apple-cell-label">{{ activityDescribe('hd23.autoMake') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch
@@ -261,8 +261,8 @@
 
         <div class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">自动种植</div>
-            <div class="apple-cell-label">对应鲜花不足时，自动种植</div>
+            <div class="apple-cell-title">{{ activityTitle('hd23.autoPlant') }}</div>
+            <div class="apple-cell-label">{{ activityDescribe('hd23.autoPlant') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch
@@ -281,7 +281,7 @@
       <div v-if="activityMeta('hd22')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">{{ activityTitle('hd22') }}</div>
-          <div class="apple-cell-label">百花辑录活动自动配置</div>
+           <div class="apple-cell-label">{{ activityDescribe('hd22') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch :disabled="!config" v-model="localConfig.activity.hd22.status" size="22"
@@ -335,7 +335,7 @@
       <div v-if="activityMeta('hd63')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">{{ activityTitle('hd63') }}</div>
-          <div class="apple-cell-label">达标后自动领奖并开启下一关</div>
+           <div class="apple-cell-label">{{ activityDescribe('hd63') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch :disabled="!config" v-model="localConfig.activity.hd63.status" size="22"
@@ -349,7 +349,7 @@
       <div v-if="activityMeta('hd13')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">{{ activityTitle('hd13') }}</div>
-          <div class="apple-cell-label">自动点赞、领取任务奖励</div>
+           <div class="apple-cell-label">{{ activityDescribe('hd13') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch :disabled="!config" v-model="localConfig.activity.hd13.status" size="22"
@@ -386,7 +386,7 @@
       <div v-if="activityMeta('hd50')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">{{ activityTitle('hd50') }}</div>
-          <div class="apple-cell-label">自动完成与提交</div>
+           <div class="apple-cell-label">{{ activityDescribe('hd50') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch :disabled="!config" v-model="localConfig.activity.hd50.status" size="22"
@@ -540,7 +540,7 @@
       <div v-if="activityMeta('hd69')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">{{ activityTitle('hd69') }}</div>
-          <div class="apple-cell-label">自动看广告，领取奖励</div>
+           <div class="apple-cell-label">{{ activityDescribe('hd69') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch :disabled="!config" v-model="localConfig.activity.hd69.status" size="22"
@@ -577,7 +577,7 @@
       <div v-if="activityMeta('hd68')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">{{ activityTitle('hd68') }}</div>
-          <div class="apple-cell-label">自动派遣与宝箱领取</div>
+           <div class="apple-cell-label">{{ activityDescribe('hd68') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch
@@ -648,7 +648,7 @@
       <div v-if="activityMeta('hd3003')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">{{ activityTitle('hd3003') }}</div>
-          <div class="apple-cell-label">自动领水、疗伤，并领取达标奖励</div>
+           <div class="apple-cell-label">{{ activityDescribe('hd3003') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch
@@ -665,7 +665,7 @@
       <div v-if="activityMeta('hd1009')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">{{ activityTitle('hd1009') }}</div>
-          <div class="apple-cell-label">自动攻击，领取阶段与拼图奖励</div>
+           <div class="apple-cell-label">{{ activityDescribe('hd1009') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch
@@ -753,7 +753,7 @@ const props = defineProps({
 })
 
 const activityMeta = (key) => getGameActivity(props.user?.gameId, key)
-const activityTitle = (key) => activityMeta(key)?.title || `活动 ${key.replace(/^hd/, '')}`
+const activityTitle = (key) => activityMeta(key)?.title || ''
 const activityDescribe = (key) => activityMeta(key)?.describe || ''
 const hasActivityFeatures = (gameId) => Object.keys(getGameFeatures(gameId)?.activity || {}).length > 0
 

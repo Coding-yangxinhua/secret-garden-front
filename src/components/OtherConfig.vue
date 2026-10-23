@@ -17,8 +17,8 @@
       <!-- ───────── 自动鲜花升级 ───────── -->
       <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.flowerUp')">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">自动鲜花升级</div>
-          <div class="apple-cell-label">鲜花自动升级</div>
+          <div class="apple-cell-title">{{ featureTitle('other.flowerUp') }}</div>
+          <div class="apple-cell-label">{{ featureDescribe('other.flowerUp') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch
@@ -71,8 +71,8 @@
       <!-- ───────── 自动皇室特供 ───────── -->
       <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.palace')">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">自动皇室特供</div>
-          <div class="apple-cell-label">自动提交皇室特供</div>
+          <div class="apple-cell-title">{{ featureTitle('other.palace') }}</div>
+          <div class="apple-cell-label">{{ featureDescribe('other.palace') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch
@@ -142,16 +142,8 @@
       <!-- ───────── 自动珍珠雇佣 ───────── -->
       <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoRob')">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">
-            {{
-              currentUser?.gameId == 1
-                ? '自动抓花农'
-              : hasGameFeature(currentUser?.gameId, 'other.autoRob')
-                  ? '自动珍珠雇佣'
-                  : '未知'
-            }}
-          </div>
-          <div class="apple-cell-label">随机抓捕推荐玩家</div>
+          <div class="apple-cell-title">{{ featureTitle('other.autoRob') }}</div>
+          <div class="apple-cell-label">{{ featureDescribe('other.autoRob') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch :disabled="!localConfig" v-model="localConfig.autoRob" size="22"
@@ -161,13 +153,13 @@
         </div>
       </div>
             <div
-        v-if="hasGameFeature(currentUser?.gameId, 'other.autoRob') && localConfig.autoRob"
+        v-if="hasGameFeature(currentUser?.gameId, 'ad.pearl.buyHireTicket') && localConfig.autoRob"
         class="apple-sub-section apple-indent"
       >
         <div class="apple-cell">
           <div class="apple-cell-left">
-            <div class="apple-cell-title">雇佣券不足时购买</div>
-            <div class="apple-cell-label">无券时自动用钻石购买雇佣券</div>
+            <div class="apple-cell-title">{{ featureTitle('ad.pearl.buyHireTicket') }}</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.pearl.buyHireTicket') }}</div>
           </div>
           <div class="apple-cell-right">
             <van-switch
@@ -181,13 +173,13 @@
         </div>
 
         <div
-          v-if="localConfig.ad.pearl.buyHireTicket"
+          v-if="hasGameFeature(currentUser?.gameId, 'ad.pearl.hireBuyId') && localConfig.ad.pearl.buyHireTicket"
           class="apple-sub-section apple-indent"
         >
           <div class="apple-cell">
             <div class="apple-cell-left">
-              <div class="apple-cell-title">购买档位</div>
-              <div class="apple-cell-label">花费对应钻石购买雇佣券</div>
+            <div class="apple-cell-title">{{ featureTitle('ad.pearl.hireBuyId') }}</div>
+            <div class="apple-cell-label">{{ featureDescribe('ad.pearl.hireBuyId') }}</div>
             </div>
             <div class="apple-cell-right">
               <div class="apple-segment">
@@ -208,8 +200,8 @@
 
       <div v-if="hasGameFeature(currentUser?.gameId, 'other.flowerShare')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">花艺分享领取</div>
-          <div class="apple-cell-label">自动领取已完成花艺的分享奖励</div>
+          <div class="apple-cell-title">{{ featureTitle('other.flowerShare') }}</div>
+          <div class="apple-cell-label">{{ featureDescribe('other.flowerShare') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch v-model="localConfig.other.flowerShare.status" size="22"
@@ -234,8 +226,8 @@
       <!-- ───────── 星灵派遣 ───────── -->
       <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.elves')">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">星灵派遣</div>
-          <div class="apple-cell-label">星灵相关，会自动申请协助但不会领取哦</div>
+          <div class="apple-cell-title">{{ featureTitle('other.elves') }}</div>
+          <div class="apple-cell-label">{{ featureDescribe('other.elves') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch :disabled="!localConfig" v-model="localConfig.other.elves.status" size="22"
@@ -360,8 +352,8 @@
       <!-- ───────── 自动鲜花培育 ───────── -->
       <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.foster')">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">自动鲜花培育</div>
-          <div class="apple-cell-label">自动培育、视频加速、求助、分享</div>
+          <div class="apple-cell-title">{{ featureTitle('other.foster') }}</div>
+          <div class="apple-cell-label">{{ featureDescribe('other.foster') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch
@@ -385,8 +377,8 @@
       <!-- ───────── 花之密令 ───────── -->
       <div v-if="hasGameFeature(currentUser?.gameId, 'other.hd12')" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">花之密令</div>
-          <div class="apple-cell-label">自动领取档位、每日任务和成就奖励</div>
+          <div class="apple-cell-title">{{ featureTitle('other.hd12') }}</div>
+          <div class="apple-cell-label">{{ featureDescribe('other.hd12') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch
@@ -403,7 +395,7 @@
       <!-- ───────── 自动任务 ───────── -->
       <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.task')">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">自动任务</div>
+          <div class="apple-cell-title">{{ featureTitle('other.task') }}</div>
           <div class="apple-cell-label">任务相关配置</div>
         </div>
         <div class="apple-cell-right">
@@ -498,14 +490,12 @@
         <span>基础功能</span>
       </div>
 
-      <div class="apple-cell">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoSell')">
         <div class="apple-cell-left">
           <div class="apple-cell-title">
-            自动{{
-              currentUser?.gameId == 1 ? '摆台' : hasGameFeature(currentUser?.gameId, 'other.autoSell') ? '售卖花艺' : '未知'
-            }}
+            {{ featureTitle('other.autoSell') }}
           </div>
-          <div class="apple-cell-label">仓库由多到少自动售卖</div>
+          <div class="apple-cell-label">{{ featureDescribe('other.autoSell') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch :disabled="!localConfig" v-model="localConfig.autoSell" size="22"
@@ -528,14 +518,10 @@
         </div>
       </div>
 
-      <div class="apple-cell">
+      <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoShop')">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">自动买商店</div>
-          <div class="apple-cell-label">
-            {{
-              currentUser?.gameId == 1 ? '培育' : hasGameFeature(currentUser?.gameId, 'other.autoShop') ? '材料' : '未知'
-            }}商店自动购买
-          </div>
+          <div class="apple-cell-title">{{ featureTitle('other.autoShop') }}</div>
+          <div class="apple-cell-label">{{ featureDescribe('other.autoShop') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch :disabled="!localConfig" v-model="localConfig.autoShop" size="22"
@@ -547,7 +533,7 @@
 
       <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoMonster')">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">自动打地鼠</div>
+          <div class="apple-cell-title">{{ featureTitle('other.autoMonster') }}</div>
           <div class="apple-cell-label">每日上限50次</div>
         </div>
         <div class="apple-cell-right">
@@ -573,7 +559,7 @@
 
       <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoGame')">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">自动小游戏</div>
+          <div class="apple-cell-title">{{ featureTitle('other.autoGame') }}</div>
           <div class="apple-cell-label">完成活动游戏任务</div>
         </div>
         <div class="apple-cell-right">
@@ -586,7 +572,7 @@
 
       <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoAd')">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">自动领取</div>
+          <div class="apple-cell-title">{{ featureTitle('other.autoAd') }}</div>
           <div class="apple-cell-label">领取所有广告奖励、转盘奖励、活动水滴</div>
         </div>
         <div class="apple-cell-right">
@@ -599,8 +585,8 @@
 
       <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoPet')">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">自动喂养宠物</div>
-          <div class="apple-cell-label">自动抚摸、购买宠物粮、喂养宠物</div>
+          <div class="apple-cell-title">{{ featureTitle('other.autoPet') }}</div>
+          <div class="apple-cell-label">{{ featureDescribe('other.autoPet') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch :disabled="!localConfig" v-model="localConfig.other.autoPet" size="22"
@@ -612,8 +598,8 @@
 
       <div class="apple-cell" v-if="hasGameFeature(currentUser?.gameId, 'other.autoOpenLand')">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">自动开土地</div>
-          <div class="apple-cell-label">自动开符合条件的土地</div>
+          <div class="apple-cell-title">{{ featureTitle('other.autoOpenLand') }}</div>
+          <div class="apple-cell-label">{{ featureDescribe('other.autoOpenLand') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch :disabled="!localConfig" v-model="localConfig.other.autoOpenLand" size="22"
@@ -630,7 +616,10 @@
 import { defineProps, defineEmits, ref, computed, watch } from 'vue'
 import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
 import QualityColorSelector from './QualityColorSelector.vue'
-import { hasGameFeature } from '@/config/gameFeatures'
+import { getGameFeatureDescribe, getGameFeatureTitle, hasGameFeature } from '@/config/gameFeatures'
+
+const featureTitle = (key) => getGameFeatureTitle(currentUser.value?.gameId, key)
+const featureDescribe = (key) => getGameFeatureDescribe(currentUser.value?.gameId, key)
 
 // 定义props
 const props = defineProps({

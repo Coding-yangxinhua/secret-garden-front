@@ -24,10 +24,19 @@
           <strong>选择套餐</strong>
           <small>{{ catalog.groupName }} · 支付完成后自动到账</small>
         </div>
-        <button class="history-entry" @click="openHistory">
-          <app-icon name="orders-o" size="15" />
-          我的订单
-        </button>
+        <div class="checkout-heading-actions">
+          <a
+            v-if="catalog.shopLink"
+            class="direct-shop-entry"
+            :href="catalog.shopLink"
+            target="_blank"
+            rel="noopener noreferrer"
+          >无法购买时点击这里</a>
+          <button class="history-entry" @click="openHistory">
+            <app-icon name="orders-o" size="15" />
+            我的订单
+          </button>
+        </div>
       </div>
       <div v-if="!products.length" class="checkout-empty">当前店铺暂未配置可售套餐</div>
       <div v-else class="plans">
@@ -458,9 +467,12 @@ defineExpose({ loadCatalog })
 .checkout-field :deep(input) { text-align: right; }
 .checkout-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin: 2px 2px 15px; }
 .checkout-heading > div { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.checkout-heading-actions { display: flex !important; flex: 0 0 auto; align-items: center; gap: 8px !important; min-width: 0 !important; flex-direction: row !important; }
 .checkout-heading strong { font-size: 19px; font-weight: 700; line-height: 1.25; }
 .history-entry { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 5px; min-height: 36px; padding: 5px 2px 5px 10px; border: 0; color: var(--action); background: transparent; font-size: 13px; transition: opacity 120ms ease, transform 120ms var(--ease-out); }
 .history-entry:active { opacity: .62; transform: scale(.97); }
+.direct-shop-entry { display: inline-flex; flex: 0 0 auto; align-items: center; min-height: 36px; padding: 5px 0 5px 2px; color: var(--secondary); font-size: 12px; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; transition: opacity 120ms ease; }
+.direct-shop-entry:active { opacity: .62; }
 .plans { display: grid; gap: 8px; margin-bottom: 16px; }
 .plan { display: grid; grid-template-columns: minmax(0, 1fr) auto 22px; align-items: center; gap: 11px; width: 100%; min-height: 70px; padding: 11px 12px 11px 14px; border: 1px solid transparent; border-radius: 10px; color: var(--text); text-align: left; background: var(--surface); transition: transform 140ms var(--ease-out), background-color 180ms ease, border-color 180ms ease; }
 .plan:active { transform: scale(.97); }

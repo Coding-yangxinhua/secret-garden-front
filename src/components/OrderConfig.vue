@@ -8,8 +8,8 @@
       <!-- 顾客订单 -->
       <div v-if="showCustomerOrder" class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">{{ userGameName }}订单</div>
-          <div class="apple-cell-label">若无订单所需鲜花，则会自动拒绝</div>
+          <div class="apple-cell-title">{{ featureTitle('order.autoComplete') }}</div>
+          <div class="apple-cell-label">{{ featureDescribe('order.autoComplete') }}</div>
         </div>
         <div class="apple-cell-right">
           <button class="apple-disclosure-btn" @click="showCustomerSheet = true">
@@ -27,8 +27,8 @@
       <!-- 居民订单 -->
       <div class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">{{ userOrderName }}订单</div>
-          <div class="apple-cell-label">当订单所需鲜花不足时，会优先自动种植</div>
+          <div class="apple-cell-title">{{ featureTitle('order.autoSale') }}</div>
+          <div class="apple-cell-label">{{ featureDescribe('order.autoSale') }}</div>
         </div>
         <div class="apple-cell-right">
           <button class="apple-disclosure-btn" @click="showSaleSheet = true">
@@ -54,7 +54,7 @@
           <!-- 居民订单数量上限 -->
           <div v-if="showChallengeOrder" class="apple-cell">
             <div class="apple-cell-left">
-              <div class="apple-cell-title">居民订单数量上限</div>
+              <div class="apple-cell-title">{{ featureTitle('order.orderMaxNum') }}</div>
             </div>
             <div class="apple-cell-right">
               <CustomArrayStepper
@@ -68,10 +68,10 @@
             </div>
           </div>
 
-          <!-- 仅 gameId == 2 显示云布上限 -->
+          <!-- 云布订单数量上限 -->
           <div v-if="hasGameFeature(currentUser.gameId, 'order.clothOrderMaxNum')" class="apple-cell">
             <div class="apple-cell-left">
-              <div class="apple-cell-title">云布订单数量上限</div>
+              <div class="apple-cell-title">{{ featureTitle('order.clothOrderMaxNum') }}</div>
             </div>
             <div class="apple-cell-right">
               <CustomArrayStepper
@@ -88,7 +88,7 @@
           <!-- 材料订单数量上限 -->
           <div v-if="hasGameFeature(currentUser.gameId, 'order.materialOrderMaxNum')" class="apple-cell">
             <div class="apple-cell-left">
-              <div class="apple-cell-title">材料订单数量上限</div>
+              <div class="apple-cell-title">{{ featureTitle('order.materialOrderMaxNum') }}</div>
             </div>
             <div class="apple-cell-right">
               <CustomArrayStepper
@@ -106,10 +106,10 @@
           <div class="apple-cell">
             <div class="apple-cell-left">
               <div class="apple-cell-title">
-                {{ currentUser.gameId == 1 ? '订单挑战自动完成' : '组团订单自动完成' }}
+                {{ featureTitle('order.autoChallenge') }}
               </div>
               <div class="apple-cell-label">
-                {{ currentUser.gameId == 1 ? '自动参与订单相关挑战任务' : '自动完成团单' }}
+                {{ featureDescribe('order.autoChallenge') }}
               </div>
             </div>
             <div class="apple-cell-right">
@@ -188,7 +188,7 @@ import { cloneDeep } from 'lodash-es'
 import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
 import QualityColorSelector from '@/components/QualityColorSelector.vue'
 import SingleSelectSheet from '@/components/SingleSelectSheet.vue'
-import { hasGameFeature } from '@/config/gameFeatures'
+import { getGameFeatureDescribe, getGameFeatureTitle, hasGameFeature } from '@/config/gameFeatures'
 
 const props = defineProps({
   modelValue: {
@@ -200,6 +200,9 @@ const props = defineProps({
     required: true,
   },
 })
+
+const featureTitle = (key) => getGameFeatureTitle(props.currentUser.gameId, key)
+const featureDescribe = (key) => getGameFeatureDescribe(props.currentUser.gameId, key)
 
 const emit = defineEmits(['update:modelValue'])
 

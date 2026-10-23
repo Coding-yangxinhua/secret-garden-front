@@ -129,16 +129,9 @@ const synchronize = async (gameId) => {
 
 export const ensureGameMetadata = (gameId) => {
   const normalized = Number(gameId)
-  const sourceGameId = normalized === 4 ? 2 : normalized
-  if (sourceGameId !== 1 && sourceGameId !== 2) return Promise.resolve()
-  if (!loading.has(sourceGameId)) {
-    loading.set(sourceGameId, synchronize(sourceGameId))
+  if (![1, 2, 4].includes(normalized)) return Promise.resolve()
+  if (!loading.has(normalized)) {
+    loading.set(normalized, synchronize(normalized))
   }
-  if (normalized !== 4) return loading.get(sourceGameId)
-  return loading.get(sourceGameId).then(() => {
-    metadataState.flowersByGame[4].splice(0, Infinity, ...metadataState.flowersByGame[2])
-    metadataState.arrangementsByGame[4].splice(0, Infinity, ...metadataState.arrangementsByGame[2])
-    metadataState.tradeByGame[4].clear()
-    metadataState.tradeByGame[2].forEach((prices, id) => metadataState.tradeByGame[4].set(id, prices))
-  })
+  return loading.get(normalized)
 }

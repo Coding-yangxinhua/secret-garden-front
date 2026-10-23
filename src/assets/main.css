@@ -1,15 +1,18 @@
 @import './base.css';
 
+/* The public/mobile shell is intentionally narrow, but the operations console
+   is a real desktop workspace and must be allowed to use the viewport. */
 @media (min-width: 780px) {
   #app {
     max-width: 780px;
     margin: 0 auto;
   }
-}
-@media (min-height: 780px) {
-  #app {
-    max-height: 1080px;
-    margin: 0 auto;
+
+  body:has(.manage-console) #app {
+    width: 100%;
+    max-width: none;
+    min-height: 100vh;
+    margin: 0;
   }
 }
 

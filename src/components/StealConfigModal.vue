@@ -8,8 +8,8 @@
       <!-- 自动摸花开关 -->
       <div class="apple-cell">
         <div class="apple-cell-left">
-          <div class="apple-cell-title">自动摸花</div>
-          <div class="apple-cell-label">可配置摸花对象、花种和次数上限</div>
+          <div class="apple-cell-title">{{ featureTitle('steal.autoSteal') }}</div>
+          <div class="apple-cell-label">{{ featureDescribe('steal.autoSteal') }}</div>
         </div>
         <div class="apple-cell-right">
           <van-switch
@@ -215,7 +215,7 @@
 </template>
 
 <script setup>
-import { hasGameFeature } from '@/config/gameFeatures'
+import { getGameFeatureDescribe, getGameFeatureTitle, hasGameFeature } from '@/config/gameFeatures'
 import { ref, computed, watch } from 'vue'
 import { showNotify } from 'vant'
 import QualityColorSelector from '@/components/QualityColorSelector.vue'
@@ -256,6 +256,9 @@ const props = defineProps({
     default: () => ({}),
   },
 })
+
+const featureTitle = (key) => getGameFeatureTitle(props.user.gameId, key)
+const featureDescribe = (key) => getGameFeatureDescribe(props.user.gameId, key)
 
 const emit = defineEmits(['update:config'])
 

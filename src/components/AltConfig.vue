@@ -72,10 +72,12 @@
     </div>
 
     <!-- 好友选择器弹出层 -->
-    <van-popup v-model:show="showFriendPicker" round position="bottom" class="custom-popup">
-      <div class="popup-header">
-        <span class="popup-title">选择好友</span>
-      </div>
+    <ModernSheet
+      v-model="showFriendPicker"
+      title="选择好友"
+      :popup-style="{ maxHeight: '82vh' }"
+    >
+      <div class="picker-sheet-content" data-sheet-scroll>
       <van-field
         placeholder="搜索好友名称..."
         right-icon="search"
@@ -92,12 +94,14 @@
         cancel-button-text="取消"
         confirm-button-text="确认"
       />
-    </van-popup>
+      </div>
+    </ModernSheet>
   </div>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
+import ModernSheet from './ModernSheet.vue'
 
 const props = defineProps({
   autoAccept: {
@@ -368,25 +372,9 @@ const altTypeOptions = computed(() => {
   margin-top: 8px;
 }
 
-/* 弹出层样式 */
-.custom-popup {
-  border-radius: 20px 20px 0 0;
-  padding: 0;
-  overflow: hidden;
-}
-
-.popup-header {
-  padding: 16px 20px;
-  background-color: #fff;
-  border-bottom: 1px solid #f5f5f5;
-  display: flex;
-  align-items: center;
-}
-
-.popup-title {
-  font-size: 16px;
-  font-weight: 600;
-  color: #1f2937;
+.picker-sheet-content {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
 }
 
 .search-field {
