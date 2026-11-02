@@ -455,7 +455,7 @@
         <div v-if="localConfig.race.upPoint !== -1" class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">升级后丢出</div>
-            <div class="apple-cell-label">任务升级成功后自动放弃，便于其他账号接取</div>
+            <div class="apple-cell-label">任务升级成功后自动放弃，便于其他账号接取；开启后即使没有对应的花也会接取任务</div>
           </div>
           <div class="apple-cell-right">
             <van-switch v-model="localConfig.race.abandonAfterUpgrade" size="22"

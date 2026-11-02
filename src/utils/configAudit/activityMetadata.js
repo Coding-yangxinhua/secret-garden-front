@@ -4,6 +4,7 @@ export const ACTIVITY_NAMES = {
   hd22: '百花辑录',
   hd23: '镶芳聚华',
   hd24: '花香茶韵',
+  hd3025: '缤纷果趣',
   hd50: '赏花大会',
   hd54: '公会红包',
   hd63: '深海大赢家',
@@ -37,6 +38,12 @@ const ACTIVITY_FIELD_LABELS = {
     multiple: '单次消耗倍率',
     taskFirst: '任务优先',
     pointFirst: '积分优先',
+  },
+  hd3025: {
+    status: '功能开关',
+    multiple: '合成倍率',
+    autoTaskReward: '自动领取任务奖励',
+    autoOpenBox: '自动开启宝箱',
   },
   hd50: {
     status: '功能开关',

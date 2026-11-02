@@ -13,7 +13,7 @@ export default {
   },
   activity: {
     hd13: { title: '百果争鲜', describe: '自动点赞、领取任务奖励' },
-    hd22: { title: '果香绘色', describe: '果香绘色活动自动配置' },
+    hd22: { title: '悦果序曲', describe: '悦果序曲活动自动配置' },
     hd23: {
       title: '穿丝绣锦',
       describe: '穿丝绣锦活动自动配置',
@@ -25,7 +25,9 @@ export default {
       autoMake: { title: '自动制作', describe: '自动制作所选果艺' },
       autoPlant: { title: '自动种植', describe: '对应水果不足时，自动种植' },
     },
+    hd50: { title: '御前献珍', describe: '自动完成御前献珍任务' },
     hd24: { title: '甘之如饴', describe: '自动消消乐' },
+    hd3025: { title: '缤纷果趣', describe: '自动完成水果合成活动' },
     hd54: { title: '公会红包', describe: '自动领取公会红包' },
     hd68: { title: '果香之旅', describe: '自动领取奖励并完成活动任务' }
   },

@@ -20,7 +20,7 @@
       <div v-if="editing" class="provider-editor">
         <div class="provider-fields">
           <label>平台名称<input v-model.trim="form.name" class="manage-input" placeholder="例如：风讯" /></label>
-          <label>平台用途<select v-model="form.usageScope" class="manage-input"><option value="NORMAL">普通游戏请求</option><option value="SPECIAL">特殊请求 / 竞赛</option></select></label>
+          <label>平台用途<select v-model="form.usageScope" class="manage-input"><option value="NORMAL">普通游戏请求</option><option value="SPECIAL">特殊请求 / 竞赛</option><option value="EMERGENCY">应急普通请求</option></select></label>
           <label class="wide-field">GET 地址<input v-model.trim="form.url" class="manage-input" placeholder="https://api.example.com/proxies?..." /></label>
           <label>代理数组路径<input v-model.trim="form.arrayPath" class="manage-input" placeholder="data" /></label>
           <label>IP 字段<input v-model.trim="form.ipField" class="manage-input" placeholder="ip" /></label>
@@ -40,7 +40,7 @@
       </div>
       <div class="provider-tabs">
         <button v-for="provider in providers" :key="provider.id" :class="{ active: activeTab === provider.id }" @click="selectTab(provider.id)">
-          {{ provider.name }}{{ provider.usageScope === 'NORMAL' ? '（普通）' : provider.id === 'u' ? '（特殊）' : '（特殊）' }}{{ provider.enabled === false ? '（已停用）' : '' }} ({{ providerCounts[provider.id] || 0 }})
+          {{ provider.name }}{{ usageScopeLabel(provider.usageScope) }}{{ provider.enabled === false ? '（已停用）' : '' }} ({{ providerCounts[provider.id] || 0 }})
         </button>
       </div>
       <div class="provider-toolbar">
@@ -51,24 +51,17 @@
           <option :value="4">奇幻果园</option>
         </select>
         <template v-if="selectedProvider">
-          <button v-if="selectedProvider.id !== 'u'" class="manage-btn" @click="editProvider(selectedProvider)">编辑</button>
+          <button class="manage-btn" @click="editProvider(selectedProvider)">编辑</button>
           <button class="manage-btn" @click="toggleProvider(selectedProvider)">{{ selectedProvider.enabled === false ? '启用平台' : '停用平台' }}</button>
           <button class="manage-btn" :disabled="refreshingProviderId === selectedProvider.id" @click="refreshProvider(selectedProvider)">{{ refreshingProviderId === selectedProvider.id ? '刷新中...' : '刷新平台' }}</button>
-          <template v-if="selectedProvider.id === 'u'">
-            <span class="token-current">当前 Token：{{ currentToken || '未设置' }}</span>
-            <input v-model.trim="newToken" class="manage-input token-input" placeholder="新的 U 加速 Token" />
-            <button class="manage-btn manage-btn-primary" :disabled="tokenUpdating || !newToken" @click="handleUpdateToken">
-              {{ tokenUpdating ? '更新中...' : '更新 Token' }}
-            </button>
-          </template>
-          <button v-if="selectedProvider.id !== 'u'" class="manage-btn danger" @click="removeProvider(selectedProvider)">删除平台</button>
+          <button class="manage-btn danger" @click="removeProvider(selectedProvider)">删除平台</button>
         </template>
       </div>
       <div v-if="filteredProxyList.length" class="manage-table-wrap">
         <table class="manage-table">
           <thead><tr><th>来源</th><th>代理地址</th><th>分配人数</th><th>健康度</th><th>业务准入</th><th>用户名</th><th>到期时间</th><th>今日流量</th><th>总流量</th></tr></thead>
           <tbody><tr v-for="(proxy, index) in filteredProxyList" :key="`${proxy.source}-${proxy.ip}:${proxy.port}-${index}`">
-            <td>{{ proxy.source || 'U 加速' }}</td><td>{{ proxy.ip }}:{{ proxy.port }}</td>
+            <td>{{ proxy.source || '-' }}</td><td>{{ proxy.ip }}:{{ proxy.port }}</td>
             <td>{{ proxy.assignmentCount == null ? '-' : proxy.assignmentCount }}</td>
             <td><span :class="['health-value', proxy.healthKnown === false || proxy.healthPercent == null ? 'unknown' : proxy.healthPercent < 50 ? 'bad' : proxy.healthPercent < 90 ? 'warn' : 'good']" :title="healthDetails(proxy)">{{ proxy.healthKnown === false ? '未知' : proxy.healthPercent == null ? '暂无样本' : `${proxy.healthPercent.toFixed(1)}%` }}</span></td>
             <td><span :class="['health-value', admissionClass(proxy)]" :title="admissionDetails(proxy)">{{ admissionLabel(proxy) }}</span></td>
@@ -93,15 +86,12 @@ const proxyList = ref([])
 const providerCounts = ref({})
 const providers = ref([])
 const activeTab = ref('all')
-const currentToken = ref('')
-const newToken = ref('')
 const proxySearchKeyword = ref('')
 const proxyLastUpdate = ref('')
 const selectedGameId = ref(2)
 const admissionById = ref(new Map())
 const refreshing = ref(false)
 const refreshingProviderId = ref('')
-const tokenUpdating = ref(false)
 const editing = ref(false)
 const testing = ref(false)
 const saving = ref(false)
@@ -114,7 +104,8 @@ const filteredProxyList = computed(() => {
   return visibleProxies.value.filter((item) => !q || `${item.ip}:${item.port} ${item.username || ''} ${item.nodeName || ''}`.toLowerCase().includes(q))
 })
 
-const blankForm = () => ({ id: '', name: '', url: '', enabled: true, usageScope: 'SPECIAL', arrayPath: 'data', ipField: 'ip', portField: 'port', usernameField: 'user', passwordField: 'password', endTimeField: 'stoptime', flowUsedTodayField: '', flowLimitField: '' })
+const blankForm = () => ({ id: '', name: '', url: '', enabled: true, usageScope: 'NORMAL', arrayPath: 'data', ipField: 'ip', portField: 'port', usernameField: 'user', passwordField: 'password', endTimeField: 'stoptime', flowUsedTodayField: '', flowLimitField: '' })
+const usageScopeLabel = (scope) => ({ NORMAL: '（普通）', SPECIAL: '（特殊）', EMERGENCY: '（应急）' }[scope] || '（未配置用途）')
 const firstMatchingField = (record, aliases) => Object.keys(record || {}).find((key) => aliases.includes(key.toLowerCase())) || ''
 const formatEndTime = (value) => value ? new Date(value * 1000).toLocaleString() : '-'
 const formatBytes = (bytes) => {
@@ -161,9 +152,8 @@ let loadSequence = 0
 const loadData = async () => {
   const sequence = ++loadSequence
   const gameId = selectedGameId.value
-  const [list, token, providerRes, runtimeRes, admissionRes] = await Promise.all([
+  const [list, providerRes, runtimeRes, admissionRes] = await Promise.all([
     request({ url: '/api/proxy/list', method: 'GET' }),
-    request({ url: '/proxy/token-status', method: 'GET' }),
     request({ url: '/proxy/providers', method: 'GET' }),
     request({ url: '/proxy/runtime-status', method: 'GET', params: { gameId } }),
     request({ url: '/proxy/admission-status', method: 'GET', params: { gameId } }),
@@ -185,15 +175,11 @@ const loadData = async () => {
       }
     })
   }
-  currentToken.value = token.data?.currentToken || ''
   const rawProviders = Array.isArray(providerRes.data) ? providerRes.data : []
-  const uProvider = rawProviders.find((item) => item?.id === 'u')
-    || rawProviders.find((item) => item?.name?.trim() === 'U 加速')
-  const seenProviderIds = new Set(['u'])
+  const seenProviderIds = new Set()
   providers.value = [
-    { id: 'u', name: 'U 加速', enabled: uProvider?.enabled !== false },
     ...rawProviders.filter((item) => {
-      if (!item?.id || item.id === 'u' || item.name?.trim() === 'U 加速' || seenProviderIds.has(item.id)) return false
+      if (!item?.id || seenProviderIds.has(item.id)) return false
       seenProviderIds.add(item.id)
       return true
     }),
@@ -207,7 +193,7 @@ const loadData = async () => {
 }
 const selectTab = (id) => { activeTab.value = id; proxySearchKeyword.value = '' }
 const startNewProvider = () => { form.value = blankForm(); sample.value = ''; editing.value = true }
-const editProvider = (item) => { form.value = { ...blankForm(), ...item }; newToken.value = ''; sample.value = ''; editing.value = true }
+const editProvider = (item) => { form.value = { ...item }; sample.value = ''; editing.value = true }
 const testProvider = async () => {
   testing.value = true
   try {
@@ -235,10 +221,6 @@ const testProvider = async () => {
 const saveProvider = async () => {
   saving.value = true
   try {
-    if (form.value.id === 'u' && newToken.value) {
-      await request({ url: '/proxy/update-token', method: 'POST', data: { token: newToken.value } })
-      newToken.value = ''
-    }
     const res = await request({ url: '/proxy/providers', method: 'POST', data: form.value })
     if (res.code !== 200) throw new Error(res.remark || '保存失败')
     editing.value = false
@@ -259,16 +241,6 @@ const toggleProvider = async (item) => {
     await loadData()
     showNotify({ type: 'success', message: enabling ? '平台已启用' : '平台已停用' })
   } catch (error) { if (error !== 'cancel') showNotify({ type: 'danger', message: error.message || '操作失败' }) }
-}
-const handleUpdateToken = async () => {
-  tokenUpdating.value = true
-  try {
-    await request({ url: '/proxy/update-token', method: 'POST', data: { token: newToken.value } })
-    newToken.value = ''
-    await loadData()
-    showNotify({ type: 'success', message: 'U 加速 Token 已更新' })
-  } catch (error) { showNotify({ type: 'danger', message: error.message || 'Token 更新失败' }) }
-  finally { tokenUpdating.value = false }
 }
 const removeProvider = async (item) => {
   try {
@@ -304,10 +276,6 @@ onMounted(() => loadData().catch((error) => showNotify({ type: 'danger', message
 .proxy-kpis { grid-template-columns: minmax(160px, 220px) minmax(280px, 420px); }
 .game-select { width: auto; min-width: 170px; }
 .manage-kpi-value.small { font-size: 15px; }
-.token-row { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(220px, 1fr) auto; gap: 10px; align-items: end; }
-.token-input { width: 210px; }
-.token-current { display: grid; gap: 6px; min-width: 0; }
-.token-current strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--manage-text); font-size: 14px; }
 .provider-editor { display: grid; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--manage-border); }
 .provider-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .provider-fields label { display: grid; gap: 5px; color: var(--manage-muted); font-size: 12px; }

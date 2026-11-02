@@ -68,7 +68,9 @@ const canSwipeToClose = computed(() => props.swipeToClose && props.position === 
 const onDragStart = (e) => {
   if (!canSwipeToClose.value) return
   const scrollContainer = e.target.closest?.('[data-sheet-scroll]')
-  if (scrollContainer && scrollContainer.scrollTop > 0) return
+  // Content owns its own touch scrolling. Only the sheet chrome (header/handle)
+  // can initiate the dismiss gesture, so list swipes never move the popup.
+  if (scrollContainer) return
   dragStartY.value = e.touches[0].clientY
   dragOffsetY.value = 0
   isDragging.value = true
@@ -135,6 +137,12 @@ const onDragEnd = (e, closeFn) => {
   display: none;
 }
 
+:deep(.van-popup--bottom),
+:deep(.van-popup--right) {
+  box-sizing: border-box;
+  max-height: 100dvh;
+}
+
 :deep(.van-popup--right.van-popup--round) {
   border-radius: 22px 0 0 22px !important;
 }
@@ -151,7 +159,10 @@ const onDragEnd = (e, closeFn) => {
 .modern-sheet-fill {
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
   height: 100%;
+  max-height: 100%;
+  min-height: 0;
 }
 
 /* 拖拽指示器 */

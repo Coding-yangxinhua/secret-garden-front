@@ -112,6 +112,12 @@
                 </div>
                 <span class="more-menu-item-text">账号绑定</span>
               </div>
+              <div class="more-menu-item" @click="openTimeTransfer">
+                <div class="more-menu-item-icon">
+                  <cute-icon name="clock-three" size="20" />
+                </div>
+                <span class="more-menu-item-text">时长转移</span>
+              </div>
               <div class="more-menu-item" @click="openTradeAuthorization">
                 <div class="more-menu-item-icon">
                   <cute-icon name="refer" size="20" />
@@ -198,6 +204,7 @@
 
       <!-- 🍎 账号绑定 Sheet -->
       <AccountBindSheet ref="accountBindSheetRef" @account-updated="handleAccountUpdated" />
+      <AccountBindSheet transfer-only ref="timeTransferSheetRef" @account-updated="handleAccountUpdated" />
 
       <TradeAuthorizationSheet v-model="showTradeAuthorization" />
 
@@ -266,12 +273,18 @@ const systemUser = storeToRefs(userStore).userInfo
 // 子组件 ref
 const exchangeSheetRef = ref(null)
 const accountBindSheetRef = ref(null)
+const timeTransferSheetRef = ref(null)
 const showTradeAuthorization = ref(false)
 const showConfigChanges = ref(false)
 
 const openTradeAuthorization = () => {
   showMoreMenu.value = false
   showTradeAuthorization.value = true
+}
+
+const openTimeTransfer = () => {
+  showMoreMenu.value = false
+  timeTransferSheetRef.value?.openTransferView()
 }
 
 const handleAccountUpdated = (event) => {

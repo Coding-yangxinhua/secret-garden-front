@@ -95,7 +95,7 @@
               <button class="apple-segment-btn" :class="{ active: submitForm.type === 1 }" @click="submitForm.type = 1">
                 Bug 与优化
               </button>
-              <button class="apple-segment-btn" :class="{ active: submitForm.type === 2 }" @click="submitForm.type = 2">
+              <button v-if="canEmergencyClose" class="apple-segment-btn" :class="{ active: submitForm.type === 2 }" @click="submitForm.type = 2">
                 功能紧急关闭
               </button>
             </div>
@@ -115,7 +115,7 @@
             </div>
           </section>
 
-          <section v-if="submitForm.type === 2" class="sheet-form-group">
+          <section v-if="submitForm.type === 2 && canEmergencyClose" class="sheet-form-group">
             <div class="segment-title">
               关联功能
               <span class="card-subtitle">选择一个受影响的功能</span>
@@ -183,13 +183,17 @@
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { storeToRefs } from 'pinia'
 import { showNotify } from 'vant'
 import request from '@/utils/request'
+import { useUserStore } from '@/stores/user'
 import FeedbackConversationSheet from '@/components/FeedbackConversationSheet.vue'
 import ModernSheet from '@/components/ModernSheet.vue'
 
 // ================= 状态控制 =================
 const route = useRoute()
+const { userInfo } = storeToRefs(useUserStore())
+const canEmergencyClose = computed(() => Number(userInfo.value?.userType) >= 1)
 const showSubmitSheet = ref(false)
 
 // ================= 提交表单 =================
@@ -202,8 +206,16 @@ const submitting = ref(false)
 
 const canSubmit = computed(() => {
   if (!submitForm.content.trim()) return false
+  if (submitForm.type === 2 && !canEmergencyClose.value) return false
   if (submitForm.type === 2 && !submitForm.disabledFeature) return false
   return true
+})
+
+watch(canEmergencyClose, (allowed) => {
+  if (!allowed && submitForm.type === 2) {
+    submitForm.type = 1
+    submitForm.disabledFeature = ''
+  }
 })
 
 // ================= 功能标识列表 =================

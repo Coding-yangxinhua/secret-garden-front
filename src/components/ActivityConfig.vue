@@ -196,6 +196,64 @@
         </div>
       </div>
 
+      <!-- ==================== 缤纷果趣 hd3025 ==================== -->
+      <div v-if="activityMeta('hd3025')" class="apple-cell">
+        <div class="apple-cell-left">
+          <div class="apple-cell-title">{{ activityTitle('hd3025') }}</div>
+          <div class="apple-cell-label">{{ activityDescribe('hd3025') }}</div>
+        </div>
+        <div class="apple-cell-right">
+          <van-switch :disabled="!config" v-model="localConfig.activity.hd3025.status" size="22"
+            :active-value="1" :inactive-value="0"
+          />
+        </div>
+      </div>
+      <div v-show="activityMeta('hd3025') && localConfig.activity.hd3025.status" class="apple-sub-section apple-indent">
+        <div class="apple-sub-header">
+          <app-icon name="setting-o" size="14" color="#86868B" />
+          <span>详细配置</span>
+        </div>
+
+        <div class="apple-cell">
+          <div class="apple-cell-left">
+            <div class="apple-cell-title">倍率</div>
+            <div class="apple-cell-label">选择合成活动的体力和积分倍率</div>
+          </div>
+          <div class="apple-cell-right">
+            <custom-array-stepper
+              :options="[1, 5, 10, 25, 100]"
+              v-model="localConfig.activity.hd3025.multiple"
+              :inputDisabled="false"
+              class="apple-stepper-wrap"
+            />
+          </div>
+        </div>
+
+        <div class="apple-cell">
+          <div class="apple-cell-left">
+            <div class="apple-cell-title">自动领取任务奖励</div>
+            <div class="apple-cell-label">自动领取已完成的缤纷果趣任务奖励</div>
+          </div>
+          <div class="apple-cell-right">
+            <van-switch :disabled="!config" v-model="localConfig.activity.hd3025.autoTaskReward" size="22"
+              :active-value="1" :inactive-value="0"
+            />
+          </div>
+        </div>
+
+        <div class="apple-cell">
+          <div class="apple-cell-left">
+            <div class="apple-cell-title">自动开启宝箱</div>
+            <div class="apple-cell-label">自动开启缤纷果趣中获得的宝箱</div>
+          </div>
+          <div class="apple-cell-right">
+            <van-switch :disabled="!config" v-model="localConfig.activity.hd3025.autoOpenBox" size="22"
+              :active-value="1" :inactive-value="0"
+            />
+          </div>
+        </div>
+      </div>
+
       <!-- ==================== 镶芳聚华 hd23 ==================== -->
       <div v-if="activityMeta('hd23')" class="apple-cell">
         <div class="apple-cell-left">
@@ -785,6 +843,16 @@ const ensureActivityDefaults = () => {
     localConfig.activity.hd3003 = {
       status: 0,
     }
+  }
+  if (!localConfig.activity.hd3025) {
+    localConfig.activity.hd3025 = {
+      status: 0,
+      multiple: 1,
+      autoTaskReward: 0,
+      autoOpenBox: 0,
+    }
+  } else {
+    localConfig.activity.hd3025.autoOpenBox ??= 0
   }
 }
 

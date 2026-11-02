@@ -1,9 +1,9 @@
 <template>
   <!-- 🍎 账号绑定 – iOS 20 原生 Settings 风格 Sheet -->
-  <ModernSheet v-model="showSheet" title="账号绑定">
+  <ModernSheet v-model="showSheet" :title="transferOnly ? '时长转移' : '账号绑定'">
     <!-- ====== 主视图：账号列表 ====== -->
     <template v-if="currentView === 'main'">
-      <div class="abs-content">
+      <div class="abs-content" data-sheet-scroll>
         <!-- 已绑定列表 -->
         <div class="abs-section" v-if="boundAccounts.length > 0">
           <div class="abs-section-header">
@@ -59,9 +59,71 @@
       </div>
     </template>
 
+    <template v-else-if="currentView === 'transfer'">
+      <div class="abs-content abs-transfer-content" data-sheet-scroll>
+        <div class="abs-section">
+          <div class="abs-section-header"><span class="abs-section-label">转入账号</span></div>
+          <div class="abs-group abs-transfer-group">
+            <button class="abs-transfer-target-trigger" type="button" :disabled="transferLoading || !receivableAccounts.length" @click="transferTargetPickerOpen = !transferTargetPickerOpen">
+              <span class="abs-transfer-target-copy">
+                <strong>{{ transferTarget ? (transferTarget.nickName || transferTarget.userName) : '选择目标账号' }}</strong>
+                <small>{{ transferTarget ? transferTarget.userName : (transferLoading ? '正在获取账号…' : '选择接收转入时长的账号') }}</small>
+              </span>
+              <app-icon :name="transferTargetPickerOpen ? 'arrow-up' : 'arrow-down'" size="14" color="#8e8e93" />
+            </button>
+            <div v-if="transferTargetPickerOpen" class="abs-transfer-target-list">
+              <button v-for="account in receivableAccounts" :key="account.userId" type="button" class="abs-transfer-target-option" :class="{ 'is-selected': String(account.userId) === String(transferTargetId) }" @click="selectTransferTarget(account)">
+                <span>{{ account.nickName || account.userName }}</span>
+                <small>{{ account.userName }}</small>
+                <app-icon v-if="String(account.userId) === String(transferTargetId)" name="check" size="16" color="#e85d67" />
+              </button>
+            </div>
+            <div v-if="!transferLoading && !receivableAccounts.length" class="abs-transfer-empty">暂无可接收时长的账号</div>
+          </div>
+        </div>
+
+        <div class="abs-section">
+          <div class="abs-section-header">
+            <span class="abs-section-label">选择封禁源账号</span>
+            <button class="abs-text-btn" type="button" :disabled="!eligibleSourceAccounts.length" @click="toggleAllSources">
+              {{ allSourcesSelected ? '取消全选' : '全选' }}
+            </button>
+          </div>
+          <div class="abs-group abs-transfer-group">
+            <div v-if="!transferTarget" class="abs-transfer-empty">请先选择目标账号</div>
+            <template v-else-if="eligibleSourceAccounts.length">
+              <button class="abs-transfer-source-trigger" type="button" @click="transferSourcePickerOpen = !transferSourcePickerOpen">
+                <span>{{ transferSourceIds.length ? `已选择 ${transferSourceIds.length} 个账号` : '选择要转移的账号' }}</span>
+                <app-icon :name="transferSourcePickerOpen ? 'arrow-up' : 'arrow-down'" size="14" color="#8e8e93" />
+              </button>
+              <div v-if="transferSourcePickerOpen" class="abs-transfer-source-list">
+                <button v-for="account in eligibleSourceAccounts" :key="account.userId" type="button" class="abs-transfer-option" @click="toggleTransferSource(account.userId)">
+                  <span class="abs-ios-checkbox" :class="{ checked: isTransferSourceSelected(account.userId) }" aria-hidden="true"></span>
+                  <span class="abs-transfer-option-copy">
+                    <strong>{{ account.nickName || account.userName }}</strong>
+                    <small>{{ account.userName }}</small>
+                  </span>
+                  <span class="abs-transfer-hours">{{ account.transferableHours }} 小时</span>
+                </button>
+              </div>
+            </template>
+            <div v-else-if="!transferLoading" class="abs-transfer-empty">没有类型匹配且剩余不少于一小时的账号</div>
+            <div v-else class="abs-transfer-empty">正在获取可转移账号…</div>
+          </div>
+          <p class="abs-transfer-note">仅确认封禁且满一小时的账号可转移，分钟余数舍弃。</p>
+        </div>
+
+        <button class="abs-btn abs-btn-primary" :disabled="transferSubmitting || !canSubmitTransfer" @click="submitTransfer">
+          <span v-if="transferSubmitting" class="abs-spinner"></span>
+          <span v-else>确认转移</span>
+        </button>
+        <button class="abs-btn abs-btn-ghost" :disabled="transferSubmitting" @click="closeTransferView">{{ transferOnly ? '关闭' : '返回账号绑定' }}</button>
+      </div>
+    </template>
+
     <!-- ====== 表单视图：绑定/编辑 ====== -->
     <template v-else-if="currentView === 'bindForm'">
-      <div class="abs-content">
+      <div class="abs-content" data-sheet-scroll>
         <!-- 表单分组 (iOS Settings 白底圆角列表) -->
         <div class="abs-group">
           <button class="abs-row abs-choice-row" type="button" @click="showGamePicker = true">
@@ -153,6 +215,7 @@
     :current-value="form.gameId"
     @update:current-value="selectGame"
   />
+
 </template>
 
 <script setup>
@@ -165,6 +228,9 @@ import { unbindGameAccount } from '@/utils/accountUnbind'
 import { OVERLAY_LAYER } from '@/utils/overlayLayers'
 import { gameOptions as getGameOptions, gameLabel } from '@/config/gameCatalog'
 
+const props = defineProps({
+  transferOnly: { type: Boolean, default: false },
+})
 const emit = defineEmits(['account-updated'])
 
 // ---- 控制 ----
@@ -184,6 +250,13 @@ const qrExpiresAt = ref('')
 const qrStatus = ref('')
 const qrStatusMessage = ref('')
 const qrLoading = ref(false)
+const transferAccounts = ref([])
+const transferTargetId = ref('')
+const transferTargetPickerOpen = ref(false)
+const transferSourcePickerOpen = ref(false)
+const transferLoading = ref(false)
+const transferSourceIds = ref([])
+const transferSubmitting = ref(false)
 let qrTimer = null
 
 const gameOptions = getGameOptions((game) => [1, 2, 4].includes(game.id))
@@ -238,6 +311,27 @@ const qrStatusText = computed(() => qrStatusMessage.value || ({
 const gameName = (gameId) =>
   gameLabel(gameId)
 
+const transferTarget = computed(() => transferAccounts.value.find((account) =>
+  String(account.userId) === String(transferTargetId.value),
+))
+const receivableAccounts = computed(() => transferAccounts.value.filter((account) => account.canReceive))
+const transferTargetOptions = computed(() => receivableAccounts.value.map((account) => ({
+  value: String(account.userId),
+  text: account.nickName || account.userName,
+})))
+const eligibleSourceAccounts = computed(() => {
+  if (!transferTarget.value) return []
+  return transferAccounts.value.filter((account) =>
+    String(account.userId) !== String(transferTarget.value.userId) &&
+    Number(account.transferableHours) >= 1 &&
+    account.pauseEnable === transferTarget.value.pauseEnable,
+  )
+})
+const allSourcesSelected = computed(() => eligibleSourceAccounts.value.length > 0 &&
+  eligibleSourceAccounts.value.every((account) => transferSourceIds.value.includes(String(account.userId)),
+))
+const canSubmitTransfer = computed(() => transferTarget.value && transferSourceIds.value.length > 0)
+
 const canBind = computed(
   () =>
     Number(form.gameId) === 1 || (
@@ -290,6 +384,89 @@ const switchToMainView = () => {
   currentView.value = 'main'
   resetForm()
 }
+
+const closeTransferView = () => {
+  if (props.transferOnly) {
+    showSheet.value = false
+    return
+  }
+  switchToMainView()
+}
+
+const openTransferView = async () => {
+  showSheet.value = true
+  currentView.value = 'transfer'
+  transferTargetId.value = ''
+  transferTargetPickerOpen.value = false
+  transferSourcePickerOpen.value = false
+  transferSourceIds.value = []
+  transferLoading.value = true
+  try {
+    const res = await request({ url: '/subscribe/transfer/options', method: 'GET' })
+    if (res.code !== 200) throw new Error(res.remark || '获取账号时长失败')
+    transferAccounts.value = res.data || []
+  } catch (error) {
+    transferAccounts.value = []
+    showSheetToast(error?.message || '获取账号时长失败')
+  } finally {
+    transferLoading.value = false
+  }
+}
+
+const selectTransferTarget = (account) => {
+  transferTargetId.value = String(account.userId)
+  transferTargetPickerOpen.value = false
+}
+
+const toggleAllSources = () => {
+  transferSourceIds.value = allSourcesSelected.value
+    ? []
+    : eligibleSourceAccounts.value.map((account) => String(account.userId))
+}
+
+const isTransferSourceSelected = (userId) => transferSourceIds.value.includes(String(userId))
+
+const toggleTransferSource = (userId) => {
+  const id = String(userId)
+  transferSourceIds.value = isTransferSourceSelected(id)
+    ? transferSourceIds.value.filter((sourceId) => sourceId !== id)
+    : [...transferSourceIds.value, id]
+}
+
+const submitTransfer = async () => {
+  if (!canSubmitTransfer.value || transferSubmitting.value) return
+  try {
+    transferSubmitting.value = true
+    const res = await request({
+      url: '/subscribe/transfer',
+      method: 'POST',
+      data: {
+        sourceUserIds: transferSourceIds.value,
+        targetUserId: transferTargetId.value,
+      },
+    })
+    if (res.code !== 200) throw new Error(res.remark || '时长转移失败')
+    transferSourceIds.value = []
+    try { await openTransferOptionsQuietly() } catch { /* Keep the completed result visible if refresh fails. */ }
+    await listAccounts()
+    emit('account-updated', { action: 'transfer' })
+    showSheetToast(res.data?.totalHours > 0 ? `已转移 ${res.data.totalHours} 小时` : '没有可转移的封禁账号')
+  } catch (error) {
+    showSheetToast(error?.message || '时长转移失败')
+  } finally {
+    transferSubmitting.value = false
+  }
+}
+
+const openTransferOptionsQuietly = async () => {
+  const res = await request({ url: '/subscribe/transfer/options', method: 'GET' })
+  if (res.code === 200) transferAccounts.value = res.data || []
+}
+
+watch(transferTargetId, () => {
+  const eligible = new Set(eligibleSourceAccounts.value.map((account) => String(account.userId)))
+  transferSourceIds.value = transferSourceIds.value.filter((id) => eligible.has(String(id)))
+})
 
 const switchToBindForm = () => {
   currentView.value = 'bindForm'
@@ -450,7 +627,7 @@ watch(showSheet, (val) => {
   }
 })
 
-defineExpose({ openSheet })
+defineExpose({ openSheet, openTransferView })
 </script>
 
 <style scoped>
@@ -461,6 +638,10 @@ defineExpose({ openSheet })
 
 .abs-content {
   padding: 8px 16px 12px;
+  max-height: calc(100dvh - 88px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 /* ---- 分区头部（Uppercase 小标题） ---- */
@@ -834,6 +1015,153 @@ defineExpose({ openSheet })
   gap: 10px;
   margin-top: 16px;
 }
+
+.abs-transfer-group {
+  overflow: hidden;
+}
+.abs-transfer-content { padding-top: 12px; }
+.abs-transfer-target-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 68px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.abs-transfer-target-trigger:active, .abs-transfer-target-option:active { background: rgba(232, 93, 103, 0.08); }
+.abs-transfer-target-copy { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
+.abs-transfer-target-copy strong { overflow: hidden; color: #242428; font-size: 15px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
+.abs-transfer-target-copy small, .abs-transfer-target-option small { color: #85858c; font-size: 12px; }
+.abs-transfer-target-list { max-height: 220px; overflow-y: auto; border-top: 1px solid rgba(60, 60, 67, 0.08); }
+.abs-transfer-target-option { display: grid; width: 100%; min-height: 56px; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 3px 12px; padding: 8px 16px; border: 0; border-top: 1px solid rgba(60, 60, 67, 0.05); background: transparent; text-align: left; cursor: pointer; }
+.abs-transfer-target-option:first-child { border-top: 0; }
+.abs-transfer-target-option > span, .abs-transfer-target-option > small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.abs-transfer-target-option > span { color: #29292e; font-size: 14px; }
+.abs-transfer-target-option > small { grid-column: 1; }
+.abs-transfer-target-option > :last-child { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.abs-transfer-target-option.is-selected { background: rgba(232, 93, 103, 0.06); }
+.abs-transfer-source-trigger {
+  display: flex;
+  width: 100%;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px;
+  border: 0;
+  background: transparent;
+  color: #29292e;
+  font-size: 14px;
+  text-align: left;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.abs-transfer-source-trigger:active { background: rgba(232, 93, 103, 0.08); }
+.abs-transfer-source-list { max-height: 260px; overflow-y: auto; border-top: 1px solid rgba(60, 60, 67, 0.08); }
+.abs-transfer-heading {
+  padding: 12px 16px 8px;
+  color: #6f6f75;
+  font-size: 13px;
+  font-weight: 600;
+}
+.transfer-dropdown-menu {
+  --van-dropdown-menu-background: rgba(255, 255, 255, 0.82);
+  --van-dropdown-menu-shadow: none;
+  --van-dropdown-menu-title-active-text-color: #e85d67;
+  --van-dropdown-menu-option-active-color: #e85d67;
+  --van-dropdown-menu-title-font-size: 14px;
+  border-top: 1px solid rgba(60, 60, 67, 0.06);
+}
+.transfer-dropdown-menu :deep(.van-dropdown-menu__bar) {
+  height: 48px;
+  box-shadow: none;
+}
+.transfer-dropdown-menu :deep(.van-dropdown-menu__title) {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  color: #27272b;
+}
+.transfer-dropdown-menu :deep(.van-dropdown-item__content) {
+  max-height: min(42vh, 320px);
+  overflow-y: auto;
+  border-radius: 0 0 10px 10px;
+  background: #fff;
+  box-shadow: 0 12px 28px rgba(25, 25, 28, 0.14);
+}
+.transfer-dropdown-menu :deep(.van-dropdown-item__option) {
+  min-height: 48px;
+}
+.transfer-dropdown-menu :deep(.van-dropdown-item__option--active) {
+  background: rgba(232, 93, 103, 0.07);
+}
+.abs-transfer-option {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 10px;
+  min-height: 58px;
+  padding: 8px 16px;
+  border-right: 0;
+  border-bottom: 0;
+  border-top: 0.5px solid rgba(60, 60, 67, 0.06);
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+.abs-ios-checkbox {
+  display: grid;
+  flex: 0 0 20px;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 1.5px solid #a7a7ad;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.72);
+  box-sizing: border-box;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+.abs-ios-checkbox.checked {
+  border-color: #ff6767;
+  background: #ff6767;
+  box-shadow: 0 2px 5px rgba(255, 103, 103, 0.24);
+}
+.abs-ios-checkbox.checked::after {
+  width: 9px;
+  height: 5px;
+  border-bottom: 2px solid #fff;
+  border-left: 2px solid #fff;
+  content: '';
+  transform: translateY(-1px) rotate(-45deg);
+}
+.abs-transfer-option:active .abs-ios-checkbox {
+  transform: scale(0.9);
+}
+.abs-transfer-option-copy {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 3px;
+}
+.abs-transfer-option-copy strong,
+.abs-transfer-option-copy small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.abs-transfer-option-copy strong { color: #1d1d1f; font-size: 15px; font-weight: 550; }
+.abs-transfer-option-copy small { color: #8e8e93; font-size: 12px; }
+.abs-transfer-hours { color: #ff6767; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.abs-transfer-empty { padding: 22px 16px; color: #8e8e93; text-align: center; font-size: 13px; }
+.abs-transfer-note { margin: 8px 4px 0; color: #8e8e93; font-size: 12px; line-height: 1.5; }
 .abs-sub-actions .abs-btn {
   height: 38px;
   font-size: 14px;
@@ -887,10 +1215,19 @@ defineExpose({ openSheet })
   .abs-choice-value {
     color: #aeaeb2;
   }
+  .abs-transfer-option-copy strong,
+  .abs-transfer-target-copy strong, .abs-transfer-target-option > span { color: #f2f2f7; }
+  .abs-transfer-target-list { border-top-color: rgba(255, 255, 255, 0.08); }
+  .abs-transfer-target-option { border-top-color: rgba(255, 255, 255, 0.06); }
+  .abs-transfer-target-option.is-selected { background: rgba(255, 103, 103, 0.12); }
+  .abs-transfer-source-trigger { color: #f2f2f7; }
+  .abs-transfer-source-list { border-top-color: rgba(255, 255, 255, 0.08); }
+  .abs-transfer-option,
   .abs-qr-card {
     border-color: rgba(255, 103, 103, 0.18);
     background: linear-gradient(145deg, rgba(62, 35, 39, 0.88), rgba(30, 30, 35, 0.9));
   }
+  .abs-ios-checkbox { border-color: #636366; background: rgba(58, 58, 60, 0.8); }
   .abs-qr-title,
   .abs-qr-instruction {
     color: #f2f2f7;
