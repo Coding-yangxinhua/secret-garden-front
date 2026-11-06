@@ -24,9 +24,10 @@ const disabledAutomationConfig = (source) => {
 export const unbindGameAccount = async (userId) => {
   if (userId == null) throw new Error('游戏账号不存在')
   const query = `userId=${encodeURIComponent(userId)}`
+  const headers = { 'X-Game-User-Id': String(userId) }
 
   const bootstrap = requireSuccess(
-    await request({ method: 'GET', url: `/config/get?${query}` }),
+    await request({ method: 'GET', url: '/config/get', headers }),
     '读取账号配置失败',
   )
   if (!bootstrap?.config) throw new Error('未找到账号配置，已取消解绑')
@@ -34,7 +35,8 @@ export const unbindGameAccount = async (userId) => {
   requireSuccess(
     await request({
       method: 'POST',
-      url: `/config/update?${query}`,
+      url: '/config/update',
+      headers,
       data: {
         config: disabledAutomationConfig(bootstrap.config),
         userAlts: bootstrap.userAlts || [],

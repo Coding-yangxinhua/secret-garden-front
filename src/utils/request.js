@@ -12,6 +12,21 @@ const service = axios.create({
   },
 })
 
+const selectedGameUserIdFromStorage = () => {
+  try {
+    const user = JSON.parse(localStorage.getItem('userInfo') || 'null')
+    const accountKey = user?.id || user?.userName
+    const manageAccess = router.currentRoute.value.name === 'manageInspect'
+      || router.currentRoute.value.query?.manageAccess === 'true'
+    const storage = manageAccess ? sessionStorage : localStorage
+    return storage.getItem(accountKey ? `currentUserId:${accountKey}` : 'currentUserId')
+      || storage.getItem('currentUserId')
+      || ''
+  } catch {
+    return ''
+  }
+}
+
 let isHandlingAuthExpired = false
 
 const isAuthExpiredCode = (code) => code === 401 || code === '401'
@@ -52,12 +67,13 @@ service.interceptors.request.use(
       config.headers.Authorization = token
     }
 
-    // The inspection tab reuses the normal user page. Carry its target account
-    // into every account-scoped request, including child configuration panels.
-    if (router.currentRoute.value.name === 'manageInspect') {
-      const targetUserId = router.currentRoute.value.query?.userId
-      config.params = { ...(config.params || {}), manageAccess: true }
-      if (targetUserId && config.params.userId == null) config.params.userId = targetUserId
+    const selectedGameUserId = userStore.selectedGameUserId || selectedGameUserIdFromStorage()
+    if (selectedGameUserId && !config.headers['X-Game-User-Id']) {
+      config.headers['X-Game-User-Id'] = String(selectedGameUserId)
+    }
+    if (router.currentRoute.value.name === 'manageInspect'
+      || router.currentRoute.value.query?.manageAccess === 'true') {
+      config.headers['X-Manage-Access'] = 'true'
     }
 
     return config

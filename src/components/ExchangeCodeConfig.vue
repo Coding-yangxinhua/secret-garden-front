@@ -75,8 +75,7 @@ const submitting = ref(false)
 // 获取最新兑换码
 const fetchLatestCdKey = async () => {
   try {
-    const params = props.currentUserId ? `?userId=${encodeURIComponent(props.currentUserId)}` : ''
-    const { data } = await request({ method: 'get', url: `/config/getCdKey${params}` })
+    const { data } = await request({ method: 'get', url: '/config/getCdKey' })
     latestCdKey.value = data || ''
   } catch {
     latestCdKey.value = ''
@@ -93,7 +92,7 @@ const submitCode = async () => {
   try {
     const res = await request({
       method: 'post',
-      url: `/config/shareCdKey?userId=${encodeURIComponent(props.currentUserId)}`,
+      url: '/config/shareCdKey',
       data: { cdKey: codeInput.value.trim() },
     })
     showNotify({

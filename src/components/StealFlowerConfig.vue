@@ -264,11 +264,7 @@ const confirmFriend = async ({ selectedOptions }) => {
         const { data } = await request({
           method: 'get',
           url: '/config/friendFlowers',
-          params: {
-            userId: props.currentUserId,
-            openId,
-            manageAccess: props.manageAccess || undefined,
-          },
+          params: { openId },
         })
         editingSteal.value.maxExchangeCount = data.exchangeCount || 20
       } catch {

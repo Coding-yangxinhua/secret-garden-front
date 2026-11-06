@@ -13,6 +13,19 @@
       <div class="manage-kpi wide"><div class="manage-kpi-label">最后刷新</div><div class="manage-kpi-value small">{{ proxyLastUpdate || '-' }}</div></div>
     </div>
 
+    <section class="fixed-game-panel">
+          <div class="fixed-game-heading">
+            <div><h3>需要固定 IP 的游戏</h3><p>仅勾选的游戏会要求账号绑定固定线路，未勾选的游戏不受固定 IP 时长影响。</p></div>
+          <div class="fixed-game-actions">
+            <span class="selection-count">{{ fixedGameSelection.includes('-1') ? '全部游戏' : `已选 ${fixedGameSelection.length} 个` }}</span>
+            <button type="button" class="manage-btn manage-btn-primary fixed-game-save" :disabled="fixedGameSaving" @click="saveFixedGames">{{ fixedGameSaving ? '保存中...' : fixedGameSaved ? '已保存' : '保存配置' }}</button>
+          </div>
+        </div>
+        <div class="game-choice-grid fixed-game-grid">
+          <label class="game-choice"><input v-model="fixedGameSelection" type="checkbox" value="-1" @change="normalizeFixedGames" /><span class="game-choice-mark" aria-hidden="true"></span><span>全部游戏</span></label>
+          <label v-for="game in gameOptions" :key="game.id" class="game-choice"><input v-model="fixedGameSelection" type="checkbox" :value="String(game.id)" @change="normalizeFixedGames" /><span class="game-choice-mark" aria-hidden="true"></span><span>{{ game.name }}</span></label>
+        </div>
+    </section>
     <div class="manage-panel">
       <ManageModuleHeader title="代理来源" description="统一管理平台状态与代理列表；接口协议由平台类型适配。">
         <template #actions><button class="manage-btn" @click="startNewProvider">新增平台</button></template>
@@ -20,7 +33,16 @@
       <div v-if="editing" class="provider-editor">
         <div class="provider-fields">
           <label>平台名称<input v-model.trim="form.name" class="manage-input" placeholder="例如：风讯" /></label>
-          <label>平台用途<select v-model="form.usageScope" class="manage-input"><option value="NORMAL">普通游戏请求</option><option value="SPECIAL">特殊请求 / 竞赛</option><option value="EMERGENCY">应急普通请求</option></select></label>
+          <label v-if="form.allocationMode !== 'FIXED'">平台用途<select v-model="form.usageScope" class="manage-input"><option value="NORMAL">普通游戏请求</option><option value="SPECIAL">特殊请求 / 竞赛</option><option value="EMERGENCY">应急普通请求</option></select></label>
+          <label>分配策略<select v-model="form.allocationMode" class="manage-input" @change="handleAllocationModeChange"><option value="PREFERENCE">偏好分配</option><option value="FIXED">固定分配</option></select></label>
+          <fieldset class="game-scope-field">
+            <legend>支持游戏</legend>
+            <div class="game-choice-grid">
+              <label class="game-choice"><input v-model="form.supportedGameIds" type="checkbox" value="-1" @change="normalizeSupportedGames" /><span class="game-choice-mark" aria-hidden="true"></span><span>全部游戏</span></label>
+              <label v-for="game in gameOptions" :key="game.id" class="game-choice"><input v-model="form.supportedGameIds" type="checkbox" :value="String(game.id)" @change="normalizeSupportedGames" /><span class="game-choice-mark" aria-hidden="true"></span><span>{{ game.name }}</span></label>
+            </div>
+          </fieldset>
+          <label>单 IP 每游戏人数<input v-model.number="form.capacityPerGame" type="number" class="manage-input" placeholder="-1=不限" /></label>
           <label class="wide-field">GET 地址<input v-model.trim="form.url" class="manage-input" placeholder="https://api.example.com/proxies?..." /></label>
           <label>代理数组路径<input v-model.trim="form.arrayPath" class="manage-input" placeholder="data" /></label>
           <label>IP 字段<input v-model.trim="form.ipField" class="manage-input" placeholder="ip" /></label>
@@ -46,9 +68,7 @@
       <div class="provider-toolbar">
         <input v-model.trim="proxySearchKeyword" type="search" class="manage-input proxy-search" placeholder="搜索 IP / 端口 / 用户名" />
         <select v-model.number="selectedGameId" class="manage-input game-select" @change="loadData">
-          <option :value="1">秘密花园</option>
-          <option :value="2">深海花园</option>
-          <option :value="4">奇幻果园</option>
+          <option v-for="game in gameOptions" :key="game.id" :value="game.id">{{ game.name }}</option>
         </select>
         <template v-if="selectedProvider">
           <button class="manage-btn" @click="editProvider(selectedProvider)">编辑</button>
@@ -96,6 +116,11 @@ const editing = ref(false)
 const testing = ref(false)
 const saving = ref(false)
 const sample = ref('')
+const fixedGameIds = ref('')
+const fixedGameSelection = ref([])
+const fixedGameSaving = ref(false)
+const fixedGameSaved = ref(false)
+const gameOptions = ref([])
 const form = ref({})
 const selectedProvider = computed(() => providers.value.find((item) => item.id === activeTab.value))
 const visibleProxies = computed(() => proxyList.value.filter((item) => item.sourceId === selectedProvider.value?.id))
@@ -104,7 +129,7 @@ const filteredProxyList = computed(() => {
   return visibleProxies.value.filter((item) => !q || `${item.ip}:${item.port} ${item.username || ''} ${item.nodeName || ''}`.toLowerCase().includes(q))
 })
 
-const blankForm = () => ({ id: '', name: '', url: '', enabled: true, usageScope: 'NORMAL', arrayPath: 'data', ipField: 'ip', portField: 'port', usernameField: 'user', passwordField: 'password', endTimeField: 'stoptime', flowUsedTodayField: '', flowLimitField: '' })
+const blankForm = () => ({ id: '', name: '', url: '', enabled: true, usageScope: 'NORMAL', allocationMode: 'PREFERENCE', supportedGameIds: ['-1'], capacityPerGame: -1, arrayPath: 'data', ipField: 'ip', portField: 'port', usernameField: 'user', passwordField: 'password', endTimeField: 'stoptime', flowUsedTodayField: '', flowLimitField: '' })
 const usageScopeLabel = (scope) => ({ NORMAL: '（普通）', SPECIAL: '（特殊）', EMERGENCY: '（应急）' }[scope] || '（未配置用途）')
 const firstMatchingField = (record, aliases) => Object.keys(record || {}).find((key) => aliases.includes(key.toLowerCase())) || ''
 const formatEndTime = (value) => value ? new Date(value * 1000).toLocaleString() : '-'
@@ -152,12 +177,18 @@ let loadSequence = 0
 const loadData = async () => {
   const sequence = ++loadSequence
   const gameId = selectedGameId.value
-  const [list, providerRes, runtimeRes, admissionRes] = await Promise.all([
+  const [list, providerRes, runtimeRes, admissionRes, gameRes] = await Promise.all([
     request({ url: '/api/proxy/list', method: 'GET' }),
     request({ url: '/proxy/providers', method: 'GET' }),
     request({ url: '/proxy/runtime-status', method: 'GET', params: { gameId } }),
     request({ url: '/proxy/admission-status', method: 'GET', params: { gameId } }),
+    request({ url: '/game/options', method: 'GET' }),
   ])
+  const fixedRes = await request({ url: '/proxy/fixed-games', method: 'GET' })
+  fixedGameIds.value = fixedRes.data || ''
+  gameOptions.value = Array.isArray(gameRes.data) ? gameRes.data : []
+  fixedGameSelection.value = fixedGameIds.value.split(',').map((id) => id.trim()).filter(Boolean)
+  fixedGameSaved.value = true
   if (sequence !== loadSequence || gameId !== selectedGameId.value) return
   admissionById.value = new Map((Array.isArray(admissionRes.data) ? admissionRes.data : []).map((item) => [item.stableId, item]))
   if (Array.isArray(list.data)) {
@@ -191,13 +222,53 @@ const loadData = async () => {
   providerCounts.value = Object.fromEntries(providers.value.map((item) => [item.id, proxyList.value.filter((proxy) => proxy.sourceId === item.id).length]))
   proxyLastUpdate.value = new Date().toLocaleString()
 }
+const saveFixedGames = async () => {
+  fixedGameSaving.value = true
+  fixedGameSaved.value = false
+  fixedGameIds.value = fixedGameSelection.value.join(',')
+  try {
+    const res = await request({ url: '/proxy/fixed-games', method: 'POST', params: { gameIds: fixedGameIds.value } })
+    if (res.code !== 200) throw new Error(res.remark || '保存失败')
+    fixedGameSaved.value = true
+    showNotify({ type: 'success', message: '固定 IP 游戏配置已保存' })
+  } catch (error) {
+    showNotify({ type: 'danger', message: error.message || '固定 IP 游戏配置保存失败' })
+  } finally {
+    fixedGameSaving.value = false
+  }
+}
+const normalizeSupportedGames = (event) => {
+  const value = event.target.value
+  if (value === '-1' && form.value.supportedGameIds.includes('-1')) {
+    form.value.supportedGameIds = ['-1']
+  } else {
+    form.value.supportedGameIds = form.value.supportedGameIds.filter((id) => id !== '-1')
+  }
+}
+const normalizeFixedGames = (event) => {
+  const value = event.target.value
+  if (value === '-1' && fixedGameSelection.value.includes('-1')) {
+    fixedGameSelection.value = ['-1']
+  } else {
+    fixedGameSelection.value = fixedGameSelection.value.filter((id) => id !== '-1')
+  }
+}
 const selectTab = (id) => { activeTab.value = id; proxySearchKeyword.value = '' }
 const startNewProvider = () => { form.value = blankForm(); sample.value = ''; editing.value = true }
-const editProvider = (item) => { form.value = { ...item }; sample.value = ''; editing.value = true }
+const editProvider = (item) => {
+  form.value = { ...item, supportedGameIds: String(item.supportedGameIds || '-1').split(',').map((id) => id.trim()).filter(Boolean) }
+  sample.value = ''
+  editing.value = true
+}
 const testProvider = async () => {
   testing.value = true
   try {
-    const res = await request({ url: '/proxy/providers/test', method: 'POST', data: form.value })
+    const payload = {
+      ...form.value,
+      usageScope: form.value.allocationMode === 'FIXED' ? 'NORMAL' : form.value.usageScope,
+      supportedGameIds: form.value.supportedGameIds.includes('-1') ? '-1' : form.value.supportedGameIds.join(','),
+    }
+    const res = await request({ url: '/proxy/providers/test', method: 'POST', data: payload })
     if (res.data?.sample) {
       const body = JSON.parse(res.data.sample)
       sample.value = JSON.stringify(body, null, 2)
@@ -221,7 +292,8 @@ const testProvider = async () => {
 const saveProvider = async () => {
   saving.value = true
   try {
-    const res = await request({ url: '/proxy/providers', method: 'POST', data: form.value })
+    const payload = { ...form.value, supportedGameIds: form.value.supportedGameIds.includes('-1') ? '-1' : form.value.supportedGameIds.join(',') }
+    const res = await request({ url: '/proxy/providers', method: 'POST', data: payload })
     if (res.code !== 200) throw new Error(res.remark || '保存失败')
     editing.value = false
     activeTab.value = res.data.id
@@ -241,6 +313,9 @@ const toggleProvider = async (item) => {
     await loadData()
     showNotify({ type: 'success', message: enabling ? '平台已启用' : '平台已停用' })
   } catch (error) { if (error !== 'cancel') showNotify({ type: 'danger', message: error.message || '操作失败' }) }
+}
+const handleAllocationModeChange = () => {
+  if (form.value.allocationMode === 'FIXED') form.value.usageScope = 'NORMAL'
 }
 const removeProvider = async (item) => {
   try {
@@ -279,6 +354,22 @@ onMounted(() => loadData().catch((error) => showNotify({ type: 'danger', message
 .provider-editor { display: grid; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--manage-border); }
 .provider-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .provider-fields label { display: grid; gap: 5px; color: var(--manage-muted); font-size: 12px; }
+.game-scope-field { min-width: 0; margin: 0; padding: 0; border: 0; }
+.game-scope-field legend { margin-bottom: 5px; color: var(--manage-muted); font-size: 12px; }
+.game-choice-grid { display: flex; flex-wrap: wrap; gap: 8px; }
+.game-choice { position: relative; display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 0 12px; border: 1px solid var(--manage-border); border-radius: 8px; background: var(--manage-soft); color: var(--manage-text); font-size: 13px; cursor: pointer; transition: border-color .16s ease, background .16s ease, box-shadow .16s ease; }
+.game-choice input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.game-choice-mark { width: 15px; height: 15px; border: 1.5px solid #a9b4c2; border-radius: 4px; background: #fff; box-sizing: border-box; }
+.game-choice:has(input:checked) { border-color: var(--manage-primary); background: color-mix(in srgb, var(--manage-primary) 9%, white); box-shadow: 0 0 0 1px color-mix(in srgb, var(--manage-primary) 22%, transparent); }
+.game-choice:has(input:checked) .game-choice-mark { border-color: var(--manage-primary); background: var(--manage-primary); box-shadow: inset 0 0 0 3px #fff; }
+.fixed-game-panel { margin: 16px 0 4px; padding: 16px; border: 1px solid var(--manage-border); border-radius: 10px; background: linear-gradient(180deg, #fbfdfc, #f6faf8); }
+.fixed-game-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 12px; }
+.fixed-game-heading h3 { margin: 0; color: var(--manage-text); font-size: 14px; }
+.fixed-game-heading p { margin: 5px 0 0; color: var(--manage-muted); font-size: 12px; line-height: 1.5; }
+.selection-count { flex: 0 0 auto; color: var(--manage-primary); font-size: 12px; white-space: nowrap; }
+.fixed-game-actions { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; }
+.fixed-game-save { min-width: 92px; }
+.fixed-game-grid .game-choice { background: #fff; }
 .provider-fields .wide-field { grid-column: span 2; }
 .editor-actions, .provider-toolbar, .provider-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .provider-tabs { overflow-x: auto; padding: 12px 0; border-bottom: 1px solid var(--manage-border); }
@@ -290,5 +381,5 @@ onMounted(() => loadData().catch((error) => showNotify({ type: 'danger', message
 .danger { color: #b42318; }
 .health-value { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .health-value.good { color: #067647; }.health-value.warn { color: #b54708; }.health-value.bad { color: #b42318; }.health-value.unknown { color: var(--manage-muted); }
-@media (max-width: 768px) { .proxy-kpis, .token-row, .provider-fields { grid-template-columns: 1fr; } .provider-fields .wide-field { grid-column: auto; } .manage-table-wrap { overflow-x: auto; } }
+@media (max-width: 768px) { .proxy-kpis, .token-row, .provider-fields { grid-template-columns: 1fr; } .provider-fields .wide-field { grid-column: auto; } .fixed-game-heading { flex-direction: column; gap: 10px; } .fixed-game-actions { width: 100%; justify-content: space-between; } .manage-table-wrap { overflow-x: auto; } }
 </style>

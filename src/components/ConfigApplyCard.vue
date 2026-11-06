@@ -111,7 +111,8 @@ const selectSource = async (account) => {
   try {
     const { code, data, remark } = await request({
       method: 'get',
-      url: `/config/get?userId=${encodeURIComponent(account.id)}`,
+      url: '/config/get',
+      headers: { 'X-Game-User-Id': String(account.id) },
     })
     if (code !== 200 || !data?.config) throw new Error(remark || '读取来源配置失败')
     sourceConfig.value = data.config

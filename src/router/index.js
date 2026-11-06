@@ -65,6 +65,11 @@ const router = createRouter({
       meta: { requiresAuth: true },
       component: () => import('@/components/TestNodeConfig.vue'),
     },
+    {
+      path: '/prototypes/allocation',
+      name: 'allocationPrototype',
+      component: () => import('@/views/AllocationPrototypeView.vue'),
+    },
   ],
 })
 

@@ -433,19 +433,18 @@
       </div>
     </div>
 
-    <SingleSelectSheet
+    <AccountSelectSheet
       v-model="showRunAccountPicker"
       :current-value="selectedRunUserId"
-      title="选择游戏账号"
-      :options="runAccountOptions"
+      :accounts="runAccounts"
       @update:current-value="selectRunAccount"
     />
 
-    <SingleSelectSheet
+    <AccountSelectSheet
       v-model="showTimelineAccountPicker"
-      v-model:current-value="selectedTimelineUserId"
-      title="选择游戏账号"
-      :options="timelineAccountOptions"
+      :current-value="selectedTimelineUserId"
+      :accounts="timelineAccountOptions"
+      @update:current-value="selectedTimelineUserId = $event"
     />
 
     <ModernSheet
@@ -615,7 +614,7 @@ import request from '@/utils/request'
 import TagToColorUtil from '@/utils/ColorUtil'
 import flowerUtil from '@/utils/flowerUtil'
 import ModernSheet from '@/components/ModernSheet.vue'
-import SingleSelectSheet from '@/components/SingleSelectSheet.vue'
+import AccountSelectSheet from '@/components/AccountSelectSheet.vue'
 import ConfigChangeDetails from '@/components/ConfigChangeDetails.vue'
 import {
   configChangeLabel,
@@ -645,7 +644,8 @@ const usageDate = ref('')
 const usageDatePickerValue = ref([])
 const showUsageDatePicker = ref(false)
 const runAccounts = ref([])
-const selectedRunUserId = ref(String(route.query.userId || ''))
+const manageAccess = computed(() => route.query.manageAccess === 'true')
+const selectedRunUserId = ref(String(route.query.accountId || ''))
 const showRunAccountPicker = ref(false)
 const selectedTimelineUserId = ref('')
 const showTimelineAccountPicker = ref(false)
@@ -658,8 +658,10 @@ const configLoading = ref(false)
 const showDatePopover = ref(false)
 const expandedConfigLogs = ref(new Set())
 
-const userId = ref(route.query.userId || '')
-const manageAccess = computed(() => route.query.manageAccess === 'true')
+const userId = computed(() => selectedRunUserId.value)
+const temporaryAccountHeaders = () => selectedRunUserId.value
+  ? { 'X-Game-User-Id': String(selectedRunUserId.value) }
+  : {}
 const logTitle = computed(() =>
   manageAccess.value && route.query.accountName
     ? `${route.query.accountName} · 日志记录`
@@ -730,9 +732,8 @@ const fetchLogs = async () => {
     const response = await request({
       method: 'GET',
       url: '/log/list',
+      headers: temporaryAccountHeaders(),
       params: {
-        userId: selectedRunUserId.value,
-        manageAccess: manageAccess.value || undefined,
         toDate: selectedDate.value,
         keyword: keyword.value.trim(),
         page: currentPage.value - 1,
@@ -760,9 +761,9 @@ const fetchRunAccounts = async () => {
     const response = await request({
       url: '/user/bindAccounts',
       method: 'GET',
-      params: manageAccess.value
-        ? { userId: userId.value, manageAccess: 'true' }
-        : undefined,
+      headers: manageAccess.value && route.query.accountId
+        ? { 'X-Game-User-Id': String(route.query.accountId) }
+        : {},
     })
     if (response.code !== 200) return
     runAccounts.value = (response.data || []).map((account) => ({
@@ -772,7 +773,7 @@ const fetchRunAccounts = async () => {
     }))
     const accountIds = runAccounts.value.map((account) => account.userId)
     if (!accountIds.includes(selectedRunUserId.value)) {
-      selectedRunUserId.value = accountIds[0] || selectedRunUserId.value
+      selectedRunUserId.value = ''
     }
   } catch {
     // 账号列表失败不阻断当前账号日志查询。
@@ -791,9 +792,6 @@ const fetchTimeLogs = async () => {
       params: {
         date: requestedDate,
         days: 1,
-        ...(manageAccess.value
-          ? { userId: userId.value, manageAccess: 'true' }
-          : {}),
       },
     })
     if (response.code !== 200) {
@@ -1256,9 +1254,8 @@ const fetchConfigLogs = async () => {
     const res = await request({
       url: '/log/config-change/page',
       method: 'GET',
+      headers: temporaryAccountHeaders(),
       params: {
-        userId: userId.value,
-        manageAccess: manageAccess.value || undefined,
         keyword: keyword.value.trim(),
         page: currentPage.value - 1,
         size: currentPageSize.value,
@@ -1345,7 +1342,14 @@ const formatDateForDisplay = (date) => {
   return `${beijingTime.getUTCFullYear()}-${String(beijingTime.getUTCMonth() + 1).padStart(2, '0')}-${String(beijingTime.getUTCDate()).padStart(2, '0')}`
 }
 const formatContent = (content) => TagToColorUtil.convert(content)
-const goBack = () => router.back()
+const clearTemporaryAccount = () => {
+  selectedRunUserId.value = ''
+  selectedTimelineUserId.value = ''
+}
+const goBack = () => {
+  clearTemporaryAccount()
+  router.back()
+}
 
 const onSearch = async () => {
   if (isSearching.value) return
@@ -1453,6 +1457,7 @@ onMounted(async () => {
   await fetchLogs()
 })
 onBeforeUnmount(() => {
+  clearTemporaryAccount()
   window.removeEventListener('resize', handleResize)
   document.removeEventListener('click', closeDatePopoverIfClickedOutside)
 })

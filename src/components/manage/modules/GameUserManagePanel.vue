@@ -174,7 +174,7 @@ const addReward = async (account) => {
   if (!window.confirm(`确认给“${account.nickName || account.userName}”补发新人奖励吗？`)) return
   try { const res = await request({ url: `/manage/account/system-user/${account.id}/extra-reward`, method: 'POST' }); if (!ok(res)) throw new Error(message(res, '补发失败')); showNotify({ type: 'success', message: '新人奖励已补发' }) } catch (e) { showNotify({ type: 'danger', message: e.message || '补发失败' }) }
 }
-const inspectUser = (game) => router.push({ name: 'manageInspect', query: { userId: String(game.id), gameUserKeyword: keyword.value || undefined } })
+const inspectUser = (game) => router.push({ name: 'manageInspect', query: { accountId: String(game.id), gameUserKeyword: keyword.value || undefined } })
 onMounted(() => { if (keyword.value) searchAccounts() })
 defineExpose({ refresh: searchAccounts })
 </script>
@@ -209,4 +209,3 @@ defineExpose({ refresh: searchAccounts })
 @media (max-width: 768px) { .account-group-head, .game-account-row { grid-template-columns: 1fr; gap: 10px; } .account-group-actions, .game-account-actions { justify-content: flex-start; flex-wrap: wrap; } .game-account-actions .manage-btn { flex: 1 1 auto; } .manage-sheet-form { padding-inline: 12px; } }
 @media (prefers-reduced-motion: reduce) { .manage-btn { transition: none; } .manage-btn:active { transform: none; } }
 </style>
-

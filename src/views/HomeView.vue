@@ -34,6 +34,19 @@
 
     <!-- ========== 数据就绪后的真实内容 ========== -->
     <template v-if="isDataReady">
+      <section v-if="!currentUser?.id && systemUser.otherUsers?.length" class="account-selection">
+        <h2>选择游戏账号</h2>
+        <button
+          v-for="account in systemUser.otherUsers"
+          :key="account.id"
+          type="button"
+          class="account-selection-item"
+          @click="handleUserChange(String(account.id))"
+        >
+          <span>{{ account.nickName || account.userName || `账号 ${account.id}` }}</span>
+          <app-icon name="arrow-right" size="16" />
+        </button>
+      </section>
       <div class="fixed-top-card" v-if="config != null">
         <user-status-card
           ref="userStatusCardRef"
@@ -247,7 +260,8 @@ const userStore = useUserStore()
 const { userInfo: systemUserLocal } = storeToRefs(userStore)
 
 const isManageInspect = computed(() => router.currentRoute.value.name === 'manageInspect')
-const inspectionUserId = computed(() => String(router.currentRoute.value.query?.userId || ''))
+userStore.hydrate(isManageInspect.value)
+const inspectionUserId = computed(() => String(router.currentRoute.value.query?.accountId || ''))
 const accountStorage = isManageInspect.value ? sessionStorage : localStorage
 
 const returnToManage = () =>
@@ -275,6 +289,7 @@ const persistCurrentUserId = (userId) => {
   if (storageKey !== CURRENT_USER_ID_KEY) {
     accountStorage.removeItem(CURRENT_USER_ID_KEY)
   }
+  userStore.setSelectedGameUserId(userId, isManageInspect.value)
 }
 
 // 引用
@@ -290,6 +305,7 @@ const swipeDirection = ref(getSavedSwipeDirection())
 
 // 用户与配置
 const currentUserId = ref(inspectionUserId.value || loadCurrentUserId())
+userStore.setSelectedGameUserId(currentUserId.value, isManageInspect.value)
 const accountInfo = ref({ config: {} })
 const nextRunTime = ref(0)
 const friends = ref([])
@@ -466,7 +482,7 @@ const activeSetupGuideStep = computed(() => {
       id: 'setup-allot',
       target: '[data-guide="vip-status"]',
       kicker: '分配时长',
-      title: '分配可用会员时长',
+      title: '分配可用订阅时长',
       desc: '点击上方有效期卡片，把可用时长分配给当前游戏账号。',
       actionText: '去分配',
       accent: '#faad14',
@@ -604,6 +620,7 @@ function clearAccountInfoCache() {
 
 function clearCurrentUserSelection() {
   currentUserId.value = ''
+  userStore.setSelectedGameUserId('', isManageInspect.value)
   accountStorage.removeItem(getCurrentUserIdStorageKey())
   accountStorage.removeItem(CURRENT_USER_ID_KEY)
   clearAccountInfoCache()
@@ -631,12 +648,7 @@ let configRequestSequence = 0
 
 const getConfig = async () => {
   const requestSequence = ++configRequestSequence
-  let url = '/config/get'
-  if (currentUserId.value) {
-    const params = new URLSearchParams({ userId: currentUserId.value })
-    if (isManageInspect.value) params.set('manageAccess', 'true')
-    url += `?${params.toString()}`
-  }
+  const url = '/config/get'
   try {
     const { data, code } = await request({ method: 'get', url })
     configGetCode.value = code
@@ -664,12 +676,6 @@ const getConfig = async () => {
     }))
     nextRunTime.value =
       currentUser.value.sessionState?.plannedRemainMs ?? currentUser.value.nextRunTime ?? 0
-
-    // 首次无用户时自动选第一个
-    if (!currentUserId.value && accountInfo.value.systemUser?.otherUsers?.length) {
-      currentUserId.value = accountInfo.value.systemUser.otherUsers[0].id
-      persistCurrentUserId(currentUserId.value)
-    }
 
     // 写入缓存，供下次快速回显
     cacheAccountInfo(accountInfo.value)
@@ -712,8 +718,7 @@ const getRuntimeState = async () => {
   if (!currentUserId.value || document.hidden) return
   const requestedUserId = String(currentUserId.value)
   const requestSequence = ++runtimeStateRequestSequence
-  let url = '/config/runtime-state'
-  url += `?userId=${requestedUserId}`
+  const url = '/config/runtime-state'
   try {
     const { data, code } = await request({ method: 'get', url })
     if (code !== 200 || !data) return
@@ -768,8 +773,7 @@ const hasUnsavedChanges = computed(
 const saveConfig = async ({ silent = false } = {}) => {
   if (!accountInfo.value) return
   if (!hasUnsavedChanges.value) return true
-  let url = '/config/update'
-  if (currentUserId.value) url += `?userId=${currentUserId.value}`
+  const url = '/config/update'
 
   saveToast.value = showLoadingToast({
     duration: 0,
@@ -979,8 +983,16 @@ const triggerRobot = async (isBatch = false, projectedDesiredState = null) => {
   const fail = failedAccounts.length
   const failureMessages = failedAccounts.map((account) => {
     const user = userById(account.userId)
-    return `${user?.nickName || user?.userName || account.userId}：${account.message || '操作失败'}`
+    const message = account.message === 'IP_ENTITLEMENT_REQUIRED'
+      ? '请先分配代理 IP 时长'
+      : account.message || '操作失败'
+    return `${user?.nickName || user?.userName || account.userId}：${message}`
   })
+  const ipEntitlementRequired = desiredState === 'RUN'
+    && failedAccounts.some((account) => account.message === 'IP_ENTITLEMENT_REQUIRED')
+  if (ipEntitlementRequired && !isBatch) {
+    userStatusCardRef.value?.openIpAllocationPopup()
+  }
   const summary = `操作完成：成功${success}个，失败${fail}个`
   showNotify({
     type: fail === 0 ? 'success' : success > 0 ? 'warning' : 'danger',
@@ -1006,9 +1018,10 @@ const triggerRobot = async (isBatch = false, projectedDesiredState = null) => {
 const handleUserChange = async (newUserId, restart = false) => {
   runtimeConvergenceToken++
   currentUserId.value = newUserId
+  userStore.setSelectedGameUserId(newUserId, isManageInspect.value)
   persistCurrentUserId(newUserId)
   if (isManageInspect.value) {
-    await router.replace({ query: { ...router.currentRoute.value.query, userId: String(newUserId) } })
+    await router.replace({ query: { ...router.currentRoute.value.query, accountId: String(newUserId) } })
   }
   // 切换用户，清除旧缓存；接口返回后会重新写入新缓存
   clearAccountInfoCache()
@@ -1048,11 +1061,12 @@ const restartRobot = async () => {
 // 其他方法
 const toLog = () => {
   const query = {
-    userId: currentUser.value.id,
     gameId: currentUser.value.gameId,
+    accountId: String(currentUserId.value),
   }
   if (isManageInspect.value) {
     query.manageAccess = 'true'
+    query.accountId = String(currentUserId.value)
     query.accountName = currentUser.value.nickName || currentUser.value.userName || ''
   }
   router.push({ name: 'log', query })
@@ -1250,6 +1264,30 @@ watch(
   position: relative;
   padding-bottom: 120px;
   margin: auto;
+}
+.account-selection {
+  max-width: 520px;
+  margin: 32px auto;
+  padding: 0 16px;
+}
+.account-selection h2 {
+  margin: 0 0 14px;
+  color: var(--apple-text-primary, #1d1d1f);
+  font-size: 18px;
+  font-weight: 600;
+}
+.account-selection-item {
+  display: flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 1px solid rgba(60, 60, 67, 0.12);
+  background: #fff;
+  color: var(--apple-text-primary, #1d1d1f);
+  text-align: left;
 }
 
 .fixed-top-card {

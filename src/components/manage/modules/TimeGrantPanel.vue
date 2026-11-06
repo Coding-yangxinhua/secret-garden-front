@@ -12,6 +12,14 @@
           </select>
         </div>
 
+        <div v-if="grantForm.type === 0" class="manage-form-row">
+          <label class="manage-label" for="grant-time-type">时长类型</label>
+          <select id="grant-time-type" v-model="grantForm.timeType" class="manage-select">
+            <option value="SUBSCRIPTION">订阅时长</option>
+            <option value="IP">代理 IP 时长</option>
+          </select>
+        </div>
+
         <div class="manage-form-row">
           <label class="manage-label" for="grant-change-type">变动类型</label>
           <select id="grant-change-type" v-model="grantForm.changeType" class="manage-select">
@@ -150,6 +158,7 @@ import ManageModuleHeader from '@/components/manage/ManageModuleHeader.vue'
 
 const grantForm = reactive({
   type: 0,
+  timeType: 'SUBSCRIPTION',
   ids: [],
   gameIds: [],
   subscribedOnly: false,
@@ -204,6 +213,7 @@ const fetchUsers = async () => {
 }
 
 const onTypeChange = () => {
+  if (grantForm.type !== 0) grantForm.timeType = 'SUBSCRIPTION'
   grantForm.ids = []
   userOptions.value = []
   searchKeyword.value = ''
@@ -267,6 +277,7 @@ const submitGrant = async () => {
   try {
     const payload = {
       type: grantForm.type,
+      timeType: grantForm.type === 0 ? grantForm.timeType : 'SUBSCRIPTION',
       hours: grantForm.hours,
       changeType: grantForm.changeType,
       sourceDesc: grantForm.sourceDesc.trim(),
@@ -288,6 +299,7 @@ const submitGrant = async () => {
       searchKeyword.value = ''
       userOptions.value = []
       grantForm.hours = 1
+      grantForm.timeType = 'SUBSCRIPTION'
       grantForm.sourceDesc = ''
     } else {
       showNotify({ type: 'danger', message: res.remark || '发放失败' })
