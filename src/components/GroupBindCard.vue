@@ -212,6 +212,58 @@
         <strong>{{ statusTitle }}</strong>
         <p>{{ order.lastError || '请返回套餐或在订单记录中稍后查看' }}</p>
       </div>
+      <div v-else-if="order.status === 'FULFILLMENT_RETRY'" class="fallback-panel">
+        <div class="fallback-heading">
+          <div>
+            <strong>查询链动订单</strong>
+            <p>自动发卡暂时失败，可验证后直接取回卡密。</p>
+          </div>
+          <button v-if="chainQueryPhase !== 'captcha'" type="button" class="fallback-query-button"
+            :disabled="chainQueryLoading" @click="startChainQuery">
+            {{ chainQueryLoading ? '查询中…' : '查询订单' }}
+          </button>
+        </div>
+
+        <div v-if="chainQueryPhase === 'captcha'" class="captcha-panel">
+          <button type="button" class="captcha-image" :disabled="chainQueryLoading" aria-label="刷新验证码" @click="startChainQuery">
+            <img :src="chainCaptcha.imageUrl" alt="链动订单查询验证码" />
+          </button>
+          <div class="captcha-entry">
+            <van-field v-model.trim="chainCaptcha.code" placeholder="输入图中验证码" :border="false"
+              maxlength="8" autocomplete="off" @keyup.enter="submitChainCaptcha" />
+            <button type="button" :disabled="!chainCaptcha.code || chainQueryLoading" @click="submitChainCaptcha">
+              {{ chainQueryLoading ? '验证中…' : '验证并查询' }}
+            </button>
+          </div>
+          <small>看不清可点击图片刷新</small>
+        </div>
+
+        <p v-if="chainQueryError" class="fallback-error">{{ chainQueryError }}</p>
+
+        <div v-if="chainCards.length" class="card-result fallback-card-result">
+          <div class="card-result-heading">
+            <div><strong>查询到的卡密</strong><small>{{ chainCards.length }} 张</small></div>
+            <button type="button" class="copy-all" @click="copyChainCards">
+              <app-icon name="records-o" size="14" /> 复制全部
+            </button>
+          </div>
+          <div v-for="card in chainCards" :key="card.code" class="card-code-row">
+            <code>{{ card.code }}</code>
+            <span v-if="card.status === 'success'" class="card-used">已使用</span>
+            <span v-else-if="card.status === 'error'" class="card-failed">{{ card.message || '使用失败' }}</span>
+            <button v-else type="button" aria-label="复制卡密" @click="copyCard(card.code)">
+              <app-icon name="records-o" size="15" />
+            </button>
+          </div>
+          <div class="success-actions">
+            <button type="button" class="checkout-primary redeem-button"
+              :disabled="chainRedeeming || !chainCards.some(card => card.status !== 'success')" @click="redeemChainCards">
+              {{ chainRedeeming ? `正在使用 ${chainRedeemProgress}/${chainCards.length}` : '一键使用全部卡密' }}
+            </button>
+          </div>
+          <p v-if="chainRedeemSummary" class="redeem-summary">{{ chainRedeemSummary }}</p>
+        </div>
+      </div>
       <div v-else class="pending-panel">
         <van-loading size="22" color="#007aff" />
         <strong>{{ statusTitle }}</strong>
@@ -226,12 +278,15 @@
 
 <script setup>
 import { copyText as copyClipboardText } from '@/utils/clipboard'
-import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { showNotify } from 'vant'
 import QRCode from 'qrcode'
 import request from '@/utils/request'
 
-const emit = defineEmits(['goExchange'])
+const props = defineProps({
+  defaultOpenId: { type: String, default: '' },
+})
+const emit = defineEmits(['goExchange', 'exchangeSuccess'])
 const loading = ref(true)
 const binding = ref(false)
 const creating = ref(false)
@@ -252,8 +307,17 @@ const historyPage = ref(1)
 const createRequestId = ref('')
 const qrCanvas = ref(null)
 const nowTick = ref(Date.now())
+const chainQueryPhase = ref('idle')
+const chainQueryLoading = ref(false)
+const chainQueryError = ref('')
+const chainCaptcha = ref({ imageUrl: '', challengeId: '', code: '' })
+const chainCards = ref([])
+const chainRedeeming = ref(false)
+const chainRedeemProgress = ref(0)
+const chainRedeemSummary = ref('')
 let pollTimer
 let expiryTimer
+let chainRedeemCancelled = false
 
 const products = computed(() => catalog.value.products || [])
 const paymentChannels = computed(() => catalog.value.paymentChannels || [])
@@ -393,6 +457,119 @@ const copyText = async (text) => {
 }
 const copyCard = (code) => copyText(code)
 const copyAllCards = () => copyText((order.value?.cards || []).map(card => card.code).join('\n'))
+const copyChainCards = () => copyText(chainCards.value.map(card => card.code).join('\n'))
+
+const resetChainQuery = () => {
+  chainRedeemCancelled = true
+  chainQueryPhase.value = 'idle'
+  chainQueryLoading.value = false
+  chainQueryError.value = ''
+  chainCaptcha.value = { imageUrl: '', challengeId: '', code: '' }
+  chainCards.value = []
+  chainRedeeming.value = false
+  chainRedeemProgress.value = 0
+  chainRedeemSummary.value = ''
+}
+
+const chainCardValue = (card) => {
+  if (typeof card === 'string') return card.trim()
+  return String(card?.card || card?.code || card?.content || card?.card_no || '').trim()
+}
+const startChainQuery = async () => {
+  if (!order.value?.tradeNo || chainQueryLoading.value) return
+  chainQueryLoading.value = true
+  chainQueryError.value = ''
+  chainRedeemSummary.value = ''
+  try {
+    const response = await request({ url: `/user/checkout/orders/${order.value.id}/chain-query/challenge`, method: 'POST' })
+    if (response.code !== 200 || !response.data?.imageUrl || !response.data?.challengeId) throw new Error(response.remark || '验证码加载失败')
+    chainCaptcha.value = {
+      imageUrl: response.data.imageUrl,
+      challengeId: response.data.challengeId,
+      code: '',
+    }
+    chainQueryPhase.value = 'captcha'
+  } catch (error) {
+    chainQueryError.value = error?.message || '验证码加载失败，请稍后重试'
+  } finally {
+    chainQueryLoading.value = false
+  }
+}
+
+const submitChainCaptcha = async () => {
+  const code = chainCaptcha.value.code.trim()
+  if (!code || !chainCaptcha.value.challengeId || chainQueryLoading.value) return
+  chainQueryLoading.value = true
+  chainQueryError.value = ''
+  try {
+    const response = await request({ url: `/user/checkout/orders/${order.value.id}/chain-query/verify`, method: 'POST', data: { challengeId: chainCaptcha.value.challengeId, code } })
+    if (response.code !== 200) throw new Error(response.remark || '验证码错误')
+    const codes = [...new Set((response.data?.cards || []).map(chainCardValue).filter(Boolean))]
+    if (!codes.length) throw new Error('订单已找到，但链动暂未返回卡密')
+    chainCards.value = codes.map(value => ({ code: value, status: 'idle', message: '' }))
+    chainQueryPhase.value = 'result'
+  } catch (error) {
+    chainQueryError.value = error?.message || '查询失败，请重新验证'
+    chainCaptcha.value.challengeId = ''
+    chainQueryPhase.value = 'captcha'
+  } finally {
+    chainQueryLoading.value = false
+  }
+}
+
+const redeemChainCards = async () => {
+  if (chainRedeeming.value) return
+  if (!props.defaultOpenId) {
+    showNotify({ type: 'warning', message: '请先选择需要到账的游戏账号' })
+    return
+  }
+  chainRedeeming.value = true
+  chainRedeemCancelled = false
+  chainRedeemProgress.value = 0
+  chainRedeemSummary.value = ''
+  let successCount = 0
+  let failedCount = 0
+  try {
+    for (const card of chainCards.value) {
+      if (chainRedeemCancelled) break
+      if (card.status === 'success') {
+        successCount++
+        chainRedeemProgress.value++
+        continue
+      }
+      try {
+        const result = await request({
+          url: '/api/useCdKey',
+          method: 'GET',
+          params: { cdKey: card.code, openId: props.defaultOpenId },
+        })
+        if (result.code === 200) {
+          card.status = 'success'
+          card.message = ''
+          successCount++
+        } else {
+          card.status = 'error'
+          card.message = result.remark || '使用失败'
+          failedCount++
+        }
+      } catch (error) {
+        card.status = 'error'
+        card.message = error?.message || '网络异常'
+        failedCount++
+      }
+      chainRedeemProgress.value++
+    }
+    chainRedeemSummary.value = `成功 ${successCount} 张，失败 ${failedCount} 张`
+    showNotify({
+      type: failedCount ? 'warning' : 'success',
+      message: failedCount ? chainRedeemSummary.value : '全部卡密已使用',
+    })
+    if (successCount) emit('exchangeSuccess', { openId: props.defaultOpenId })
+  } finally {
+    chainRedeeming.value = false
+  }
+}
+
 const redeemOrder = async () => {
   if (!order.value?.id) return
   redeeming.value = true
@@ -421,17 +598,23 @@ const loadOrders = async (page = 1, append = false) => {
 const openHistory = async () => { showHistory.value = true; await loadOrders() }
 const loadMoreOrders = () => loadOrders(historyPage.value + 1, true)
 const openOrder = async (item) => {
+  resetChainQuery()
   order.value = item
   showHistory.value = false
   await renderQr()
   if (['WAITING_PAYMENT', 'PAID', 'FULFILLING', 'FULFILLMENT_RETRY'].includes(item.status)) startPolling()
 }
 
+watch(() => order.value?.tradeNo, (tradeNo, previousTradeNo) => {
+  if (tradeNo !== previousTradeNo) resetChainQuery()
+})
+
 onMounted(() => {
   loadCatalog()
   expiryTimer = window.setInterval(() => { nowTick.value = Date.now() }, 1000)
 })
 onBeforeUnmount(() => {
+  chainRedeemCancelled = true
   stopPolling()
   if (expiryTimer) window.clearInterval(expiryTimer)
 })
@@ -542,6 +725,25 @@ defineExpose({ loadCatalog })
 .history-status.muted { color: var(--secondary); }
 .history-more { margin: 0; border-bottom: 1px solid var(--separator); border-radius: 0; }
 .pay-panel, .pending-panel, .problem-panel { display: flex; flex-direction: column; align-items: center; padding: 4px 0 12px; text-align: center; }
+.fallback-panel { display: flex; flex-direction: column; gap: 12px; padding: 2px 0 8px; }
+.fallback-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 2px; border-top: 1px solid var(--separator); border-bottom: 1px solid var(--separator); }
+.fallback-heading > div { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
+.fallback-heading strong { font-size: 15px; }
+.fallback-heading p { margin: 0; color: var(--secondary); font-size: 11px; line-height: 1.45; }
+.fallback-query-button { flex: 0 0 auto; min-width: 88px; min-height: 38px; padding: 0 12px; border: 0; border-radius: 9px; color: #fff; background: var(--action); font-size: 13px; font-weight: 650; }
+.fallback-query-button:disabled { background: #c7c7cc; }
+.captcha-panel { display: flex; flex-direction: column; gap: 10px; padding: 2px 0 8px; }
+.captcha-image { width: 100%; min-height: 82px; padding: 8px; border: 1px solid var(--separator); border-radius: 10px; background: #fff; }
+.captcha-image img { display: block; max-width: 100%; height: 66px; margin: 0 auto; object-fit: contain; }
+.captcha-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; overflow: hidden; min-height: 46px; border-radius: 10px; background: var(--surface); }
+.captcha-entry :deep(.van-cell) { min-width: 0; padding: 5px 12px; background: transparent; }
+.captcha-entry > button { min-width: 104px; padding: 0 13px; border: 0; color: #fff; background: var(--action); font-size: 13px; font-weight: 650; }
+.captcha-entry > button:disabled { background: #c7c7cc; }
+.captcha-panel > small { color: var(--secondary); font-size: 11px; text-align: center; }
+.fallback-error { margin: 0; padding: 9px 11px; border-radius: 8px; color: #b42318; background: #fff1f0; font-size: 12px; line-height: 1.45; }
+.fallback-card-result { margin-top: 1px; }
+.card-failed { flex: 0 1 auto; max-width: 45%; overflow: hidden; color: #b42318; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
+.redeem-summary { margin: -4px 0 10px; color: var(--secondary); font-size: 12px; text-align: center; }
 .pay-amount { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: 16px; margin: 0 0 16px; padding: 12px 2px; border-top: 1px solid var(--separator); border-bottom: 1px solid var(--separator); }
 .pay-amount small { overflow: hidden; color: var(--secondary); text-overflow: ellipsis; white-space: nowrap; }
 .pay-amount strong { flex: 0 0 auto; font-size: 20px; font-variant-numeric: tabular-nums; }
@@ -600,6 +802,10 @@ defineExpose({ loadCatalog })
   .plan-current strong { font-size: 16px; }
   .purchase-bar { gap: 10px; }
   .purchase-total { min-width: 82px; }
+  .fallback-heading { align-items: stretch; flex-direction: column; }
+  .fallback-query-button { width: 100%; }
+  .captcha-entry { grid-template-columns: 1fr; }
+  .captcha-entry > button { min-height: 42px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .checkout-card button, .plan, .channel-option, .success-panel { transition-duration: 0ms; }

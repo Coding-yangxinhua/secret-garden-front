@@ -5,13 +5,11 @@
       <div class="card-header"><span class="card-title">批量生成兑换码</span></div>
       <div class="code-form">
         <div class="form-row">
-          <label class="form-label">套餐类型</label>
-          <input
-            v-model.number="codeForm.subscribeId"
-            type="number"
-            class="input"
-            placeholder="请输入订阅ID"
-          />
+          <label class="form-label">兑换码类型</label>
+          <select v-model.number="codeForm.subscribeId" class="input">
+            <option :value="2">订阅时长</option>
+            <option :value="4">代理 IP 时长</option>
+          </select>
         </div>
         <div class="form-row">
           <label class="form-label">有效天数</label>

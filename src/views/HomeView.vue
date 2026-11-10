@@ -643,6 +643,19 @@ const switchFromHiddenGameIfNeeded = async (data) => {
   return true
 }
 
+const selectDefaultGameUserIfNeeded = async (data) => {
+  if (currentUserId.value || isManageInspect.value) return false
+  const accounts = [data?.systemUser?.currentUser, ...(data?.systemUser?.otherUsers || [])]
+  const firstAccount = accounts.find((user) => user?.id != null && isGameVisible(user.gameId))
+  if (!firstAccount) return false
+
+  currentUserId.value = String(firstAccount.id)
+  persistCurrentUserId(currentUserId.value)
+  clearAccountInfoCache()
+  await getConfig()
+  return true
+}
+
 // 获取可编辑配置快照。只在首次加载、账号切换和明确需要完整刷新的操作后调用。
 let configRequestSequence = 0
 
@@ -667,6 +680,7 @@ const getConfig = async () => {
       return
     }
     if (await switchFromHiddenGameIfNeeded(data)) return
+    if (await selectDefaultGameUserIfNeeded(data)) return
     if (requestSequence !== configRequestSequence) return
     accountInfo.value = { ...data }
     savedConfigSnapshot.value = editableConfigSnapshot(accountInfo.value)

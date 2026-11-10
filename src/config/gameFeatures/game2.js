@@ -30,6 +30,8 @@ export default {
     hd68: { title: '寻芳之旅', describe: '自动领取奖励并完成活动任务' },
     hd69: { title: '果叽农场', describe: '自动施肥' },
     hd3025: { title: '花样琼芳', describe: '自动完成水果合成活动' },
+    hd61: { title: '甜芯花焙', describe: '自动进行2048合成并领取活动奖励' },
+    hd1034: { title: '花入瓷境', describe: '自动完成青瓷合韵订单和棋盘解锁' },
     hd1009: { title: '御敌守玉', describe: '自动完成守玉任务' },
     hd3003: { title: '采药济将', describe: '自动完成活动任务' },
   },

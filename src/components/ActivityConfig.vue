@@ -254,6 +254,91 @@
         </div>
       </div>
 
+      <!-- ==================== 甜芯花焙 hd61 ==================== -->
+      <div v-if="activityMeta('hd61')" class="apple-cell">
+        <div class="apple-cell-left">
+          <div class="apple-cell-title">{{ activityTitle('hd61') }}</div>
+          <div class="apple-cell-label">{{ activityDescribe('hd61') }}</div>
+        </div>
+        <div class="apple-cell-right">
+          <van-switch :disabled="!config" v-model="localConfig.activity.hd61.status" size="22"
+            :active-value="1" :inactive-value="0"
+          />
+        </div>
+      </div>
+      <div v-show="activityMeta('hd61') && localConfig.activity.hd61.status" class="apple-sub-section apple-indent">
+        <div class="apple-sub-header">
+          <app-icon name="setting-o" size="14" color="#86868B" />
+          <span>详细配置</span>
+        </div>
+
+        <div class="apple-cell">
+          <div class="apple-cell-left">
+            <div class="apple-cell-title">倍率</div>
+            <div class="apple-cell-label">选择甜芯花焙的体力消耗和新块倍率</div>
+          </div>
+          <div class="apple-cell-right">
+            <custom-array-stepper
+              :options="[1, 4, 8, 16]"
+              v-model="localConfig.activity.hd61.multiple"
+              :inputDisabled="false"
+              class="apple-stepper-wrap"
+            />
+          </div>
+        </div>
+
+        <div class="apple-cell">
+          <div class="apple-cell-left">
+            <div class="apple-cell-title">自动领取任务奖励</div>
+            <div class="apple-cell-label">自动领取已完成的甜芯花焙任务和进度奖励</div>
+          </div>
+          <div class="apple-cell-right">
+            <van-switch :disabled="!config" v-model="localConfig.activity.hd61.autoTaskReward" size="22"
+              :active-value="1" :inactive-value="0"
+            />
+          </div>
+        </div>
+
+        <div class="apple-cell">
+          <div class="apple-cell-left">
+            <div class="apple-cell-title">自动开启宝箱</div>
+            <div class="apple-cell-label">自动开启甜芯花焙中获得的宝箱</div>
+          </div>
+          <div class="apple-cell-right">
+            <van-switch :disabled="!config" v-model="localConfig.activity.hd61.autoOpenBox" size="22"
+              :active-value="1" :inactive-value="0"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== 花入瓷境 hd1034 ==================== -->
+      <div v-if="activityMeta('hd1034')" class="apple-cell">
+        <div class="apple-cell-left">
+          <div class="apple-cell-title">{{ activityTitle('hd1034') }}</div>
+          <div class="apple-cell-label">{{ activityDescribe('hd1034') }}</div>
+        </div>
+        <div class="apple-cell-right">
+          <van-switch :disabled="!config" v-model="localConfig.activity.hd1034.status" size="22"
+            :active-value="1" :inactive-value="0" />
+        </div>
+      </div>
+      <div v-show="activityMeta('hd1034') && localConfig.activity.hd1034.status" class="apple-sub-section apple-indent">
+        <div class="apple-sub-header"><app-icon name="setting-o" size="14" color="#86868B" /><span>详细配置</span></div>
+        <div class="apple-cell">
+          <div class="apple-cell-left"><div class="apple-cell-title">倍率</div><div class="apple-cell-label">选择青瓷合韵的活动倍率</div></div>
+          <div class="apple-cell-right"><custom-array-stepper :options="hd1034MultipleOptions" v-model="localConfig.activity.hd1034.multiple" :inputDisabled="false" class="apple-stepper-wrap" /></div>
+        </div>
+        <div class="apple-cell">
+          <div class="apple-cell-left"><div class="apple-cell-title">自动领取任务奖励</div><div class="apple-cell-label">领取已完成的每日任务和服务分进度奖励</div></div>
+          <div class="apple-cell-right"><van-switch :disabled="!config" v-model="localConfig.activity.hd1034.autoTaskReward" size="22" :active-value="1" :inactive-value="0" /></div>
+        </div>
+        <div class="apple-cell">
+          <div class="apple-cell-left"><div class="apple-cell-title">自动售卖</div><div class="apple-cell-label">棋盘无法推进且空间不足时自动售卖一个普通棋子</div></div>
+          <div class="apple-cell-right"><van-switch :disabled="!config" v-model="localConfig.activity.hd1034.autoSell" size="22" :active-value="1" :inactive-value="0" /></div>
+        </div>
+      </div>
+
       <!-- ==================== 镶芳聚华 hd23 ==================== -->
       <div v-if="activityMeta('hd23')" class="apple-cell">
         <div class="apple-cell-left">
@@ -826,6 +911,20 @@ const normalTaskList = [
 const emit = defineEmits(['update:config', 'update-expand-states'])
 
 const localConfig = reactive({})
+const hd1034MultipleOptions = [
+  { label: 1, value: 1 },
+  { label: 2, value: 2 },
+  { label: 4, value: 3 },
+  { label: 8, value: 4 },
+  { label: 16, value: 5 },
+  { label: 32, value: 6 },
+]
+
+const normalizeHd1034Multiple = (value) => {
+  const requested = Number(value)
+  if (!Number.isFinite(requested)) return 1
+  return hd1034MultipleOptions.some((option) => option.value === requested) ? requested : 1
+}
 
 const ensureActivityDefaults = () => {
   if (!localConfig.activity) {
@@ -853,6 +952,25 @@ const ensureActivityDefaults = () => {
     }
   } else {
     localConfig.activity.hd3025.autoOpenBox ??= 0
+  }
+  if (!localConfig.activity.hd61) {
+    localConfig.activity.hd61 = {
+      status: 0,
+      multiple: 1,
+      autoTaskReward: 0,
+      autoOpenBox: 0,
+    }
+  } else {
+    localConfig.activity.hd61.multiple ??= 1
+    localConfig.activity.hd61.autoTaskReward ??= 0
+    localConfig.activity.hd61.autoOpenBox ??= 0
+  }
+  if (!localConfig.activity.hd1034) {
+    localConfig.activity.hd1034 = { status: 0, multiple: 1, autoTaskReward: 0, autoSell: 0 }
+  } else {
+    localConfig.activity.hd1034.multiple = normalizeHd1034Multiple(localConfig.activity.hd1034.multiple ?? 1)
+    localConfig.activity.hd1034.autoTaskReward ??= 0
+    localConfig.activity.hd1034.autoSell ??= 0
   }
 }
 

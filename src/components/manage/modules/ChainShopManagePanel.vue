@@ -93,7 +93,7 @@
           <div v-if="productForms.length" class="product-list">
             <article v-for="(product, index) in productForms" :key="product.id || `new-${index}`" class="product-row" :class="{ editing: editingProductKey === productKey(product, index) }">
               <div class="product-summary">
-                <div class="product-title"><strong>{{ product.productName || upstreamById(product.upstreamGoodsId)?.name || '未选择链动商品' }}</strong><span>{{ product.addDay }} 天订阅</span></div>
+                 <div class="product-title"><strong>{{ product.productName || upstreamById(product.upstreamGoodsId)?.name || '未选择链动商品' }}</strong><span>{{ product.addDay }} 天{{ Number(product.subscribeId) === 4 ? '代理 IP 时长' : '订阅' }}</span></div>
                 <div class="product-stat"><span>库存</span><strong>{{ upstreamById(product.upstreamGoodsId)?.stockCount ?? product.lastStockCount ?? '-' }}</strong></div>
                 <div class="product-stat"><span>累计销量</span><strong>{{ upstreamById(product.upstreamGoodsId)?.sellCount ?? product.lastSellCount ?? '-' }}</strong></div>
                 <span class="mapping-state" :class="{ enabled: product.enabled }">{{ product.enabled ? `库存 < ${product.lowStockThreshold} 补至 ${product.restockTarget}` : '自动补货已停用' }}</span>
@@ -102,7 +102,8 @@
               <div v-if="editingProductKey === productKey(product, index)" class="product-editor">
                 <div class="product-main">
                   <label><span>链动商品</span><select v-model.number="product.upstreamGoodsId" class="manage-select" @change="syncProductName(product)"><option :value="null">请选择</option><option v-for="goods in upstreamGoods" :key="goods.id" :value="goods.id">{{ goods.name }}</option></select></label>
-                  <label><span>套餐天数</span><select v-model.number="product.addDay" class="manage-select"><option :value="30">30 天</option><option :value="100">100 天</option><option :value="210">210 天</option></select></label>
+                   <label><span>套餐天数</span><select v-model.number="product.addDay" class="manage-select"><option :value="30">30 天</option><option :value="100">100 天</option><option :value="210">210 天</option></select></label>
+                   <label><span>兑换码类型</span><select v-model.number="product.subscribeId" class="manage-select"><option :value="2">订阅时长</option><option :value="4">代理 IP 时长</option></select></label>
                   <label><span>低库存阈值</span><input v-model.number="product.lowStockThreshold" type="number" min="0" class="manage-input" /></label>
                   <label><span>补货目标</span><input v-model.number="product.restockTarget" type="number" min="1" class="manage-input" /></label>
                   <label class="mapping-switch"><span>自动补货</span><van-switch v-model="product.enabled" size="20px" /></label>
@@ -357,7 +358,7 @@ const addProductMapping = () => {
   editingProductKey.value = `new-${productForms.value.length - 1}`
 }
 
-const saveProducts = async () => { savingProducts.value = true; try { const products = productForms.value.map((item) => ({ ...item, upstreamGoodsKey: item.upstreamGoodsKey || upstreamById(item.upstreamGoodsId)?.goodsKey, subscribeId: 2 })); const response = await request({ url: `/manage/chain-shop/account/${accountForm.id}/products`, method: 'PUT', data: products }); if (response?.code !== 200) throw new Error(response?.remark || '策略保存失败'); showNotify({ type: 'success', message: '商品与补货策略已保存' }); editingProductKey.value = null; await loadOverview() } catch (error) { showNotify({ type: 'danger', message: error?.message || '策略保存失败' }) } finally { savingProducts.value = false } }
+ const saveProducts = async () => { savingProducts.value = true; try { const products = productForms.value.map((item) => ({ ...item, upstreamGoodsKey: item.upstreamGoodsKey || upstreamById(item.upstreamGoodsId)?.goodsKey, subscribeId: Number(item.subscribeId) === 4 ? 4 : 2 })); const response = await request({ url: `/manage/chain-shop/account/${accountForm.id}/products`, method: 'PUT', data: products }); if (response?.code !== 200) throw new Error(response?.remark || '策略保存失败'); showNotify({ type: 'success', message: '商品与补货策略已保存' }); editingProductKey.value = null; await loadOverview() } catch (error) { showNotify({ type: 'danger', message: error?.message || '策略保存失败' }) } finally { savingProducts.value = false } }
 const deleteProduct = async (product, index) => {
   const name = product.productName || upstreamById(product.upstreamGoodsId)?.name || '该商品'
   try { await showConfirmDialog({ title: '删除商品映射', message: `确认删除“${name}”吗？删除后将不再展示套餐或自动补货，历史订单和补货记录会保留。` }) } catch { return }

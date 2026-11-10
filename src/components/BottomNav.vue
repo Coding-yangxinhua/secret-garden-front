@@ -238,7 +238,11 @@
       <!-- 🍎 开卡购买 – ModernSheet（iOS 17 风格） -->
       <ModernSheet v-model="showGroupBindPanel" title="开卡购买">
         <div class="group-bind-sheet-content">
-          <GroupBindCard @go-exchange="onGroupBindGoExchange" />
+          <GroupBindCard
+            :default-open-id="exchangeDefaultOpenId"
+            @go-exchange="onGroupBindGoExchange"
+            @exchange-success="handleExchangeSuccess"
+          />
         </div>
         <div class="modern-sheet-safe-bottom"></div>
       </ModernSheet>

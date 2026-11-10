@@ -33,7 +33,7 @@
       <div v-if="editing" class="provider-editor">
         <div class="provider-fields">
           <label>平台名称<input v-model.trim="form.name" class="manage-input" placeholder="例如：风讯" /></label>
-          <label v-if="form.allocationMode !== 'FIXED'">平台用途<select v-model="form.usageScope" class="manage-input"><option value="NORMAL">普通游戏请求</option><option value="SPECIAL">特殊请求 / 竞赛</option><option value="EMERGENCY">应急普通请求</option></select></label>
+          <label v-if="form.allocationMode !== 'FIXED'">平台用途<select v-model="form.usageScope" class="manage-input"><option value="NORMAL">普通游戏请求</option><option value="SPECIAL">特殊请求 / 竞赛</option><option value="EMERGENCY">应急普通请求</option><option value="EXCHANGE_CODE">兑换码</option></select></label>
           <label>分配策略<select v-model="form.allocationMode" class="manage-input" @change="handleAllocationModeChange"><option value="PREFERENCE">偏好分配</option><option value="FIXED">固定分配</option></select></label>
           <fieldset class="game-scope-field">
             <legend>支持游戏</legend>
@@ -130,7 +130,7 @@ const filteredProxyList = computed(() => {
 })
 
 const blankForm = () => ({ id: '', name: '', url: '', enabled: true, usageScope: 'NORMAL', allocationMode: 'PREFERENCE', supportedGameIds: ['-1'], capacityPerGame: -1, arrayPath: 'data', ipField: 'ip', portField: 'port', usernameField: 'user', passwordField: 'password', endTimeField: 'stoptime', flowUsedTodayField: '', flowLimitField: '' })
-const usageScopeLabel = (scope) => ({ NORMAL: '（普通）', SPECIAL: '（特殊）', EMERGENCY: '（应急）' }[scope] || '（未配置用途）')
+const usageScopeLabel = (scope) => ({ NORMAL: '（普通）', SPECIAL: '（特殊）', EMERGENCY: '（应急）', EXCHANGE_CODE: '（兑换码）' }[scope] || '（未配置用途）')
 const firstMatchingField = (record, aliases) => Object.keys(record || {}).find((key) => aliases.includes(key.toLowerCase())) || ''
 const formatEndTime = (value) => value ? new Date(value * 1000).toLocaleString() : '-'
 const formatBytes = (bytes) => {

@@ -5,6 +5,8 @@ export const ACTIVITY_NAMES = {
   hd23: '镶芳聚华',
   hd24: '花香茶韵',
   hd3025: '缤纷果趣',
+  hd61: '甜芯花焙',
+  hd1034: '花入瓷境',
   hd50: '赏花大会',
   hd54: '公会红包',
   hd63: '深海大赢家',
@@ -44,6 +46,18 @@ const ACTIVITY_FIELD_LABELS = {
     multiple: '合成倍率',
     autoTaskReward: '自动领取任务奖励',
     autoOpenBox: '自动开启宝箱',
+  },
+  hd61: {
+    status: '功能开关',
+    multiple: '合成倍率',
+    autoTaskReward: '自动领取任务和进度奖励',
+    autoOpenBox: '自动开启宝箱',
+  },
+  hd1034: {
+    status: '启用状态',
+    multiple: '活动倍率',
+    autoTaskReward: '自动领取奖励',
+    autoSell: '自动售卖',
   },
   hd50: {
     status: '功能开关',

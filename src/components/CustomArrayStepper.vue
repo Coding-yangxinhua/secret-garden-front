@@ -123,12 +123,15 @@ const isOptionsMode = computed(() => {
   return props.options && Array.isArray(props.options) && props.options.length > 0
 })
 
+const optionValue = (option) => option && typeof option === 'object' ? option.value : option
+const optionLabel = (option) => option && typeof option === 'object' ? option.label : option
+
 // 5. 计算属性：获取显示值
 const displayValue = computed(() => {
   if (isOptionsMode.value) {
     // 选项模式：直接返回当前选项值
     if (currentIndex.value >= 0 && currentIndex.value < optionsArr.value.length) {
-      return optionsArr.value[currentIndex.value]
+      return optionLabel(optionsArr.value[currentIndex.value])
     } else {
       return internalValue.value
     }
@@ -168,12 +171,12 @@ const validationErrorText = computed(() => {
 // 8. 智能匹配索引（用于选项模式）
 const findMatchedIndex = (targetVal, options) => {
   // 第一步：严格相等匹配
-  const strictIndex = options.findIndex((item) => item === targetVal)
+  const strictIndex = options.findIndex((item) => optionValue(item) === targetVal)
   if (strictIndex >= 0) return strictIndex
 
   // 第二步：字符串宽松匹配
   if (typeof targetVal === 'string' || typeof targetVal === 'number') {
-    return options.findIndex((item) => String(item) === String(targetVal))
+    return options.findIndex((item) => String(optionValue(item)) === String(targetVal))
   }
 
   return -1
@@ -200,16 +203,16 @@ const initOptionsMode = () => {
     const matchedIndex = findMatchedIndex(props.modelValue, optionsArr.value)
     if (matchedIndex >= 0) {
       newIndex = matchedIndex
-      newInternalValue = optionsArr.value[newIndex]
+      newInternalValue = optionValue(optionsArr.value[newIndex])
     } else {
       // 如果没找到匹配项，使用第一个选项
       newIndex = 0
-      newInternalValue = optionsArr.value[0]
+      newInternalValue = optionValue(optionsArr.value[0])
     }
   } else {
     // 如果modelValue为空，默认使用第一个选项
     newIndex = 0
-    newInternalValue = optionsArr.value[0]
+    newInternalValue = optionValue(optionsArr.value[0])
   }
 
   if (newIndex !== currentIndex.value || newInternalValue !== internalValue.value) {
@@ -268,7 +271,7 @@ watch(
       const matchedIndex = findMatchedIndex(newVal, optionsArr.value)
       if (matchedIndex >= 0) {
         currentIndex.value = matchedIndex
-        internalValue.value = optionsArr.value[matchedIndex]
+        internalValue.value = optionValue(optionsArr.value[matchedIndex])
 
         // 只有当值真正发生变化时才触发change事件
         if (previousValue !== internalValue.value) {
@@ -278,7 +281,7 @@ watch(
       } else {
         // 如果新值不匹配任何选项，保持当前值不变
         currentIndex.value = Math.min(currentIndex.value, optionsArr.value.length - 1)
-        internalValue.value = optionsArr.value[currentIndex.value]
+        internalValue.value = optionValue(optionsArr.value[currentIndex.value])
       }
     } else {
       if (typeof newVal === 'number') {
@@ -311,7 +314,7 @@ const handleInput = (e) => {
     const matchedIndex = findMatchedIndex(inputVal, optionsArr.value)
     if (matchedIndex >= 0) {
       currentIndex.value = matchedIndex
-      internalValue.value = optionsArr.value[matchedIndex]
+      internalValue.value = optionValue(optionsArr.value[matchedIndex])
       isDirectInput.value = true // 标记为直接输入
       emit('update:modelValue', internalValue.value)
       emit('change', internalValue.value)
@@ -422,7 +425,7 @@ const handleMinus = () => {
     // 选项模式：按索引递减
     if (currentIndex.value > 0) {
       currentIndex.value--
-      const newValue = optionsArr.value[currentIndex.value]
+      const newValue = optionValue(optionsArr.value[currentIndex.value])
       internalValue.value = newValue
       isDirectInput.value = false // 标记为按钮操作
       emit('update:modelValue', newValue)
@@ -447,7 +450,7 @@ const handlePlus = () => {
     // 选项模式：按索引递增
     if (currentIndex.value < optionsArr.value.length - 1) {
       currentIndex.value++
-      const newValue = optionsArr.value[currentIndex.value]
+      const newValue = optionValue(optionsArr.value[currentIndex.value])
       internalValue.value = newValue
       isDirectInput.value = false // 标记为按钮操作
       emit('update:modelValue', newValue)
