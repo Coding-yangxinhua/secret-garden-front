@@ -26,7 +26,7 @@
                 </div>
                 <div class="abs-row-body">
                   <span class="abs-row-title">{{ account.nickName || account.userName }}</span>
-                  <span class="abs-row-label">登录账号 {{ account.userName }} · {{ gameName(account.gameId) }}</span>
+                  <span class="abs-row-label"><span v-if="account.userName">{{ account.userName }} · </span>{{ gameName(account.gameId) }}</span>
                 </div>
                 <div class="abs-row-accessory">
                   <app-icon name="arrow" size="14" color="#c7c7cc" />
@@ -131,7 +131,11 @@
             <span class="abs-choice-value">{{ selectedGameName }}</span>
             <app-icon name="arrow" size="14" color="#c7c7cc" />
           </button>
-          <template v-if="!isSecretGardenSelected">
+          <div v-if="editingIndex !== null && currentAccountLabel" class="abs-current-account">
+            <span class="abs-current-account-label">账号</span>
+            <span class="abs-current-account-name">{{ currentAccountLabel }}</span>
+          </div>
+          <template v-if="!isQrBindingSelected">
           <div class="abs-divider"></div>
           <div class="abs-row">
             <span class="abs-row-label-fixed">账号</span>
@@ -158,31 +162,22 @@
           </template>
         </div>
 
-        <div v-if="isSecretGardenSelected && (editingIndex === null || qrSessionId || qrStatus)" class="abs-qr-card">
-          <p class="abs-qr-title">微信授权</p>
-          <p v-if="qrStatus !== 'QR_READY'" class="abs-qr-status">{{ qrStatus || '需要微信扫码授权' }}</p>
+        <div v-if="isQrBindingSelected" class="abs-qr-card">
+          <p v-if="qrStatus !== 'QR_READY'" class="abs-qr-status">{{ qrStatus || '需要微信扫码授权小程序' }}</p>
           <div v-if="qrStatus === 'QR_READY' && qrImageUrl" class="abs-qr-frame">
             <img :src="qrImageUrl" alt="秘密花园微信小程序授权二维码" class="abs-qr-image" />
           </div>
-          <p v-if="qrStatus === 'QR_READY' && qrImageUrl" class="abs-qr-instruction">扫码授权微信小程序</p>
-          <p v-if="qrStatus && qrStatus !== 'QR_READY'" class="abs-empty-desc">{{ qrStatusText }}</p>
+          <p v-if="qrStatus === 'QR_READY' && qrImageUrl" class="abs-qr-instruction">需要微信扫码授权小程序</p>
+          <p v-if="qrStatusMessage || (qrStatus && qrStatus !== 'QR_READY')" class="abs-empty-desc">{{ qrStatusMessage || qrStatusText }}</p>
           <p v-if="qrExpiresAt" class="abs-qr-expiry">二维码有效期至 {{ qrExpiresAt }}</p>
-          <button v-if="!qrSessionId" class="abs-btn abs-btn-primary" :disabled="qrLoading" @click="startQrBinding">
-            {{ qrLoading ? '正在准备…' : '扫码授权' }}
-          </button>
         </div>
 
-        <!-- 秘密花园编辑：一个主操作，解绑降级为文字操作 -->
-        <div v-if="editingIndex !== null && isSecretGardenSelected" class="abs-secret-editor-actions">
-          <button class="abs-btn abs-btn-primary" :disabled="refreshing || isSecretGardenOperationActive" @click="refreshCurrentAccount">
-            <span v-if="refreshing || isSecretGardenOperationActive" class="abs-spinner abs-spinner-pink"></span>
-            <span v-else>刷新登录</span>
-          </button>
-          <button class="abs-text-action abs-danger-action" @click="unbindCurrentAccount">解绑账号</button>
+        <div v-if="isQrBindingSelected" class="abs-sub-actions abs-bind-navigation-actions" :class="{ 'abs-bind-navigation-actions-single': editingIndex === null }">
+          <button class="abs-btn abs-btn-ghost" @click="switchToMainView">返回账号列表</button>
+          <button v-if="editingIndex !== null" class="abs-btn abs-btn-danger" @click="unbindCurrentAccount">解绑账号</button>
         </div>
 
-        <!-- 其他游戏编辑：刷新 / 解绑 -->
-        <div class="abs-sub-actions" v-else-if="editingIndex !== null">
+        <div v-else-if="editingIndex !== null" class="abs-sub-actions">
           <button class="abs-btn abs-btn-outline" :disabled="refreshing" @click="refreshCurrentAccount">
             <span v-if="refreshing" class="abs-spinner abs-spinner-pink"></span>
             <span v-else>刷新账号</span>
@@ -190,18 +185,26 @@
           <button class="abs-btn abs-btn-danger" @click="unbindCurrentAccount">解绑账号</button>
         </div>
 
-        <!-- 主操作按钮 -->
         <button
           class="abs-btn abs-btn-primary"
-          v-if="!isSecretGardenSelected"
+          v-if="!isQrBindingSelected"
           :disabled="!canBind || isBinding"
           @click="handleBind"
         >
           <span v-if="isBinding" class="abs-spinner"></span>
           <span v-else>{{ editingIndex !== null ? '保存修改' : '立即绑定' }}</span>
         </button>
-        <button v-if="!isSecretGardenSelected" class="abs-btn abs-btn-ghost" @click="switchToMainView">取消</button>
-        <button v-else-if="editingIndex === null" class="abs-text-action" @click="switchToMainView">返回账号列表</button>
+        <button
+          v-else
+          class="abs-btn abs-btn-primary"
+          :disabled="qrLoading || refreshing || isSecretGardenOperationActive"
+          @click="editingIndex !== null ? refreshCurrentAccount() : startQrBinding()"
+        >
+          <span v-if="qrLoading || refreshing" class="abs-spinner"></span>
+          <span v-else-if="isSecretGardenOperationActive">授权处理中</span>
+          <span v-else>{{ editingIndex !== null ? '重新扫码授权' : '扫码授权' }}</span>
+        </button>
+        <button v-if="!isQrBindingSelected" class="abs-btn abs-btn-ghost" @click="switchToMainView">返回账号列表</button>
       </div>
     </template>
 
@@ -219,7 +222,7 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive, watch } from 'vue'
+import { ref, computed, reactive, watch, onUnmounted } from 'vue'
 import { showToast, showConfirmDialog, showDialog } from 'vant'
 import ModernSheet from './ModernSheet.vue'
 import SingleSelectSheet from './SingleSelectSheet.vue'
@@ -249,6 +252,7 @@ const qrImageUrl = ref('')
 const qrExpiresAt = ref('')
 const qrStatus = ref('')
 const qrStatusMessage = ref('')
+let qrPolling = false
 const qrLoading = ref(false)
 const transferAccounts = ref([])
 const transferTargetId = ref('')
@@ -259,7 +263,8 @@ const transferSourceIds = ref([])
 const transferSubmitting = ref(false)
 let qrTimer = null
 
-const gameOptions = getGameOptions((game) => [1, 2, 4].includes(game.id))
+const gameOptions = reactive(getGameOptions((game) => [1, 2, 4].includes(game.id))
+  .map((game) => ({ ...game, bindMode: game.id === 1 ? 'YYB_QR' : 'PASSWORD' })))
 
 const showSheetToast = (message) => {
   showToast({
@@ -286,14 +291,17 @@ const form = reactive({
 const selectedGameName = computed(
   () => gameOptions.find((game) => game.value === Number(form.gameId))?.text || '请选择游戏',
 )
-const isSecretGardenSelected = computed(() => Number(form.gameId) === 1)
+const currentAccountLabel = computed(() => form.nickName || form.userName || '')
+const isQrBindingSelected = computed(() =>
+  gameOptions.find((game) => game.value === Number(form.gameId))?.bindMode === 'YYB_QR',
+)
 const activeSecretGardenStatuses = [
   'STARTING', 'CHECKING_COOKIE', 'QR_READY', 'AUTHORIZED', 'PREPARING_PROFILE',
   'STOPPING_APPLET', 'WAITING_APPLET_EXIT', 'STARTING_APPLET', 'WAITING_GAME_INIT',
   'WAITING_GAME_TOKEN', 'LAUNCHING_APPLET', 'WAITING_TOKEN', 'TOKEN_READY',
 ]
 const isSecretGardenOperationActive = computed(() =>
-  isSecretGardenSelected.value && !!qrSessionId.value && activeSecretGardenStatuses.includes(qrStatus.value),
+  isQrBindingSelected.value && !!qrSessionId.value && activeSecretGardenStatuses.includes(qrStatus.value),
 )
 const qrStatusText = computed(() => qrStatusMessage.value || ({
   STARTING: '正在连接手游助手…', CHECKING_COOKIE: '正在检查微信授权状态…',
@@ -334,7 +342,7 @@ const canSubmitTransfer = computed(() => transferTarget.value && transferSourceI
 
 const canBind = computed(
   () =>
-    Number(form.gameId) === 1 || (
+    isQrBindingSelected.value || (
       form.userName.trim() !== '' &&
       Number(form.gameId) > 0 &&
       (editingIndex.value !== null || form.password.trim() !== '')
@@ -355,17 +363,35 @@ const listAccounts = async () => {
   }
 }
 
+const loadGameOptions = async () => {
+  try {
+    const res = await request({ url: '/game/options', method: 'GET' })
+    if (res.code !== 200 || !Array.isArray(res.data)) return
+    const configured = res.data
+      .filter((game) => [1, 2, 4].includes(Number(game.id)))
+      .map((game) => ({
+        id: Number(game.id),
+        name: game.name,
+        text: game.name,
+        value: Number(game.id),
+        bindMode: game.bindMode || 'PASSWORD',
+      }))
+    if (configured.length) gameOptions.splice(0, gameOptions.length, ...configured)
+  } catch { /* Keep the checked-in catalog as a fallback. */ }
+}
+
 // ---- 公开方法 ----
 const openSheet = async (gameUserId = null) => {
   showSheet.value = true
   currentView.value = 'main'
   resetForm()
+  await loadGameOptions()
   await listAccounts()
   if (gameUserId != null) {
     const targetIndex = boundAccounts.value.findIndex(
       (account) => String(account.id) === String(gameUserId),
     )
-    if (targetIndex >= 0) editAccount(targetIndex)
+    if (targetIndex >= 0) await editAccount(targetIndex)
     else showSheetToast('未找到对应游戏账号，请从列表中选择')
   }
 }
@@ -381,6 +407,7 @@ const resetForm = () => {
 }
 
 const switchToMainView = () => {
+  stopQrPolling()
   currentView.value = 'main'
   resetForm()
 }
@@ -477,42 +504,69 @@ const selectGame = (gameId) => {
   form.gameId = Number(gameId)
 }
 
-const stopQrPolling = () => { if (qrTimer) { clearInterval(qrTimer); qrTimer = null } }
+const stopQrPolling = () => { if (qrTimer) { clearTimeout(qrTimer); qrTimer = null } }
+const normalizeQrImageUrl = (value) => {
+  if (!value || value.startsWith('data:')) return value || ''
+  return `data:image/png;base64,${value}`
+}
 const pollQrStatus = async () => {
-  if (!qrSessionId.value) return
+  if (!qrSessionId.value || qrPolling) return
+  const sessionId = qrSessionId.value
+  let retryDelay = 0
+  qrPolling = true
   try {
-    const res = await request({ url: `/user/secret-garden/bind-sessions/${qrSessionId.value}`, method: 'GET' })
-    if (res.code !== 200) return
+    // Center forwards this request to YYB's long-poll endpoint. Keep the
+    // browser timeout above Center's 30s YYB request timeout.
+    const res = await request({ url: `/user/bind-sessions/${sessionId}`, method: 'GET', timeout: 35000 })
+    if (!showSheet.value || qrSessionId.value !== sessionId) return
+    if (res.code !== 200) {
+      qrStatusMessage.value = res.remark || '授权查询暂时不可用，请稍后重试'
+      retryDelay = 3000
+      return
+    }
     const data = res.data || {}
     qrStatus.value = data.status || ''
     qrStatusMessage.value = data.statusMessage || ''
-    qrImageUrl.value = qrStatus.value === 'QR_READY' ? (data.qrImageUrl || '') : ''
+    qrImageUrl.value = qrStatus.value === 'QR_READY' ? normalizeQrImageUrl(data.qrImageUrl) : ''
     const qrExpiry = data.qrExpiresAt || data.expiresAt
     qrExpiresAt.value = qrStatus.value === 'QR_READY' && qrExpiry ? new Date(qrExpiry).toLocaleString() : ''
-    if (qrStatus.value === 'COMPLETED') { stopQrPolling(); await listAccounts(); showSheetToast('秘密花园绑定成功'); switchToMainView() }
+    if (qrStatus.value === 'COMPLETED') { stopQrPolling(); await listAccounts(); showSheetToast(`${gameName(form.gameId)}绑定成功`); switchToMainView() }
     if (['EXPIRED', 'FAILED'].includes(qrStatus.value)) {
       stopQrPolling()
       qrSessionId.value = ''
+      qrImageUrl.value = ''
+      qrExpiresAt.value = ''
     }
-  } catch { /* transient polling failure; next tick retries */ }
+  } catch {
+    retryDelay = 3000
+  } finally {
+    qrPolling = false
+    if (showSheet.value && qrSessionId.value === sessionId && !['COMPLETED', 'EXPIRED', 'FAILED'].includes(qrStatus.value)) {
+      qrTimer = setTimeout(() => { qrTimer = null; pollQrStatus() }, retryDelay)
+    }
+  }
 }
 const startQrBinding = async () => {
   try {
     qrLoading.value = true; stopQrPolling()
-    const res = await request({ url: '/user/secret-garden/bind-sessions', method: 'POST', data: { targetAccountId: form.id || null } })
+    const res = await request({ url: `/user/bind-sessions?gameId=${Number(form.gameId)}`, method: 'POST', data: { targetAccountId: form.id || null } })
+    if (!showSheet.value) return
     if (res.code !== 200 && res.code !== 202) throw new Error(res.remark || '授权服务不可用')
     const data = res.data || {}; qrSessionId.value = data.sessionId; qrStatus.value = data.status || 'STARTING'
     qrStatusMessage.value = data.statusMessage || ''
-    qrImageUrl.value = data.qrImageUrl || ''; const qrExpiry = data.qrExpiresAt || data.expiresAt
+    qrImageUrl.value = normalizeQrImageUrl(data.qrImageUrl); const qrExpiry = data.qrExpiresAt || data.expiresAt
     qrExpiresAt.value = qrExpiry ? new Date(qrExpiry).toLocaleString() : ''
-    qrTimer = setInterval(pollQrStatus, 1500); await pollQrStatus()
+    void pollQrStatus()
   } catch (error) { showSheetToast(error.message || '授权服务不可用') } finally { qrLoading.value = false }
 }
 
-const editAccount = (index) => {
+const editAccount = async (index) => {
   Object.assign(form, boundAccounts.value[index])
   editingIndex.value = index
   switchToBindForm()
+  if (isQrBindingSelected.value && Number(boundAccounts.value[index].refreshNeed) === 1) {
+    await refreshCurrentAccount()
+  }
 }
 
 const unbindAccount = async (index) => {
@@ -544,12 +598,13 @@ const refreshCurrentAccount = async () => {
   const account = boundAccounts.value[editingIndex.value]
   try {
     refreshing.value = true
-    if (Number(form.gameId) === 1) {
+    if (isQrBindingSelected.value) {
       stopQrPolling()
       const refreshRes = await request({
-        url: `/user/secret-garden/bind-sessions/refresh/${account.id}`,
+        url: `/user/bind-sessions/refresh/${account.id}`,
         method: 'POST',
       })
+      if (!showSheet.value) return
       if (refreshRes.code !== 200 && refreshRes.code !== 202) {
         throw new Error(refreshRes.remark || '刷新失败')
       }
@@ -557,14 +612,13 @@ const refreshCurrentAccount = async () => {
       qrSessionId.value = data.sessionId || ''
       qrStatus.value = data.status || 'STARTING'
       qrStatusMessage.value = data.statusMessage || ''
-      qrImageUrl.value = data.qrImageUrl || ''
+      qrImageUrl.value = normalizeQrImageUrl(data.qrImageUrl)
       const qrExpiry = data.qrExpiresAt || data.expiresAt
       qrExpiresAt.value = qrExpiry ? new Date(qrExpiry).toLocaleString() : ''
       if (qrSessionId.value) {
-        qrTimer = setInterval(pollQrStatus, 1500)
-        await pollQrStatus()
+        void pollQrStatus()
       }
-      showSheetToast('正在刷新账号 Token')
+      showSheetToast('请扫码完成重新授权')
       return
     }
     const res = await request({
@@ -626,6 +680,8 @@ watch(showSheet, (val) => {
     resetForm()
   }
 })
+
+onUnmounted(stopQrPolling)
 
 defineExpose({ openSheet, openTransferView })
 </script>
@@ -721,6 +777,34 @@ defineExpose({ openSheet, openTransferView })
   flex: 1;
   min-width: 0;
   margin-right: 8px;
+  overflow: hidden;
+  color: #636366;
+  font-size: 16px;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: -apple-system, 'PingFang SC', 'SF Pro Text', sans-serif;
+}
+.abs-current-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 8px 16px;
+  border-top: 0.5px solid rgba(60, 60, 67, 0.06);
+  gap: 12px;
+}
+.abs-current-account-label {
+  width: 48px;
+  color: #1d1d1f;
+  font-size: 16px;
+  font-weight: 500;
+  flex-shrink: 0;
+  font-family: -apple-system, 'PingFang SC', 'SF Pro Text', sans-serif;
+}
+.abs-current-account-name {
+  flex: 1;
+  min-width: 0;
   overflow: hidden;
   color: #636366;
   font-size: 16px;
@@ -887,17 +971,6 @@ defineExpose({ openSheet, openTransferView })
 }
 .abs-text-action:active { background: rgba(60, 60, 67, 0.06); }
 .abs-danger-action { color: #ff3b30; }
-.abs-secret-editor-actions {
-  margin-top: 16px;
-  text-align: center;
-}
-.abs-secret-editor-actions .abs-btn-primary {
-  margin-top: 0;
-}
-.abs-secret-editor-actions .abs-text-action {
-  margin-top: 8px;
-}
-
 /* ---- 表单标签 ---- */
 .abs-row-label-fixed {
   font-size: 16px;
@@ -1014,6 +1087,18 @@ defineExpose({ openSheet, openTransferView })
   display: flex;
   gap: 10px;
   margin-top: 16px;
+}
+.abs-bind-navigation-actions {
+  margin-top: 16px;
+}
+.abs-bind-navigation-actions .abs-btn {
+  flex: 1;
+  height: 42px;
+  margin-top: 0;
+  font-size: 14px;
+}
+.abs-bind-navigation-actions-single .abs-btn {
+  flex: 1 1 100%;
 }
 
 .abs-transfer-group {

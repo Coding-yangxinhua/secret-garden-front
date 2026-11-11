@@ -20,10 +20,10 @@
       <!-- 运行状态卡片 -->
       <div
         class="status-card"
-        :class="{ 'credential-invalid-card': isCredentialInvalid }"
-        :role="isCredentialInvalid ? 'button' : undefined"
-        :tabindex="isCredentialInvalid ? 0 : undefined"
-        :aria-label="isCredentialInvalid ? '修改游戏账号密码' : undefined"
+        :class="{ 'credential-invalid-card': needsCredentialUpdate }"
+        :role="needsCredentialUpdate ? 'button' : undefined"
+        :tabindex="needsCredentialUpdate ? 0 : undefined"
+        :aria-label="needsCredentialUpdate ? '更新游戏账号凭据' : undefined"
         :style="{
           backgroundColor: projectedRunningStatusDesc.bgColor,
           borderColor: projectedRunningStatusDesc.borderColor,
@@ -1124,12 +1124,14 @@ const projectedRunningStatusDesc = computed(() => {
   return runtimePresentation(currentSelectedUser.value)
 })
 
-const isCredentialInvalid = computed(
-  () => projectedRunningStatusDesc.value?.text === '游戏密码已失效',
-)
+const needsCredentialUpdate = computed(() => {
+  const user = currentSelectedUser.value
+  const text = projectedRunningStatusDesc.value?.text
+  return user?.refreshNeed === 1 || text === '游戏密码已失效' || text === '需要重新登录'
+})
 
 const openCredentialSettings = () => {
-  if (!isCredentialInvalid.value || !currentSelectedUser.value?.id) return
+  if (!needsCredentialUpdate.value || !currentSelectedUser.value?.id) return
   emit('open-credential-settings', currentSelectedUser.value.id)
 }
 

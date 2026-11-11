@@ -13,6 +13,7 @@ export default {
   },
   activity: {
     hd13: { title: '百果争鲜', describe: '自动点赞、领取任务奖励' },
+    hd17: { title: '果香绘色', describe: '自动领取已完成的任务' },
     hd22: { title: '悦果序曲', describe: '悦果序曲活动自动配置' },
     hd23: {
       title: '穿丝绣锦',
