@@ -575,6 +575,7 @@ const allocationSelectedUser = computed(() => {
 const gameLabels = Object.freeze({
   1: '秘密花园',
   2: '深海花园',
+  3: '我的花园世界',
   4: '奇幻果园',
 })
 
@@ -761,7 +762,7 @@ const vipStatusHint = computed(() => {
 // 🔥 终极修复：剩余时间计算，彻底杜绝跳变
 const vipRemainingTime = computed(() => {
   const sub = allocationSelectedUser.value?.subscribe
-  if (!sub || sub.subscribeId == -1 || !sub.validUtil) return 0
+  if (!sub || !(Number(sub.subscribeId) > 0) || !sub.validUtil) return 0
 
   if (
     sub.effectiveRemainingMs !== null &&
@@ -784,7 +785,7 @@ const vipRemainingTime = computed(() => {
 // 🔥 修复：正确的VIP过期判断
 const isVipExpired = computed(() => {
   const sub = allocationSelectedUser.value?.subscribe
-  if (!sub || sub.subscribeId == -1) return true
+  if (!sub || !(Number(sub.subscribeId) > 0)) return true
   if (!sub.validUtil) return false
   return vipRemainingTime.value <= 0
 })
@@ -858,7 +859,7 @@ const canConfirmAllocation = computed(() => {
 const previewVipTimeRemaining = computed(() => {
   if (allocationTimeType.value === 'IP') return previewIpValidUtil.value
   const sub = allocationSelectedUser.value?.subscribe
-  if (!sub || sub.subscribeId == -1) {
+  if (!sub || !(Number(sub.subscribeId) > 0)) {
     return allocationPauseDays.value > 0
       ? `${Math.abs(allocationPauseDays.value)}天后到期`
       : '无VIP'
@@ -1159,7 +1160,7 @@ const statusIconSizeFor = (icon) => {
 // VIP样式
 const vipStatusStyle = computed(() => {
   const sub = currentSelectedUser.value?.subscribe
-  if (!sub || sub.subscribeId == -1) return { color: '#8c8c8c', bgColor: 'rgba(140,140,140,0.1)' }
+  if (!sub || !(Number(sub.subscribeId) > 0)) return { color: '#8c8c8c', bgColor: 'rgba(140,140,140,0.1)' }
   if (!sub.validUtil) return { color: '#722ed1', bgColor: 'rgba(114,46,209,0.1)' }
   if (isVipExpired.value) {
     return { color: '#ff4d4f', bgColor: 'rgba(255,77,79,0.1)' }
@@ -1185,7 +1186,7 @@ const formatRemainingCountdown = (remain) => {
 // 🔥 终极修复：暂停状态固定显示，绝不跳动
 const updateVipStatus = () => {
   const sub = currentSelectedUser.value?.subscribe
-  if (!sub || sub.subscribeId == -1) {
+  if (!sub || !(Number(sub.subscribeId) > 0)) {
     vipStatusDisplay.value = '暂无VIP'
     return
   }

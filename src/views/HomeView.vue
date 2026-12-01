@@ -408,7 +408,7 @@ const systemUserTimesTotalDays = computed(() => {
 
 const currentSubscriptionUnavailable = computed(() => {
   const subscribe = currentUser.value?.subscribe
-  if (!subscribe || Number(subscribe.subscribeId) < 0) return true
+  if (!subscribe || !(Number(subscribe.subscribeId) > 0)) return true
   if (!subscribe.validUtil) return false
   if (subscribe.effectiveRemainingMs !== null && subscribe.effectiveRemainingMs !== undefined) {
     return Number(subscribe.effectiveRemainingMs) <= 0
@@ -428,7 +428,7 @@ const showTrialSetupGuideCard = computed(
   () =>
     systemUserLocal.value &&
     systemUser.value.currentUser &&
-    currentUser.value?.subscribe?.subscribeId == -1 &&
+    !(Number(currentUser.value?.subscribe?.subscribeId) > 0) &&
     systemUserTimesTotalDays.value === 0,
 )
 
@@ -436,7 +436,7 @@ const showAllotSetupGuideCard = computed(
   () =>
     systemUserLocal.value &&
     systemUser.value.currentUser &&
-    currentUser.value?.subscribe?.subscribeId == -1 &&
+    !(Number(currentUser.value?.subscribe?.subscribeId) > 0) &&
     systemUserTimesTotalDays.value > 0,
 )
 

@@ -137,6 +137,7 @@ let searchTimer = null
 const games = {
   1: '秘密花园',
   2: '深海花园',
+  3: '我的花园世界',
 }
 
 const availableNodeCount = computed(() => nodes.value.filter(nodeAvailable).length)

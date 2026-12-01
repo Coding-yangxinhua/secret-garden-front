@@ -232,8 +232,8 @@ watch(
 const userGameName = computed(() => (props.currentUser.gameId == 1 ? '客户' : '顾客'))
 const userOrderName = computed(() => (props.currentUser.gameId == 1 ? '鲜花' : '居民'))
 const orderMaxLimit = computed(() => (props.currentUser.gameId == 1 ? 1500 : 1200))
-const showCustomerOrder = computed(() => true)
-const showChallengeOrder = computed(() => true)
+const showCustomerOrder = computed(() => hasGameFeature(props.currentUser.gameId, 'order.autoComplete'))
+const showChallengeOrder = computed(() => hasGameFeature(props.currentUser.gameId, 'order.orderMaxNum'))
 
 // ==================== Sheet 弹窗状态 ====================
 const showCustomerSheet = ref(false)

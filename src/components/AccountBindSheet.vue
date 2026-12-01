@@ -263,7 +263,7 @@ const transferSourceIds = ref([])
 const transferSubmitting = ref(false)
 let qrTimer = null
 
-const gameOptions = reactive(getGameOptions((game) => [1, 2, 4].includes(game.id))
+const gameOptions = reactive(getGameOptions((game) => [1, 2, 3, 4].includes(game.id))
   .map((game) => ({ ...game, bindMode: game.id === 1 ? 'YYB_QR' : 'PASSWORD' })))
 
 const showSheetToast = (message) => {
@@ -285,7 +285,7 @@ const form = reactive({
   id: null,
   userName: '',
   password: '',
-  gameId: 2,
+  gameId: 3,
 })
 
 const selectedGameName = computed(
@@ -368,7 +368,7 @@ const loadGameOptions = async () => {
     const res = await request({ url: '/game/options', method: 'GET' })
     if (res.code !== 200 || !Array.isArray(res.data)) return
     const configured = res.data
-      .filter((game) => [1, 2, 4].includes(Number(game.id)))
+      .filter((game) => [1, 2, 3, 4].includes(Number(game.id)))
       .map((game) => ({
         id: Number(game.id),
         name: game.name,
@@ -401,7 +401,7 @@ const resetForm = () => {
   form.id = null
   form.userName = ''
   form.password = ''
-  form.gameId = 2
+  form.gameId = 3
   editingIndex.value = null
   qrSessionId.value = ''; qrImageUrl.value = ''; qrExpiresAt.value = ''; qrStatus.value = ''; qrStatusMessage.value = ''
 }

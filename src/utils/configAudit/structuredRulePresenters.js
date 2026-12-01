@@ -211,8 +211,8 @@ const taskName = (rule) => ACTIVITY_TASK_NAMES[rule?.id] || `任务 ${rule?.id ?
 
 const genericTaskPresenter = createRuleCollectionPresenter({
   paths: [],
-  module: (change) => (
-    change.path.startsWith('config.race.') ? '公会竞赛' : activityNameForPath(change.path)
+  module: (change, context = {}) => (
+    change.path.startsWith('config.race.') ? '公会竞赛' : activityNameForPath(change.path, context.gameId)
   ),
   labels: {},
   describe: (rule) => `${taskName(rule)} · ${status(rule?.status)}`,

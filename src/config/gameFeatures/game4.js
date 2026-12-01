@@ -29,6 +29,7 @@ export default {
     hd50: { title: '御前献珍', describe: '自动完成御前献珍任务' },
     hd24: { title: '甘之如饴', describe: '自动消消乐' },
     hd3025: { title: '缤纷果趣', describe: '自动完成水果合成活动' },
+    hd61: { title: '果趣横生', describe: '自动进行2048合成并领取活动奖励' },
     hd54: { title: '公会红包', describe: '自动领取公会红包' },
     hd68: { title: '果香之旅', describe: '自动领取奖励并完成活动任务' }
   },

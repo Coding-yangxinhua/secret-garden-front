@@ -211,6 +211,55 @@
         <div class="problem-icon">!</div>
         <strong>{{ statusTitle }}</strong>
         <p>{{ order.lastError || '请返回套餐或在订单记录中稍后查看' }}</p>
+        <template v-if="['CREATE_FAILED', 'CREATE_UNCERTAIN'].includes(order.status)">
+          <div class="manual-query-panel">
+            <div class="fallback-heading">
+              <div>
+                <strong>已购买？输入订单号查询</strong>
+                <p>如果订单已在链动小铺创建成功，可输入订单号验证并取回卡密。</p>
+              </div>
+            </div>
+            <div class="manual-order-entry">
+              <van-field v-model.trim="manualTradeNo" placeholder="输入链动订单号" :border="false" clearable
+                maxlength="128" @keyup.enter="startManualChainQuery" />
+              <button type="button" class="fallback-query-button" :disabled="chainQueryLoading || !manualTradeNo.trim()"
+                @click="startManualChainQuery">{{ chainQueryLoading ? '查询中…' : '查询订单' }}</button>
+            </div>
+            <div v-if="chainQueryPhase === 'captcha'" class="captcha-panel">
+              <button type="button" class="captcha-image" :disabled="chainQueryLoading" aria-label="刷新验证码" @click="startManualChainQuery">
+                <img :src="chainCaptcha.imageUrl" alt="链动订单查询验证码" />
+              </button>
+              <div class="captcha-entry">
+                <van-field v-model.trim="chainCaptcha.code" placeholder="输入图中验证码" :border="false"
+                  maxlength="8" autocomplete="off" @keyup.enter="submitManualChainCaptcha" />
+                <button type="button" :disabled="!chainCaptcha.code || chainQueryLoading" @click="submitManualChainCaptcha">
+                  {{ chainQueryLoading ? '验证中…' : '验证并查询' }}
+                </button>
+              </div>
+              <small>看不清可点击图片刷新</small>
+            </div>
+            <p v-if="chainQueryError" class="fallback-error">{{ chainQueryError }}</p>
+            <div v-if="chainCards.length" class="card-result fallback-card-result">
+              <div class="card-result-heading">
+                <div><strong>查询到的卡密</strong><small>{{ chainCards.length }} 张</small></div>
+                <button type="button" class="copy-all" @click="copyChainCards"><app-icon name="records-o" size="14" /> 复制全部</button>
+              </div>
+              <div v-for="card in chainCards" :key="card.code" class="card-code-row">
+                <code>{{ card.code }}</code>
+                <span v-if="card.status === 'success'" class="card-used">已使用</span>
+                <span v-else-if="card.status === 'error'" class="card-failed">{{ card.message || '使用失败' }}</span>
+                <button v-else type="button" aria-label="复制卡密" @click="copyCard(card.code)"><app-icon name="records-o" size="15" /></button>
+              </div>
+              <div class="success-actions">
+                <button type="button" class="checkout-primary redeem-button"
+                  :disabled="chainRedeeming || !chainCards.some(card => card.status !== 'success')" @click="redeemChainCards">
+                  {{ chainRedeeming ? `正在使用 ${chainRedeemProgress}/${chainCards.length}` : '一键使用全部卡密' }}
+                </button>
+              </div>
+              <p v-if="chainRedeemSummary" class="redeem-summary">{{ chainRedeemSummary }}</p>
+            </div>
+          </div>
+        </template>
       </div>
       <div v-else-if="order.status === 'FULFILLMENT_RETRY'" class="fallback-panel">
         <div class="fallback-heading">
@@ -300,6 +349,7 @@ const quantity = ref(1)
 const redeeming = ref(false)
 const order = ref(null)
 const showHistory = ref(false)
+const manualTradeNo = ref('')
 const historyLoading = ref(false)
 const historyOrders = ref([])
 const historyTotal = ref(0)
@@ -416,13 +466,32 @@ const createOrder = async () => {
   creating.value = true
   try {
     const res = await request({ url: '/user/checkout/orders', method: 'POST', data: { productId: selected.value.id, quantity: quantity.value, paymentChannelId: selectedChannel.value?.id, contact: contact.value.trim(), requestId: createRequestId.value } })
-    if (res.code !== 200) { showNotify({ type: 'warning', message: res.remark || '订单创建失败' }); return }
+    if (res.code !== 200) {
+      order.value = {
+        status: 'CREATE_FAILED',
+        productName: selected.value?.name,
+        addDay: selected.value?.addDay,
+        quantity: quantity.value,
+        lastError: res.remark || '订单创建失败，请核对订单状态',
+      }
+      showNotify({ type: 'warning', message: res.remark || '订单创建失败，可手动查询订单' })
+      return
+    }
     order.value = res.data
     createRequestId.value = ''
     await renderQr()
     if (!['DELIVERED', 'REDEEMED', 'COMPLETED', 'CREATE_FAILED', 'CREATE_UNCERTAIN'].includes(order.value.status)) startPolling()
   } catch (error) {
-    if (!error?.isAuthError) showNotify({ type: 'warning', message: '订单创建失败，请稍后再试' })
+    if (!error?.isAuthError) {
+      order.value = {
+        status: 'CREATE_UNCERTAIN',
+        productName: selected.value?.name,
+        addDay: selected.value?.addDay,
+        quantity: quantity.value,
+        lastError: '订单创建结果未能确认，请先核对是否已购买',
+      }
+      showNotify({ type: 'warning', message: '订单创建失败？可填写订单号查询' })
+    }
   } finally { creating.value = false }
 }
 
@@ -449,7 +518,7 @@ const refreshOrder = async () => {
 let pollErrorNotified = false
 const startPolling = () => { stopPolling(); pollTimer = window.setInterval(refreshOrder, 3000) }
 const stopPolling = () => { if (pollTimer) { window.clearInterval(pollTimer); pollTimer = undefined } }
-const resetOrder = () => { stopPolling(); order.value = null }
+const resetOrder = () => { stopPolling(); order.value = null; manualTradeNo.value = ''; resetChainQuery() }
 const copyText = async (text) => {
   const copied = await copyClipboardText(text)
   showNotify({ type: copied ? 'success' : 'warning', message: copied ? '已复制' : '复制失败，请长按卡密复制' })
@@ -469,6 +538,52 @@ const resetChainQuery = () => {
   chainRedeeming.value = false
   chainRedeemProgress.value = 0
   chainRedeemSummary.value = ''
+}
+
+const startManualChainQuery = async () => {
+  const tradeNo = manualTradeNo.value.trim()
+  if (!tradeNo || chainQueryLoading.value) return
+  chainQueryLoading.value = true
+  chainQueryError.value = ''
+  chainRedeemSummary.value = ''
+  chainCards.value = []
+  try {
+    const response = await request({
+      url: '/user/checkout/chain-query/challenge',
+      method: 'POST',
+      data: { tradeNo },
+    })
+    if (response.code !== 200 || !response.data?.imageUrl || !response.data?.challengeId) {
+      throw new Error(response.remark || '验证码加载失败')
+    }
+    chainCaptcha.value = { imageUrl: response.data.imageUrl, challengeId: response.data.challengeId, code: '' }
+    chainQueryPhase.value = 'captcha'
+  } catch (error) {
+    chainQueryError.value = error?.message || '验证码加载失败，请稍后重试'
+  } finally { chainQueryLoading.value = false }
+}
+
+const submitManualChainCaptcha = async () => {
+  const code = chainCaptcha.value.code.trim()
+  if (!code || !chainCaptcha.value.challengeId || chainQueryLoading.value) return
+  chainQueryLoading.value = true
+  chainQueryError.value = ''
+  try {
+    const response = await request({
+      url: '/user/checkout/chain-query/verify',
+      method: 'POST',
+      data: { challengeId: chainCaptcha.value.challengeId, code },
+    })
+    if (response.code !== 200) throw new Error(response.remark || '验证码错误')
+    const codes = [...new Set((response.data?.cards || []).map(chainCardValue).filter(Boolean))]
+    if (!codes.length) throw new Error('订单已找到，但链动暂未返回卡密')
+    chainCards.value = codes.map(value => ({ code: value, status: 'idle', message: '' }))
+    chainQueryPhase.value = 'result'
+  } catch (error) {
+    chainQueryError.value = error?.message || '查询失败，请重新验证'
+    chainCaptcha.value.challengeId = ''
+    chainQueryPhase.value = 'captcha'
+  } finally { chainQueryLoading.value = false }
 }
 
 const chainCardValue = (card) => {
@@ -606,7 +721,14 @@ const openOrder = async (item) => {
 }
 
 watch(() => order.value?.tradeNo, (tradeNo, previousTradeNo) => {
-  if (tradeNo !== previousTradeNo) resetChainQuery()
+  if (tradeNo !== previousTradeNo) {
+    manualTradeNo.value = tradeNo || ''
+    resetChainQuery()
+  }
+})
+
+watch(manualTradeNo, (tradeNo, previousTradeNo) => {
+  if (tradeNo !== previousTradeNo && chainQueryPhase.value !== 'idle') resetChainQuery()
 })
 
 onMounted(() => {
@@ -725,6 +847,12 @@ defineExpose({ loadCatalog })
 .history-status.muted { color: var(--secondary); }
 .history-more { margin: 0; border-bottom: 1px solid var(--separator); border-radius: 0; }
 .pay-panel, .pending-panel, .problem-panel { display: flex; flex-direction: column; align-items: center; padding: 4px 0 12px; text-align: center; }
+.problem-panel { width: 100%; }
+.manual-query-panel { width: 100%; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--separator); text-align: left; }
+.manual-query-panel .fallback-heading { border-top: 0; }
+.manual-order-entry { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-height: 46px; overflow: hidden; border-radius: 10px; background: var(--surface); }
+.manual-order-entry :deep(.van-cell) { min-width: 0; padding: 5px 12px; background: transparent; }
+.manual-order-entry .fallback-query-button { min-height: 46px; border-radius: 0; }
 .fallback-panel { display: flex; flex-direction: column; gap: 12px; padding: 2px 0 8px; }
 .fallback-heading { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px 2px; border-top: 1px solid var(--separator); border-bottom: 1px solid var(--separator); }
 .fallback-heading > div { display: flex; min-width: 0; flex-direction: column; gap: 3px; }
@@ -804,6 +932,8 @@ defineExpose({ loadCatalog })
   .purchase-total { min-width: 82px; }
   .fallback-heading { align-items: stretch; flex-direction: column; }
   .fallback-query-button { width: 100%; }
+  .manual-order-entry { grid-template-columns: 1fr; }
+  .manual-order-entry .fallback-query-button { min-height: 42px; }
   .captcha-entry { grid-template-columns: 1fr; }
   .captcha-entry > button { min-height: 42px; }
 }

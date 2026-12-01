@@ -62,7 +62,7 @@ export default {
     || isOtherSelectionPath(change.path)
   ),
   module: (change, context = {}) => {
-    if (change.path?.startsWith('config.activity.')) return activityNameForPath(change.path)
+    if (change.path?.startsWith('config.activity.')) return activityNameForPath(change.path, context.gameId)
     return configDomainModule(change.path, context)
   },
   label: (change, context = {}) => {

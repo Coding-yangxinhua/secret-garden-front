@@ -254,7 +254,7 @@
         </div>
       </div>
 
-      <!-- ==================== 甜芯花焙 hd61 ==================== -->
+      <!-- ==================== hd61 ==================== -->
       <div v-if="activityMeta('hd61')" class="apple-cell">
         <div class="apple-cell-left">
           <div class="apple-cell-title">{{ activityTitle('hd61') }}</div>
@@ -275,7 +275,7 @@
         <div class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">倍率</div>
-            <div class="apple-cell-label">选择甜芯花焙的体力消耗和新块倍率</div>
+            <div class="apple-cell-label">选择{{ activityTitle('hd61') }}的体力消耗和新块倍率</div>
           </div>
           <div class="apple-cell-right">
             <custom-array-stepper
@@ -290,7 +290,7 @@
         <div class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">自动领取任务奖励</div>
-            <div class="apple-cell-label">自动领取已完成的甜芯花焙任务和进度奖励</div>
+            <div class="apple-cell-label">自动领取已完成的{{ activityTitle('hd61') }}任务和进度奖励</div>
           </div>
           <div class="apple-cell-right">
             <van-switch :disabled="!config" v-model="localConfig.activity.hd61.autoTaskReward" size="22"
@@ -302,7 +302,7 @@
         <div class="apple-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">自动开启宝箱</div>
-            <div class="apple-cell-label">自动开启甜芯花焙中获得的宝箱</div>
+            <div class="apple-cell-label">自动开启{{ activityTitle('hd61') }}中获得的宝箱</div>
           </div>
           <div class="apple-cell-right">
             <van-switch :disabled="!config" v-model="localConfig.activity.hd61.autoOpenBox" size="22"

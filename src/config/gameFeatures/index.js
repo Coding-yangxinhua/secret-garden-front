@@ -1,8 +1,9 @@
 import game1 from './game1'
 import game2 from './game2'
+import game3 from './game3'
 import game4 from './game4'
 
-export const GAME_FEATURES = Object.freeze({ 1: game1, 2: game2, 4: game4 })
+export const GAME_FEATURES = Object.freeze({ 1: game1, 2: game2, 3: game3, 4: game4 })
 
 export const getGameFeatures = (gameId) => GAME_FEATURES[Number(gameId)] || null
 

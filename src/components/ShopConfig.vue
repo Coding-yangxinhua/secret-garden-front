@@ -806,7 +806,7 @@ const currentBuyerName = computed(() =>
   props.currentUser?.nickName || props.currentUser?.userName || '当前游戏账号',
 )
 const currentGameName = computed(() =>
-    ({ 1: '秘密花园', 2: '深海花园', 4: '奇幻果园' })[Number(props.currentUser?.gameId)] || '游戏账号',
+    ({ 1: '秘密花园', 2: '深海花园', 3: '我的花园世界', 4: '奇幻果园' })[Number(props.currentUser?.gameId)] || '游戏账号',
 )
 const formattedInviteExpiry = computed(() => {
   if (!inviteResult.value?.expiresAt) return '—'

@@ -46,7 +46,7 @@ export default {
     && !Array.isArray(change.beforeValue)
     && !Array.isArray(change.afterValue)
   ),
-  module: (change) => activityNameForPath(change.path),
+  module: (change, context = {}) => activityNameForPath(change.path, context.gameId),
   label: (change) => activityFieldLabel(change.path),
   summary: (change, { gameId } = {}) => (
     `${formatActivityValue(change, change.beforeValue, gameId)}`

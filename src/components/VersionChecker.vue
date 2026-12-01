@@ -88,7 +88,7 @@ const isNewerVersion = (candidate, current) => {
 const collectGameIds = () => {
   const users = [props.systemUser?.currentUser, ...(props.systemUser?.otherUsers || [])]
   return [
-    ...new Set(users.map((user) => Number(user?.gameId)).filter((id) => [1, 2, 4].includes(id))),
+    ...new Set(users.map((user) => Number(user?.gameId)).filter((id) => [1, 2, 3, 4].includes(id))),
   ]
 }
 

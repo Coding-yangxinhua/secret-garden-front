@@ -93,8 +93,9 @@ const ACTIVITY_FIELD_LABELS = {
 export const activityKeyFromPath = (path = '') => path.split('.')[2] || ''
 export const activityFieldFromPath = (path = '') => path.split('.').pop() || ''
 
-export const activityNameForPath = (path) => {
+export const activityNameForPath = (path, gameId) => {
   const key = activityKeyFromPath(path)
+  if (key === 'hd61' && Number(gameId) === 4) return '果趣横生'
   return ACTIVITY_NAMES[key] || `活动 ${key.replace(/^hd/, '') || '设置'}`
 }
 
