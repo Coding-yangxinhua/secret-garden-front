@@ -160,6 +160,13 @@
             />
           </div>
           </template>
+          <div v-if="serverOptions.length" class="abs-divider"></div>
+          <button v-if="serverOptions.length" class="abs-row abs-choice-row" type="button" @click="showServerPicker = true">
+            <span class="abs-row-label-fixed">区服</span>
+            <span class="abs-choice-value">{{ selectedServerName }}</span>
+            <app-icon name="arrow" size="14" color="#c7c7cc" />
+          </button>
+          <p v-if="serverOptions.length" class="abs-server-hint">检测到多个历史区服，请手动选择区服信息</p>
         </div>
 
         <div v-if="isQrBindingSelected" class="abs-qr-card">
@@ -218,6 +225,13 @@
     :current-value="form.gameId"
     @update:current-value="selectGame"
   />
+  <SingleSelectSheet
+    v-model="showServerPicker"
+    title="选择区服"
+    :options="serverPickerOptions"
+    :current-value="form.serverId"
+    @update:current-value="selectServer"
+  />
 
 </template>
 
@@ -247,6 +261,7 @@ const refreshing = ref(false)
 const editingIndex = ref(null)
 const boundAccounts = ref([])
 const showGamePicker = ref(false)
+const showServerPicker = ref(false)
 const qrSessionId = ref('')
 const qrImageUrl = ref('')
 const qrExpiresAt = ref('')
@@ -286,11 +301,21 @@ const form = reactive({
   userName: '',
   password: '',
   gameId: 3,
+  serverId: '',
 })
+const serverOptions = ref([])
 
 const selectedGameName = computed(
   () => gameOptions.find((game) => game.value === Number(form.gameId))?.text || '请选择游戏',
 )
+const serverPickerOptions = computed(() => serverOptions.value.map((server) => ({
+  value: String(server.id),
+  text: String(server.name || server.id),
+})))
+const selectedServerName = computed(() => {
+  const selected = serverPickerOptions.value.find((server) => server.value === String(form.serverId))
+  return selected?.text || '请选择区服'
+})
 const currentAccountLabel = computed(() => form.nickName || form.userName || '')
 const isQrBindingSelected = computed(() =>
   gameOptions.find((game) => game.value === Number(form.gameId))?.bindMode === 'YYB_QR',
@@ -345,9 +370,24 @@ const canBind = computed(
     isQrBindingSelected.value || (
       form.userName.trim() !== '' &&
       Number(form.gameId) > 0 &&
+      (!serverOptions.value.length || !!form.serverId) &&
       (editingIndex.value !== null || form.password.trim() !== '')
     ),
 )
+
+const applyServerSelection = async (response) => {
+  const payload = response?.data?.type === 'SERVER_SELECTION_REQUIRED'
+    ? response.data
+    : response?.data?.data?.type === 'SERVER_SELECTION_REQUIRED'
+      ? response.data.data
+      : null
+  if (!Array.isArray(payload?.servers)) return false
+  serverOptions.value = payload.servers
+  form.serverId = ''
+  await showSheetDialog(response?.remark || '检测到多个历史区服，请选择区服后重新提交', '请选择区服')
+  showServerPicker.value = true
+  return true
+}
 
 // ---- API ----
 const listAccounts = async () => {
@@ -402,6 +442,8 @@ const resetForm = () => {
   form.userName = ''
   form.password = ''
   form.gameId = 3
+  form.serverId = ''
+  serverOptions.value = []
   editingIndex.value = null
   qrSessionId.value = ''; qrImageUrl.value = ''; qrExpiresAt.value = ''; qrStatus.value = ''; qrStatusMessage.value = ''
 }
@@ -502,6 +544,12 @@ const switchToBindForm = () => {
 
 const selectGame = (gameId) => {
   form.gameId = Number(gameId)
+  form.serverId = ''
+  serverOptions.value = []
+}
+
+const selectServer = (serverId) => {
+  form.serverId = String(serverId)
 }
 
 const stopQrPolling = () => { if (qrTimer) { clearTimeout(qrTimer); qrTimer = null } }
@@ -629,6 +677,7 @@ const refreshCurrentAccount = async () => {
         userName: account.userName,
         password: account.password,
         gameId: form.gameId,
+        serverId: account.serverId || null,
       },
     })
     if (res.code === 200) {
@@ -649,7 +698,7 @@ const handleBind = async () => {
   }
   try {
     isBinding.value = true
-    const apiData = { ...form }
+    const apiData = { ...form, serverId: form.serverId ? Number(form.serverId) : null }
     const res = await request({ url: '/user/bind', method: 'POST', data: apiData })
     if (res.code === 200) {
       if (editingIndex.value !== null) {
@@ -662,10 +711,13 @@ const handleBind = async () => {
       }
       switchToMainView()
     } else {
+      if (await applyServerSelection(res)) return
       await showSheetDialog(res.remark || '操作失败')
     }
-  } catch {
-    await showSheetDialog('网络异常')
+  } catch (error) {
+    const payload = error?.response?.data
+    if (await applyServerSelection(payload)) return
+    await showSheetDialog(payload?.remark || error?.message || '网络异常')
   } finally {
     isBinding.value = false
   }
@@ -784,6 +836,11 @@ defineExpose({ openSheet, openTransferView })
   text-overflow: ellipsis;
   white-space: nowrap;
   font-family: -apple-system, 'PingFang SC', 'SF Pro Text', sans-serif;
+}
+.abs-server-hint {
+  margin: 6px 16px 12px;
+  color: #8e8e93;
+  font-size: 13px;
 }
 .abs-current-account {
   display: flex;
