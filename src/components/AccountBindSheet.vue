@@ -125,6 +125,13 @@
     <template v-else-if="currentView === 'bindForm'">
       <div class="abs-content" data-sheet-scroll>
         <!-- 表单分组 (iOS Settings 白底圆角列表) -->
+        <p v-if="!authTypeOptions.length" class="abs-server-hint">暂未获取到可用认证方式，请关闭后重试。</p>
+        <p v-else-if="!authTypeOptions.some((option) => option.value === form.authType)" class="abs-server-hint">当前认证方式已停用，请选择可用方式重新授权。</p>
+        <div v-if="authTypeOptions.length > 1 || (authTypeOptions.length === 1 && authTypeOptions[0].value !== form.authType)" class="apple-segment" aria-label="绑定方式">
+          <button v-for="option in authTypeOptions" :key="option.value" type="button" class="apple-segment-btn"
+            :class="{ active: form.authType === option.value }" :disabled="isBinding || phoneSending"
+            @click="selectAuthType(option.value)">{{ option.text }}</button>
+        </div>
         <div class="abs-group">
           <button class="abs-row abs-choice-row" type="button" @click="showGamePicker = true">
             <span class="abs-row-label-fixed">游戏</span>
@@ -135,7 +142,31 @@
             <span class="abs-current-account-label">账号</span>
             <span class="abs-current-account-name">{{ currentAccountLabel }}</span>
           </div>
-          <template v-if="!isQrBindingSelected">
+          <template v-if="isPhoneBindingSelected">
+            <div class="abs-divider"></div>
+            <div class="abs-row">
+              <span class="abs-row-label-fixed">手机号</span>
+              <van-field v-model="phone.mobile" type="tel" maxlength="11" placeholder="请输入手机号"
+                class="abs-field" :border="false" :disabled="phoneSending || isBinding" clearable />
+            </div>
+            <div class="abs-divider"></div>
+            <div class="abs-row">
+              <span class="abs-row-label-fixed">验证码</span>
+              <van-field v-model="phone.code" type="digit" maxlength="8" placeholder="请输入验证码"
+                class="abs-field" :border="false" :disabled="isBinding || !!phone.accounts.length">
+                <template #button>
+                  <van-button size="small" plain type="primary" :disabled="!canSendPhone || isBinding" :loading="phoneSending"
+                    @click="sendPhoneCode">{{ phoneCooldown ? `${phoneCooldown} 秒后重发` : '发送验证码' }}</van-button>
+                </template>
+              </van-field>
+            </div>
+            <button v-if="phone.accounts.length" type="button" class="abs-row abs-choice-row" @click="showPhoneAccountPicker = true">
+              <span class="abs-row-label-fixed">账号</span>
+              <span class="abs-choice-value">{{ selectedPhoneAccountName }}</span>
+              <app-icon name="arrow" size="14" />
+            </button>
+          </template>
+          <template v-else-if="form.authType === 'ACCOUNT_PASSWORD'">
           <div class="abs-divider"></div>
           <div class="abs-row">
             <span class="abs-row-label-fixed">账号</span>
@@ -185,7 +216,7 @@
         </div>
 
         <div v-else-if="editingIndex !== null" class="abs-sub-actions">
-          <button class="abs-btn abs-btn-outline" :disabled="refreshing" @click="refreshCurrentAccount">
+          <button v-if="form.authType === 'ACCOUNT_PASSWORD' || isQrBindingSelected" class="abs-btn abs-btn-outline" :disabled="refreshing" @click="refreshCurrentAccount">
             <span v-if="refreshing" class="abs-spinner abs-spinner-pink"></span>
             <span v-else>刷新账号</span>
           </button>
@@ -194,17 +225,18 @@
 
         <button
           class="abs-btn abs-btn-primary"
-          v-if="!isQrBindingSelected"
+          v-if="!isQrBindingSelected && authTypeOptions.length"
           :disabled="!canBind || isBinding"
           @click="handleBind"
         >
           <span v-if="isBinding" class="abs-spinner"></span>
+          <span v-else-if="isPhoneBindingSelected && !phone.accounts.length">验证手机号</span>
           <span v-else>{{ editingIndex !== null ? '保存修改' : '立即绑定' }}</span>
         </button>
         <button
-          v-else
+          v-else-if="isQrBindingSelected"
           class="abs-btn abs-btn-primary"
-          :disabled="qrLoading || refreshing || isSecretGardenOperationActive"
+          :disabled="!canBind || qrLoading || refreshing || isSecretGardenOperationActive"
           @click="editingIndex !== null ? refreshCurrentAccount() : startQrBinding()"
         >
           <span v-if="qrLoading || refreshing" class="abs-spinner"></span>
@@ -232,6 +264,8 @@
     :current-value="form.serverId"
     @update:current-value="selectServer"
   />
+  <SingleSelectSheet v-model="showPhoneAccountPicker" title="选择要绑定的账号" :options="phoneAccountOptions"
+    :current-value="phone.candidateId" @update:current-value="selectPhoneAccount" />
 
 </template>
 
@@ -279,7 +313,16 @@ const transferSubmitting = ref(false)
 let qrTimer = null
 
 const gameOptions = reactive(getGameOptions((game) => [1, 2, 3, 4].includes(game.id))
-  .map((game) => ({ ...game, bindMode: game.id === 1 ? 'YYB_QR' : 'PASSWORD' })))
+  .map((game) => ({ ...game, supportedAuthTypes: [], defaultAuthType: null })))
+const authTypeLabels = { ACCOUNT_PASSWORD: '账号密码', PHONE: '手机号验证码', QR: '扫码授权' }
+const selectedGame = computed(() => gameOptions.find((game) => game.value === Number(form.gameId)))
+const authTypeOptions = computed(() => (selectedGame.value?.supportedAuthTypes || [])
+  .filter((value) => Object.hasOwn(authTypeLabels, value))
+  .map((value) => ({ value, text: authTypeLabels[value] })))
+const defaultAuthType = computed(() =>
+  authTypeOptions.value.find((option) => option.value === selectedGame.value?.defaultAuthType)?.value
+  || authTypeOptions.value[0]?.value || null,
+)
 
 const showSheetToast = (message) => {
   showToast({
@@ -302,7 +345,18 @@ const form = reactive({
   password: '',
   gameId: 3,
   serverId: '',
+  authType: 'ACCOUNT_PASSWORD',
 })
+const phone = reactive({ mobile: '', code: '', sessionId: '', candidateId: '', accounts: [] })
+const phoneSending = ref(false)
+const phoneCooldown = ref(0)
+const showPhoneAccountPicker = ref(false)
+let phoneCooldownTimer = null
+let phoneGeneration = 0
+const isPhoneBindingSelected = computed(() => form.authType === 'PHONE')
+const canSendPhone = computed(() => /^1[3-9]\d{9}$/.test(phone.mobile) && !phoneSending.value && !phoneCooldown.value)
+const phoneAccountOptions = computed(() => phone.accounts.map((account) => ({ value: account.id, text: account.username })))
+const selectedPhoneAccountName = computed(() => phoneAccountOptions.value.find((account) => account.value === phone.candidateId)?.text || '请选择账号')
 const serverOptions = ref([])
 
 const selectedGameName = computed(
@@ -318,7 +372,7 @@ const selectedServerName = computed(() => {
 })
 const currentAccountLabel = computed(() => form.nickName || form.userName || '')
 const isQrBindingSelected = computed(() =>
-  gameOptions.find((game) => game.value === Number(form.gameId))?.bindMode === 'YYB_QR',
+  form.authType === 'QR',
 )
 const activeSecretGardenStatuses = [
   'STARTING', 'CHECKING_COOKIE', 'QR_READY', 'AUTHORIZED', 'PREPARING_PROFILE',
@@ -348,10 +402,6 @@ const transferTarget = computed(() => transferAccounts.value.find((account) =>
   String(account.userId) === String(transferTargetId.value),
 ))
 const receivableAccounts = computed(() => transferAccounts.value.filter((account) => account.canReceive))
-const transferTargetOptions = computed(() => receivableAccounts.value.map((account) => ({
-  value: String(account.userId),
-  text: account.nickName || account.userName,
-})))
 const eligibleSourceAccounts = computed(() => {
   if (!transferTarget.value) return []
   return transferAccounts.value.filter((account) =>
@@ -367,12 +417,17 @@ const canSubmitTransfer = computed(() => transferTarget.value && transferSourceI
 
 const canBind = computed(
   () =>
-    isQrBindingSelected.value || (
+    authTypeOptions.value.some((option) => option.value === form.authType) &&
+    (isQrBindingSelected.value || (isPhoneBindingSelected.value
+      ? !!phone.sessionId && (phone.accounts.length
+        ? !!phone.candidateId && (!serverOptions.value.length || !!form.serverId)
+        : /^[0-9]{4,8}$/.test(phone.code))
+      : (
       form.userName.trim() !== '' &&
       Number(form.gameId) > 0 &&
       (!serverOptions.value.length || !!form.serverId) &&
       (editingIndex.value !== null || form.password.trim() !== '')
-    ),
+    ))),
 )
 
 const applyServerSelection = async (response) => {
@@ -414,10 +469,11 @@ const loadGameOptions = async () => {
         name: game.name,
         text: game.name,
         value: Number(game.id),
-        bindMode: game.bindMode || 'PASSWORD',
+        supportedAuthTypes: Array.isArray(game.supportedAuthTypes) ? game.supportedAuthTypes : [],
+        defaultAuthType: game.defaultAuthType || null,
       }))
     if (configured.length) gameOptions.splice(0, gameOptions.length, ...configured)
-  } catch { /* Keep the checked-in catalog as a fallback. */ }
+  } catch { showSheetToast('获取游戏认证方式失败，请稍后重试') }
 }
 
 // ---- 公开方法 ----
@@ -438,10 +494,12 @@ const openSheet = async (gameUserId = null) => {
 
 // ---- 内部方法 ----
 const resetForm = () => {
+  resetPhone()
   form.id = null
   form.userName = ''
   form.password = ''
   form.gameId = 3
+  form.authType = defaultAuthType.value
   form.serverId = ''
   serverOptions.value = []
   editingIndex.value = null
@@ -543,13 +601,100 @@ const switchToBindForm = () => {
 }
 
 const selectGame = (gameId) => {
+  if (isBinding.value || phoneSending.value) return
+  stopQrPolling()
   form.gameId = Number(gameId)
+  form.authType = defaultAuthType.value
+  resetPhone()
   form.serverId = ''
   serverOptions.value = []
 }
 
 const selectServer = (serverId) => {
   form.serverId = String(serverId)
+}
+
+const resetPhone = () => {
+  phoneGeneration++
+  Object.assign(phone, { mobile: '', code: '', sessionId: '', candidateId: '', accounts: [] })
+  showPhoneAccountPicker.value = false
+}
+
+const selectAuthType = (authType) => {
+  if (form.authType === authType || !authTypeOptions.value.some((option) => option.value === authType)) return
+  stopQrPolling()
+  resetPhone()
+  form.authType = authType
+  form.password = ''
+  form.serverId = ''
+  serverOptions.value = []
+}
+
+const selectPhoneAccount = (id) => {
+  phone.candidateId = id
+  form.serverId = ''
+  serverOptions.value = []
+}
+
+watch(() => phone.mobile, () => {
+  phoneGeneration++
+  Object.assign(phone, { code: '', sessionId: '', candidateId: '', accounts: [] })
+  form.serverId = ''
+  serverOptions.value = []
+})
+
+const sendPhoneCode = async () => {
+  if (!canSendPhone.value) return
+  const generation = phoneGeneration
+  phoneSending.value = true
+  try {
+    const res = await request({ url: '/user/phone-sessions', method: 'POST',
+      data: { mobile: phone.mobile, accountId: form.id || null, gameId: Number(form.gameId) } })
+    if (generation !== phoneGeneration || !showSheet.value) return
+    if (res.code !== 200) throw new Error(res.remark || '验证码发送失败')
+    phone.sessionId = res.data.sessionId
+    phone.code = ''
+    phone.accounts = []
+    phone.candidateId = ''
+    phoneCooldown.value = 60
+    if (phoneCooldownTimer) clearInterval(phoneCooldownTimer)
+    phoneCooldownTimer = setInterval(() => {
+      phoneCooldown.value = Math.max(0, phoneCooldown.value - 1)
+      if (!phoneCooldown.value) { clearInterval(phoneCooldownTimer); phoneCooldownTimer = null }
+    }, 1000)
+    showSheetToast('验证码已发送')
+  } catch (error) {
+    if (generation === phoneGeneration) showSheetToast(error?.response?.data?.remark || error.message || '验证码发送失败')
+  } finally {
+    phoneSending.value = false
+  }
+}
+
+const submitPhoneBinding = async () => {
+  const generation = phoneGeneration
+  const sessionId = phone.sessionId
+  if (!phone.accounts.length) {
+    const res = await request({ url: `/user/phone-sessions/${sessionId}/verify`, method: 'POST', data: { code: phone.code } })
+    if (generation !== phoneGeneration || !showSheet.value) return
+    if (res.code !== 200) throw new Error(res.remark || '验证码校验失败')
+    phone.accounts = res.data.accounts || []
+    if (!phone.accounts.length) throw new Error('手机号下没有可绑定账号')
+    if (phone.accounts.length === 1) phone.candidateId = phone.accounts[0].id
+    else showPhoneAccountPicker.value = true
+    showSheetToast('验证成功，请选择账号并绑定')
+    return
+  }
+  const res = await request({ url: `/user/phone-sessions/${sessionId}/bind`, method: 'POST', timeout: 35000,
+    data: { candidateId: phone.candidateId, serverId: form.serverId ? Number(form.serverId) : null } })
+  if (generation !== phoneGeneration || !showSheet.value) return
+  if (res.code !== 200) {
+    if (await applyServerSelection(res)) return
+    throw new Error(res.remark || '账号绑定失败')
+  }
+  await listAccounts()
+  emit('account-updated', { action: 'update' })
+  showSheetToast('绑定成功')
+  switchToMainView()
 }
 
 const stopQrPolling = () => { if (qrTimer) { clearTimeout(qrTimer); qrTimer = null } }
@@ -609,10 +754,14 @@ const startQrBinding = async () => {
 }
 
 const editAccount = async (index) => {
+  resetPhone()
   Object.assign(form, boundAccounts.value[index])
+  form.password = ''
+  const accountAuthType = boundAccounts.value[index].authType
+  form.authType = accountAuthType && accountAuthType !== 'CAPTURE' ? accountAuthType : defaultAuthType.value
   editingIndex.value = index
   switchToBindForm()
-  if (isQrBindingSelected.value && Number(boundAccounts.value[index].refreshNeed) === 1) {
+  if (accountAuthType === 'QR' && isQrBindingSelected.value && Number(boundAccounts.value[index].refreshNeed) === 1) {
     await refreshCurrentAccount()
   }
 }
@@ -678,6 +827,7 @@ const refreshCurrentAccount = async () => {
         password: account.password,
         gameId: form.gameId,
         serverId: account.serverId || null,
+        authType: form.authType,
       },
     })
     if (res.code === 200) {
@@ -692,12 +842,17 @@ const refreshCurrentAccount = async () => {
 }
 
 const handleBind = async () => {
+  if (isBinding.value) return
   if (!canBind.value) {
     showSheetToast('请填写完整信息')
     return
   }
   try {
     isBinding.value = true
+    if (isPhoneBindingSelected.value) {
+      await submitPhoneBinding()
+      return
+    }
     const apiData = { ...form, serverId: form.serverId ? Number(form.serverId) : null }
     const res = await request({ url: '/user/bind', method: 'POST', data: apiData })
     if (res.code === 200) {
@@ -733,7 +888,11 @@ watch(showSheet, (val) => {
   }
 })
 
-onUnmounted(stopQrPolling)
+onUnmounted(() => {
+  stopQrPolling()
+  if (phoneCooldownTimer) clearInterval(phoneCooldownTimer)
+  phoneGeneration++
+})
 
 defineExpose({ openSheet, openTransferView })
 </script>
