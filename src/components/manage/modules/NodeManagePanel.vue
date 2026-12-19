@@ -475,6 +475,7 @@
 </template>
 
 <script setup>
+import { GAME_CATALOG as games } from '@/config/gameCatalog'
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { showConfirmDialog, showNotify } from 'vant'
 import request from '@/utils/request'
@@ -483,12 +484,6 @@ import ManageEmptyState from '@/components/manage/ManageEmptyState.vue'
 import ManageModuleHeader from '@/components/manage/ManageModuleHeader.vue'
 import TestNodeConfig from '@/components/TestNodeConfig.vue'
 
-const games = [
-  { id: 1, name: '秘密花园' },
-  { id: 2, name: '深海花园' },
-  { id: 3, name: '我的花园世界' },
-  { id: 4, name: '奇幻果园' },
-]
 const nodeList = ref([])
 const expandedNodeIds = ref(new Set())
 const isNodeExpanded = (nodeId) => expandedNodeIds.value.has(nodeId)

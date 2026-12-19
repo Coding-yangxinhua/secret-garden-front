@@ -243,8 +243,8 @@ onMounted(() => loadFeedbacks())
 
 .reply-label {
   margin-right: 4px;
-  color: #9b3c70;
-  background: rgba(236, 72, 153, 0.1);
+  color: var(--theme-action-text);
+  background: rgba(var(--theme-primary-rgb), 0.1);
 }
 
 .feedback-arrow {
@@ -316,7 +316,7 @@ onMounted(() => loadFeedbacks())
 .feedback-pagination button,
 .feedback-state button {
   border: 0;
-  color: #ec4899;
+  color: var(--theme-action-text);
   background: transparent;
   font: inherit;
   cursor: pointer;

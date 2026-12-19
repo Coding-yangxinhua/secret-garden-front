@@ -467,11 +467,11 @@ const handleLogout = () => {
   width: 68px;
   height: 68px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ff6767 0%, #ff8a8a 100%);
+  background: var(--theme-button-background);
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 16px rgba(255, 103, 103, 0.25);
+  box-shadow: 0 4px 16px rgba(var(--theme-primary-rgb), 0.25);
 }
 .user-avatar-letter {
   font-size: 28px;
@@ -548,12 +548,12 @@ const handleLogout = () => {
   flex-shrink: 0;
 }
 .nickname-icon {
-  background: rgba(255, 103, 103, 0.08);
-  color: #ff6767;
+  background: rgba(var(--theme-primary-rgb), 0.08);
+  color: var(--theme-action-text);
 }
 .username-icon {
-  background: rgba(0, 122, 255, 0.08);
-  color: #007aff;
+  background: rgba(var(--theme-link-rgb), 0.08);
+  color: var(--theme-link);
 }
 .password-icon {
   background: rgba(255, 149, 0, 0.08);
@@ -590,8 +590,8 @@ const handleLogout = () => {
   display: inline-flex;
   padding: 1px 6px;
   border-radius: 4px;
-  background: rgba(0, 122, 255, 0.08);
-  color: #007aff;
+  background: rgba(var(--theme-link-rgb), 0.08);
+  color: var(--theme-link);
   font-size: 10px;
   font-weight: 600;
 }
@@ -727,17 +727,17 @@ const handleLogout = () => {
   transform: none;
 }
 .sheet-btn-primary {
-  background: linear-gradient(135deg, #ff6767 0%, #ff8a8a 100%);
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(255, 103, 103, 0.25);
+  background: var(--theme-button-background);
+  color: var(--theme-button-text);
+  box-shadow: 0 4px 14px rgba(var(--theme-primary-rgb), 0.25);
 }
 .sheet-btn-ghost {
   background: transparent;
-  color: #ff6767;
-  border: 1px solid rgba(255, 103, 103, 0.15);
+  color: var(--theme-action-text);
+  border: 1px solid rgba(var(--theme-primary-rgb), 0.15);
 }
 .sheet-btn-ghost:active {
-  background: rgba(255, 103, 103, 0.04);
+  background: rgba(var(--theme-primary-rgb), 0.04);
 }
 
 /* 加载圈 */
@@ -756,34 +756,30 @@ const handleLogout = () => {
   }
 }
 
-.modern-sheet-safe-bottom {
-  height: env(safe-area-inset-bottom, 12px);
-}
-
 /* 暗色 */
 @media (prefers-color-scheme: dark) {
-  .user-display-name {
+  :root:not([data-theme="amber"]) .user-display-name {
     color: #f2f2f7;
   }
-  .user-settings-section,
-  .sheet-field-group {
+  :root:not([data-theme="amber"]) .user-settings-section,
+  :root:not([data-theme="amber"]) .sheet-field-group {
     background: rgba(30, 30, 35, 0.72);
     border-color: rgba(255, 255, 255, 0.08);
   }
-  .user-settings-row + .user-settings-row,
-  .sheet-field-row + .sheet-field-row {
+  :root:not([data-theme="amber"]) .user-settings-row + .user-settings-row,
+  :root:not([data-theme="amber"]) .sheet-field-row + .sheet-field-row {
     border-top-color: rgba(255, 255, 255, 0.06);
   }
-  .settings-row-label {
+  :root:not([data-theme="amber"]) .settings-row-label {
     color: #f2f2f7;
   }
-  .sheet-input {
+  :root:not([data-theme="amber"]) .sheet-input {
     color: #f2f2f7;
   }
-  .sheet-input::placeholder {
+  :root:not([data-theme="amber"]) .sheet-input::placeholder {
     color: #636366;
   }
-  .sheet-tip {
+  :root:not([data-theme="amber"]) .sheet-tip {
     background: rgba(255, 149, 0, 0.12);
     color: #ffb340;
   }

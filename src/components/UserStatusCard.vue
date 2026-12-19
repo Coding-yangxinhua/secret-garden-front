@@ -2,7 +2,7 @@
   <div class="status-section">
     <!-- 【新增】顶部标题区域 -->
     <div class="top-title-bar">
-      <h1 class="app-title">莳花小助手</h1>
+      <h1 class="app-title">{{ brandName }}</h1>
       <button
         class="message-center-button"
         type="button"
@@ -84,7 +84,7 @@
         :class="{ 'is-open': showUserDropdown }"
         v-if="otherUsers?.length > 1"
       >
-        <cute-icon name="users" size="22" color="#ff6767" />
+        <cute-icon name="users" size="22" color="var(--theme-primary)" />
         <div class="user-selector">
           <div class="selected-user" @click="toggleUserDropdown">
             <span class="user-name">{{
@@ -180,7 +180,7 @@
                         v-if="otherUser.id === currentUserValue"
                         name="success"
                         size="14"
-                        color="#ff6767"
+                        color="var(--theme-primary)"
                         class="user-selected-check"
                       />
                     </div>
@@ -194,7 +194,7 @@
 
       <!-- 用户名展示（单用户情况） -->
       <div class="status-card user-card mobile-full-width" v-else>
-        <cute-icon name="user" size="22" color="#ff6767" />
+        <cute-icon name="user" size="22" color="var(--theme-primary)" />
         <div class="status-text username-text">
           {{
             currentSelectedUser?.nickName ||
@@ -230,8 +230,7 @@
               </div>
             </div>
             <div class="apple-segment allocation-mode-tabs" role="tablist" aria-label="分配功能">
-              <button type="button" class="apple-segment-btn" :class="{ active: allocationView === 'allocation' && allocationTimeType === 'SUBSCRIPTION' }" @click="selectAllocationType('SUBSCRIPTION')">订阅时长</button>
-              <button type="button" class="apple-segment-btn" :class="{ active: allocationView === 'allocation' && allocationTimeType === 'IP' }" @click="selectAllocationType('IP')">固定 IP 时长</button>
+              <button type="button" class="apple-segment-btn" :class="{ active: allocationView === 'allocation' }" @click="allocationView = 'allocation'">订阅时长</button>
               <button type="button" class="apple-segment-btn" :class="{ active: allocationView === 'renewal' }" @click="allocationView = 'renewal'">自动续期</button>
             </div>
           </div>
@@ -246,14 +245,7 @@
             </div>
 
             <!-- 📦 库存展示 - 胶囊标签 -->
-            <div v-if="allocationTimeType === 'IP'" class="stock-row ip-stock-row">
-              <div class="stock-pill stock-pill-primary">
-                <span class="stock-label">代理时长库存</span>
-                <span class="stock-value" :class="realIpDaysClass">{{ availableTimes.ipDays }}</span>
-                <span class="stock-unit">天</span>
-              </div>
-            </div>
-            <div v-else class="stock-row">
+            <div class="stock-row">
               <div class="stock-pill">
                 <span class="stock-label">不可暂停</span>
                 <span class="stock-value" :class="realNonPauseableDaysClass">{{
@@ -357,11 +349,7 @@
               <div class="renewal-settings-group">
                 <div class="renewal-setting-row">
                   <div><strong>订阅时长</strong><span>订阅时长不足时自动续期</span></div>
-                  <van-switch v-model="subscriptionAutoRenew" size="22" aria-label="订阅时长自动续期" :loading="renewalSaving.subscription" :disabled="renewalSaving.subscription" @change="updateAutoRenew('SUBSCRIPTION', $event)" />
-                </div>
-                <div class="renewal-setting-row">
-                  <div><strong>固定 IP 时长</strong><span>固定 IP 时长不足时自动续期</span></div>
-                  <van-switch v-model="ipAutoRenew" size="22" aria-label="固定 IP 时长自动续期" :loading="renewalSaving.ip" :disabled="renewalSaving.ip" @change="updateAutoRenew('IP', $event)" />
+                  <van-switch v-model="subscriptionAutoRenew" size="22" aria-label="订阅时长自动续期" :loading="renewalSaving.subscription" :disabled="renewalSaving.subscription" @change="updateAutoRenew($event)" />
                 </div>
               </div>
               <p class="renewal-note">自动续期会从对应时长库存中扣除 24 小时。</p>
@@ -387,6 +375,8 @@ import CuteIcon from '@/components/CuteIcon.vue'
 import AccountSelectSheet from '@/components/AccountSelectSheet.vue'
 import request from '@/utils/request'
 import { showLoadingToast, showNotify } from 'vant'
+import { entryProfile } from '@/config/entryContext'
+import { GAME_CATALOG, GAME_LABELS } from '@/config/gameCatalog'
 
 // 🔥 全局安全日期解析（兼容所有设备：iOS/安卓/所有浏览器）
 const safeParseDate = (dateStr) => {
@@ -403,6 +393,8 @@ const safeParseDate = (dateStr) => {
     return 0
   }
 }
+
+const brandName = computed(() => entryProfile.value.brandName)
 
 const props = defineProps({
   systemUser: { type: Object, required: true },
@@ -423,13 +415,11 @@ const vipStatusDisplay = ref('')
 const showTimeAllocationPopup = ref(false)
 const allocationPauseDays = ref(1)
 const allocationSubmitting = ref(false)
-const allocationTimeType = ref('SUBSCRIPTION')
 const allocationView = ref('allocation')
 const temporaryUserId = ref('')
 const showTemporaryUserPicker = ref(false)
-const ipAutoRenew = ref(false)
 const subscriptionAutoRenew = ref(false)
-const renewalSaving = ref({ ip: false, subscription: false })
+const renewalSaving = ref({ subscription: false })
 // 🔥 修复：响应式当前时间（解决倒计时不更新问题）
 const now = ref(Date.now())
 let countdownTimer = null
@@ -457,7 +447,6 @@ const realAvailableTimes = computed(() => {
     pauseable = 0
   if (props.systemUser?.times && Array.isArray(props.systemUser.times)) {
     props.systemUser.times.forEach((t) => {
-      if (t.timeType === 'IP') return
       if (t.pauseEnable === 0) nonPauseable += t.hours
       else if (t.pauseEnable === 1) pauseable += t.hours
     })
@@ -469,16 +458,7 @@ const realAvailableTimes = computed(() => {
     pauseableDays: Math.floor(pauseable / 24),
   }
 })
-const realIpHours = computed(() => (props.systemUser?.times || [])
-  .filter((time) => time.timeType === 'IP')
-  .reduce((total, time) => total + (Number(time.hours) || 0), 0))
-const ipInventoryDays = computed(() => Math.floor(realIpHours.value / 24))
-const ipRemainingDays = computed(() => {
-  const validUtil = safeParseDate(allocationSelectedUser.value?.subscribe?.ipValidUtil)
-  return Math.floor(Math.max(0, validUtil - Date.now()) / 86400000)
-})
 const allocationInventoryDays = computed(() => {
-  if (allocationTimeType.value === 'IP') return ipInventoryDays.value
   if (isVipExpired.value) {
     return autoAllocationType.value === 'pauseable'
       ? realAvailableTimes.value.pauseableDays
@@ -488,29 +468,18 @@ const allocationInventoryDays = computed(() => {
     ? realAvailableTimes.value.pauseableDays
     : realAvailableTimes.value.nonPauseableDays
 })
-const allocationRemainingDays = computed(() =>
-  allocationTimeType.value === 'IP' ? ipRemainingDays.value : currentUserRemainDays.value,
-)
+const allocationRemainingDays = computed(() => currentUserRemainDays.value)
 const canRecycleAllocation = computed(() =>
-  allocationTimeType.value === 'IP'
-    ? ipRemainingDays.value > 0
-    : !isVipExpired.value && currentSubscribeType.value === '可暂停',
+  !isVipExpired.value && currentSubscribeType.value === '可暂停',
 )
-
-const defaultAllocationDays = (type) =>
-  type === 'IP' ? Math.min(1, ipInventoryDays.value) : 1
 
 // 只有没有可暂停时长且没有调整动作时才引导开卡；负数必须保留回收入口。
 const shouldOpenPurchase = computed(
-  () => allocationTimeType.value === 'SUBSCRIPTION' && allocationPauseDays.value === 0 && realAvailableTimes.value.pauseableDays === 0,
+  () => allocationPauseDays.value === 0 && realAvailableTimes.value.pauseableDays === 0,
 )
 
 // 显示用库存（分配时实时扣减）
 const availableTimes = computed(() => {
-  if (allocationTimeType.value === 'IP') {
-    const addHours = allocationPauseDays.value > 0 ? allocationPauseDays.value * 24 : 0
-    return { ipDays: Math.floor(Math.max(0, realIpHours.value - addHours) / 24), nonPauseableDays: 0, pauseableDays: 0 }
-  }
   let np = realAvailableTimes.value.nonPauseable
   let p = realAvailableTimes.value.pauseable
 
@@ -572,12 +541,7 @@ const allocationSelectedUser = computed(() => {
   return otherUsers.value.find((user) => String(user.id) === String(temporaryUserId.value)) || currentSelectedUser.value
 })
 
-const gameLabels = Object.freeze({
-  1: '秘密花园',
-  2: '深海花园',
-  3: '我的花园世界',
-  4: '奇幻果园',
-})
+const gameLabels = GAME_LABELS
 
 const USER_GROUP_ORDER_KEY = 'garden-helper-user-group-order'
 const USER_ACCOUNT_ORDER_KEY = 'garden-helper-user-account-order'
@@ -622,11 +586,10 @@ const groupedOtherUsers = computed(() => {
     group.users.push(user)
   })
   const knownGameIds = [...byGame.keys()]
-  const canonicalGameOrder = [1, 2, 3, 4]
+  const canonicalGameOrder = GAME_CATALOG.map((game) => game.id)
   const order = [...canonicalGameOrder, ...storedGroupOrder.value, ...knownGameIds]
     .map(Number)
     .filter((gameId, index, values) => knownGameIds.includes(gameId) && values.indexOf(gameId) === index)
-  storedGroupOrder.value = order
   const groups = order.map((gameId) => byGame.get(gameId)).filter(Boolean)
   groups.forEach((group) => {
     const preferred = (storedAccountOrder.value[group.gameId] || []).map(String)
@@ -857,7 +820,6 @@ const canConfirmAllocation = computed(() => {
 
 // 预览时间
 const previewVipTimeRemaining = computed(() => {
-  if (allocationTimeType.value === 'IP') return previewIpValidUtil.value
   const sub = allocationSelectedUser.value?.subscribe
   if (!sub || !(Number(sub.subscribeId) > 0)) {
     return allocationPauseDays.value > 0
@@ -887,28 +849,6 @@ const previewVipTimeRemaining = computed(() => {
 
   return `${days}天${hours}小时${mins}分钟${secs}秒后到期`
 })
-const previewIpValidUtil = computed(() => {
-  const current = safeParseDate(allocationSelectedUser.value?.subscribe?.ipValidUtil)
-  const base = current && current > Date.now() ? current : Date.now()
-  return new Date(base + allocationPauseDays.value * 86400000).toLocaleString()
-})
-const realIpDaysClass = computed(() => {
-  const show = availableTimes.value.ipDays
-  const real = ipInventoryDays.value
-  if (show < real) return 'red'
-  if (show > real) return 'green'
-  return ''
-})
-
-watch(
-  [allocationTimeType, ipInventoryDays],
-  ([type, inventoryDays]) => {
-    if (type === 'IP' && allocationPauseDays.value > inventoryDays) {
-      allocationPauseDays.value = inventoryDays
-    }
-  },
-)
-
 // 运行状态图标映射（适配 cute-icon）
 const runningStatusIconMap = {
   loading: 'loading',
@@ -980,9 +920,9 @@ const runningStatusDesc = computed(() => {
     return {
       icon: runningStatusIconMap.stopped,
       text: '停止中',
-      color: '#ff6767',
-      bgColor: 'rgba(255,103,103,0.1)',
-      borderColor: 'rgba(255,103,103,0.18)',
+      color: 'var(--theme-action-text)',
+      bgColor: 'rgba(var(--theme-primary-rgb),0.1)',
+      borderColor: 'rgba(var(--theme-primary-rgb),0.18)',
     }
   return {
     icon: runningStatusIconMap.unknown,
@@ -1291,7 +1231,6 @@ const temporaryAccountHeaders = () => temporaryUserId.value
   : {}
 const syncAutoRenewSettings = (settings) => {
   if (!settings) return
-  ipAutoRenew.value = Number(settings.ipAutoRenew) === 1
   subscriptionAutoRenew.value = Number(settings.subscriptionAutoRenew) === 1
 }
 const loadAutoRenewSettings = async () => {
@@ -1302,28 +1241,25 @@ const loadAutoRenewSettings = async () => {
     showNotify({ type: 'danger', message: error.response?.data?.remark || '自动续期设置加载失败' })
   }
 }
-const updateAutoRenew = async (type, enabled) => {
+const updateAutoRenew = async (enabled) => {
   const value = Boolean(enabled)
-  const field = type === 'IP' ? 'ipAutoRenew' : 'subscriptionAutoRenew'
   const previous = !value
-  const savingKey = type === 'IP' ? 'ip' : 'subscription'
-  renewalSaving.value[savingKey] = true
+  renewalSaving.value.subscription = true
   try {
     const res = await request({
       url: '/subscribe/auto-renew',
       method: 'POST',
       headers: temporaryAccountHeaders(),
-      data: { [field]: value ? 1 : 0 },
+      data: { subscriptionAutoRenew: value ? 1 : 0 },
     })
     if (res.code !== 200) throw new Error(res.remark || '自动续期设置保存失败')
     await loadAutoRenewSettings()
-    showNotify({ type: 'success', message: `${type === 'IP' ? '固定 IP' : '订阅'}自动续期已${value ? '开启' : '关闭'}` })
+    showNotify({ type: 'success', message: `订阅自动续期已${value ? '开启' : '关闭'}` })
   } catch (error) {
-    if (type === 'IP') ipAutoRenew.value = previous
-    else subscriptionAutoRenew.value = previous
+    subscriptionAutoRenew.value = previous
     showNotify({ type: 'danger', message: error.response?.data?.remark || error.message || '自动续期设置保存失败' })
   } finally {
-    renewalSaving.value[savingKey] = false
+    renewalSaving.value.subscription = false
   }
 }
 const handleTemporaryUserChange = async () => {
@@ -1334,12 +1270,6 @@ const handleTemporaryUserChange = async () => {
 const selectTemporaryUser = async (value) => {
   temporaryUserId.value = String(value)
   await handleTemporaryUserChange()
-}
-const selectAllocationType = (type) => {
-  allocationView.value = 'allocation'
-  if (allocationTimeType.value === type) return
-  allocationTimeType.value = type
-  allocationPauseDays.value = defaultAllocationDays(type)
 }
 const openPurchase = () => {
   closePopup()
@@ -1372,7 +1302,7 @@ const confirmAllocation = async () => {
     const days = Math.abs(allocationPauseDays.value)
     const hours = days * 24
 
-    const pauseEnable = allocationTimeType.value === 'IP' ? 0 : isVipExpired.value
+    const pauseEnable = isVipExpired.value
       ? autoAllocationType.value === 'pauseable'
         ? 1
         : 0
@@ -1391,7 +1321,6 @@ const confirmAllocation = async () => {
       data: {
         hours: isRecycle ? -hours : hours,
         pauseEnable: pauseEnable,
-        timeType: allocationTimeType.value,
       },
     })
 
@@ -1465,29 +1394,22 @@ onUnmounted(() => {
 // 供父组件调用的公开方法：打开时长分配弹窗
 const openAllocationPopup = () => {
   allocationView.value = 'allocation'
-  allocationTimeType.value = 'SUBSCRIPTION'
-  allocationPauseDays.value = defaultAllocationDays('SUBSCRIPTION')
+  allocationPauseDays.value = 1
   temporaryUserId.value = String(currentSelectedUser.value?.id || '')
   showTimeAllocationPopup.value = true
   loadAutoRenewSettings()
 }
 
-const openIpAllocationPopup = () => {
-  openAllocationPopup()
-  allocationTimeType.value = 'IP'
-  allocationPauseDays.value = defaultAllocationDays('IP')
-}
 
 defineExpose({
   openAllocationPopup,
-  openIpAllocationPopup,
 })
 </script>
 
 <style scoped>
 /* 🔥 白色磨砂容器，与背景区分 */
 .status-section {
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--theme-surface);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   border-radius: 16px;
@@ -1669,7 +1591,7 @@ defineExpose({
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.78);
 }
 .username-text {
-  color: #ff6767;
+  color: var(--theme-primary);
   font-weight: 600;
 }
 .user-selector {
@@ -1714,7 +1636,7 @@ defineExpose({
   border-top: 0;
   box-shadow:
     0 22px 36px -10px rgba(98, 70, 82, 0.22),
-    0 12px 18px -12px rgba(236, 72, 153, 0.12),
+    0 12px 18px -12px rgba(var(--theme-primary-rgb), 0.12),
     inset 0 -1px 0 rgba(255, 255, 255, 0.78);
   backdrop-filter: blur(14px) saturate(1.14);
   -webkit-backdrop-filter: blur(14px) saturate(1.14);
@@ -1844,12 +1766,12 @@ defineExpose({
   transform: translate3d(0, calc(var(--drag-offset-y, 0px) - 2px), 0) scale(1.025);
   transition: none !important;
   background: rgba(255, 255, 255, 0.96);
-  border: 1px dashed rgba(255, 103, 103, 0.72);
+  border: 1px dashed rgba(var(--theme-primary-rgb), 0.72);
   box-shadow: 0 9px 18px rgba(98, 70, 82, 0.2);
 }
 .user-item.drag-over:not(.dragging) {
   transform: translateY(4px);
-  box-shadow: inset 0 2px 0 rgba(255, 103, 103, 0.62);
+  box-shadow: inset 0 2px 0 rgba(var(--theme-primary-rgb), 0.62);
 }
 .user-item:last-child {
   border-bottom: none;
@@ -1858,8 +1780,8 @@ defineExpose({
   background: rgba(255, 247, 250, 0.72);
 }
 .user-item.selected {
-  background: rgba(255, 103, 103, 0.1);
-  box-shadow: inset 0 0 0 1px rgba(255, 103, 103, 0.12);
+  background: rgba(var(--theme-primary-rgb), 0.1);
+  box-shadow: inset 0 0 0 1px rgba(var(--theme-primary-rgb), 0.12);
 }
 .user-info {
   display: flex;
@@ -1915,9 +1837,9 @@ defineExpose({
   border: 1px solid rgba(250, 173, 20, 0.18);
 }
 .user-status-badge.status-stopping {
-  background: rgba(255, 103, 103, 0.1);
+  background: rgba(var(--theme-primary-rgb), 0.1);
   color: #d14343;
-  border: 1px solid rgba(255, 103, 103, 0.18);
+  border: 1px solid rgba(var(--theme-primary-rgb), 0.18);
 }
 .user-status-badge.status-stopped,
 .user-status-badge.status-paused {
@@ -1927,9 +1849,9 @@ defineExpose({
 }
 .user-status-badge.status-need-login,
 .user-status-badge.status-action-required {
-  background: rgba(255, 103, 103, 0.1);
+  background: rgba(var(--theme-primary-rgb), 0.1);
   color: #d14343;
-  border: 1px solid rgba(255, 103, 103, 0.18);
+  border: 1px solid rgba(var(--theme-primary-rgb), 0.18);
 }
 .user-status-badge.status-recovering {
   background: rgba(40, 120, 181, 0.1);
@@ -1945,7 +1867,7 @@ defineExpose({
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: rgba(255, 103, 103, 0.1);
+  background: rgba(var(--theme-primary-rgb), 0.1);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2344,42 +2266,42 @@ defineExpose({
 }
 
 @media (prefers-color-scheme: dark) {
-  .modal-content {
+  :root:not([data-theme="amber"]) .modal-content {
     background: #1c1c1e;
   }
-  .modal-title {
+  :root:not([data-theme="amber"]) .modal-title {
     color: #f2f2f7;
   }
-  .stock-pill {
+  :root:not([data-theme="amber"]) .stock-pill {
     background: #2c2c2e;
   }
-  .stock-value {
+  :root:not([data-theme="amber"]) .stock-value {
     color: #f2f2f7;
   }
-  .adjust-block {
+  :root:not([data-theme="amber"]) .adjust-block {
     background: #2c2c2e;
   }
-  .adjust-number {
+  :root:not([data-theme="amber"]) .adjust-number {
     color: #f2f2f7;
   }
-  .adjust-btn {
+  :root:not([data-theme="amber"]) .adjust-btn {
     background: #3a3a3c;
     color: #0a84ff;
   }
-  .adjust-btn:active:not(:disabled) {
+  :root:not([data-theme="amber"]) .adjust-btn:active:not(:disabled) {
     background: #48484a;
   }
-  .modal-primary {
+  :root:not([data-theme="amber"]) .modal-primary {
     background: #0a84ff;
   }
-  .modal-primary:disabled {
+  :root:not([data-theme="amber"]) .modal-primary:disabled {
     background: #48484a;
     color: #8e8e93;
   }
-  .modal-dismiss {
+  :root:not([data-theme="amber"]) .modal-dismiss {
     color: #0a84ff;
   }
-  .modal-alert {
+  :root:not([data-theme="amber"]) .modal-alert {
     background: #2c2c1e;
     border-color: #5c4c1e;
     color: #fbbf24;

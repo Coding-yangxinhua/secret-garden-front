@@ -96,6 +96,7 @@ import { copyText as copyClipboardText } from '@/utils/clipboard'
 import { computed, onMounted, ref } from 'vue'
 import { showNotify } from 'vant'
 import request from '@/utils/request'
+import { entryPathFor, entryProfile } from '@/config/entryContext'
 
 const invitation = ref({
   inviteCode: '', invitedCount: 0, activatedCount: 0,
@@ -105,7 +106,9 @@ const loadFailed = ref(false)
 const claiming = ref(false)
 const linkCopied = ref(false)
 
-const inviteUrl = computed(() => `${window.location.origin}/login?mode=register&inviteCode=${encodeURIComponent(invitation.value.inviteCode || '')}`)
+const inviteUrl = computed(() => window.location.origin + entryPathFor('/login')
+  + '?mode=register&inviteCode=' + encodeURIComponent(invitation.value.inviteCode || ''))
+const brandName = computed(() => entryProfile.value.brandName)
 
 const loadInvitation = async () => {
   try {
@@ -136,7 +139,11 @@ const copyInviteLink = async () => {
 const shareInvite = async () => {
   try {
     if (navigator.share) {
-      await navigator.share({ title: '莳花小助手邀请', text: '邀请你一起使用莳花小助手', url: inviteUrl.value })
+      await navigator.share({
+        title: brandName.value + '邀请',
+        text: '邀请你一起使用' + brandName.value,
+        url: inviteUrl.value,
+      })
       return
     }
     await copyInviteLink()
@@ -171,34 +178,34 @@ onMounted(loadInvitation)
 <style scoped>
 .invitation-panel { padding: 0 18px 18px; color: #1d1d1f; }
 .invite-card, .how-card, .reward-detail-card { border: 1px solid rgba(60,60,67,.07); border-radius: 21px; background: #fff; }
-.invite-card { padding: 18px; background: linear-gradient(145deg, #fff8fb, #f5efff); box-shadow: 0 10px 28px rgba(91,64,119,.08); }
+.invite-card { padding: 18px; background: linear-gradient(145deg, var(--theme-tint), var(--theme-tint)); box-shadow: 0 10px 28px rgba(var(--theme-primary-rgb), .08); }
 .invite-card-head { display: flex; gap: 12px; align-items: flex-start; }
-.invite-eyebrow { margin-bottom: 3px; color: #d94d82; font-size: 12px; font-weight: 750; }
+.invite-eyebrow { margin-bottom: 3px; color: var(--theme-action-text); font-size: 12px; font-weight: 750; }
 h3, h4, p { margin: 0; }
 h3 { font-size: 19px; letter-spacing: -.02em; }
 .invite-card-head p { margin-top: 7px; color: rgba(60,60,67,.65); font-size: 12px; line-height: 1.55; }
-.invite-notice { margin-top: 12px; padding: 9px 11px; border: 1px solid rgba(217,77,130,.14); border-radius: 12px; background: rgba(255,255,255,.62); color: #b34a73; font-size: 11px; line-height: 1.45; }
+.invite-notice { margin-top: 12px; padding: 9px 11px; border: 1px solid rgba(var(--theme-primary-rgb), .14); border-radius: 12px; background: rgba(255,255,255,.62); color: var(--theme-action-text); font-size: 11px; line-height: 1.45; }
 .invite-gift { margin-left: auto; font-size: 34px; }
 .invite-code-row { display: flex; justify-content: space-between; align-items: baseline; margin-top: 16px; padding: 12px 13px; border-radius: 14px; background: rgba(255,255,255,.78); }
 .invite-code-row span { color: rgba(60,60,67,.56); font-size: 12px; }
-.invite-code-row strong { color: #a93667; font-size: 18px; letter-spacing: .1em; }
+.invite-code-row strong { color: var(--theme-action-text); font-size: 18px; letter-spacing: .1em; }
 .invite-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 15px 0; text-align: center; }
 .invite-stats strong, .invite-stats span { display: block; }
 .invite-stats strong { font-size: 18px; }
 .invite-stats span { margin-top: 3px; color: rgba(60,60,67,.52); font-size: 10px; white-space: nowrap; }
 .invite-actions { display: grid; grid-template-columns: 1.15fr 1fr; gap: 9px; }
 .invite-actions button, .claim-btn { min-height: 42px; border-radius: 13px; font-size: 14px; font-weight: 700; }
-.copy-link-btn { border: 0; background: linear-gradient(135deg, #ec5c8e, #b86edc); color: #fff; box-shadow: 0 6px 14px rgba(190,75,139,.2); }
-.share-btn { border: 1px solid rgba(217,77,130,.18); background: rgba(255,255,255,.75); color: #c64075; }
-.claim-btn { width: 100%; margin-top: 9px; border: 0; background: rgba(255,255,255,.78); color: #b13c70; }
+.copy-link-btn { border: 0; background: var(--theme-button-background); color: var(--theme-button-text); box-shadow: 0 6px 14px rgba(var(--theme-primary-rgb), .2); }
+.share-btn { border: 1px solid rgba(var(--theme-primary-rgb), .18); background: rgba(255,255,255,.75); color: var(--theme-action-text); }
+.claim-btn { width: 100%; margin-top: 9px; border: 0; background: rgba(255,255,255,.78); color: var(--theme-action-text); }
 button:disabled { opacity: .4; box-shadow: none; }
 .load-error { margin-bottom: 10px; color: #d24b64; font-size: 12px; text-align: center; }
-.load-error button { margin-left: 5px; border: 0; background: transparent; color: #a93667; font-weight: 700; }
+.load-error button { margin-left: 5px; border: 0; background: transparent; color: var(--theme-action-text); font-weight: 700; }
 .how-card, .reward-detail-card { margin-top: 13px; padding: 16px; }
 .how-card h4, .section-title h4 { font-size: 15px; }
 .how-card ol { display: flex; flex-direction: column; gap: 14px; margin: 15px 0 0; padding: 0; list-style: none; }
 .how-card li { display: flex; gap: 11px; }
-.how-card li > span { display: grid; width: 25px; height: 25px; flex: 0 0 25px; place-items: center; border-radius: 50%; background: #f8eaf1; color: #c64176; font-size: 12px; font-weight: 750; }
+.how-card li > span { display: grid; width: 25px; height: 25px; flex: 0 0 25px; place-items: center; border-radius: 50%; background: var(--theme-tint); color: var(--theme-action-text); font-size: 12px; font-weight: 750; }
 .how-card li strong { font-size: 13px; }
 .how-card li p { margin-top: 3px; color: rgba(60,60,67,.56); font-size: 11px; line-height: 1.45; }
 .section-title { display: flex; justify-content: space-between; align-items: center; }
@@ -211,8 +218,8 @@ button:disabled { opacity: .4; box-shadow: none; }
 .detail-main span { margin-top: 3px; color: rgba(60,60,67,.65); font-size: 11px; }
 .detail-main small { margin-top: 4px; color: rgba(60,60,67,.43); font-size: 10px; }
 .detail-hours { flex: 0 0 auto; text-align: right; }
-.detail-hours strong { color: #c84278; font-size: 12px; }
-.detail-hours span { margin-top: 5px; color: #d94d82; font-size: 10px; }
+.detail-hours strong { color: var(--theme-action-text); font-size: 12px; }
+.detail-hours span { margin-top: 5px; color: var(--theme-action-text); font-size: 10px; }
 .detail-hours span.claimed { color: #999; }
 .empty-detail { padding: 28px 5px 12px; color: rgba(60,60,67,.45); font-size: 12px; text-align: center; }
 @media (max-width: 380px) { .invitation-panel { padding-inline: 14px; } .invite-card { padding: 15px; } .invite-stats { grid-template-columns: repeat(2, 1fr); row-gap: 8px; } .invite-stats span { font-size: 11px; } }

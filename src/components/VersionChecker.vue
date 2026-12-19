@@ -50,6 +50,7 @@
 </template>
 
 <script setup>
+import { GAME_LABELS } from '@/config/gameCatalog'
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import request from '@/utils/request'
 
@@ -88,7 +89,7 @@ const isNewerVersion = (candidate, current) => {
 const collectGameIds = () => {
   const users = [props.systemUser?.currentUser, ...(props.systemUser?.otherUsers || [])]
   return [
-    ...new Set(users.map((user) => Number(user?.gameId)).filter((id) => [1, 2, 3, 4].includes(id))),
+    ...new Set(users.map((user) => Number(user?.gameId)).filter((id) => Object.hasOwn(GAME_LABELS, id))),
   ]
 }
 
@@ -206,7 +207,7 @@ onUnmounted(() => {
 }
 
 .announcement-sheet-required {
-  border-color: rgba(236, 72, 153, 0.24);
+  border-color: rgba(var(--theme-primary-rgb), 0.24);
 }
 
 @keyframes announcement-overlay-in {
@@ -257,8 +258,8 @@ onUnmounted(() => {
   justify-content: center;
   width: 34px;
   height: 34px;
-  color: #ec4899;
-  background: rgba(236, 72, 153, 0.11);
+  color: var(--theme-action-text);
+  background: rgba(var(--theme-primary-rgb), 0.11);
   border-radius: 11px;
 }
 
@@ -330,8 +331,8 @@ onUnmounted(() => {
   width: 100%;
   min-height: 46px;
   padding: 0 18px;
-  color: #fff;
-  background: #ec4899;
+  color: var(--theme-button-text);
+  background: var(--theme-button-background);
   border: 0;
   border-radius: 13px;
   font: inherit;
@@ -344,7 +345,7 @@ onUnmounted(() => {
 }
 
 .announcement-action:active {
-  background: #db2777;
+  background: var(--theme-primary);
   transform: scale(0.98);
 }
 

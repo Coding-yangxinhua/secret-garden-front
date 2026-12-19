@@ -1,7 +1,7 @@
 <template>
   <div class="config-card steal-config-card apple-card">
     <div class="apple-card-header">
-      <cute-icon name="flower" size="20" color="#ff6767" />
+      <cute-icon name="flower" size="20" color="var(--theme-action-text)" />
       <span class="apple-card-title">摸花管理</span>
     </div>
     <div class="apple-card-content">

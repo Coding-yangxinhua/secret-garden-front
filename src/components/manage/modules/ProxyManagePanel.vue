@@ -15,7 +15,7 @@
 
     <section class="fixed-game-panel">
           <div class="fixed-game-heading">
-            <div><h3>需要固定 IP 的游戏</h3><p>仅勾选的游戏会要求账号绑定固定线路，未勾选的游戏不受固定 IP 时长影响。</p></div>
+            <div><h3>需要固定 IP 的游戏</h3><p>勾选的游戏按账号分配固定线路，重启后复用原线路。</p></div>
           <div class="fixed-game-actions">
             <span class="selection-count">{{ fixedGameSelection.includes('-1') ? '全部游戏' : `已选 ${fixedGameSelection.length} 个` }}</span>
             <button type="button" class="manage-btn manage-btn-primary fixed-game-save" :disabled="fixedGameSaving" @click="saveFixedGames">{{ fixedGameSaving ? '保存中...' : fixedGameSaved ? '已保存' : '保存配置' }}</button>

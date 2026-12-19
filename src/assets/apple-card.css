@@ -26,21 +26,21 @@
   --apple-font-weight-bold: 700;
 
   /* 颜色语义 */
-  --apple-text-primary: #1d1d1f;
-  --apple-text-secondary: #86868b;
+  --apple-text-primary: var(--theme-text);
+  --apple-text-secondary: var(--theme-text-secondary);
   --apple-text-tertiary: #aeaeb2;
   --apple-text-quaternary: #c7c7cc;
-  --apple-text-link: #007aff;
+  --apple-text-link: var(--theme-link);
   --apple-text-destructive: #ff3b30;
   --apple-text-success: #34c759;
 
   /* 背景色语义 */
-  --apple-bg-primary: rgba(255, 255, 255, 0.72);
-  --apple-bg-secondary: #f2f2f7;
+  --apple-bg-primary: var(--theme-surface);
+  --apple-bg-secondary: var(--theme-control-bg);
   --apple-bg-tertiary: rgba(242, 242, 247, 0.5);
 
   /* 分隔线颜色 */
-  --apple-separator: rgba(60, 60, 67, 0.08);
+  --apple-separator: var(--theme-border);
   --apple-separator-light: rgba(60, 60, 67, 0.04);
 
   /* 间距 */
@@ -197,14 +197,10 @@
 
 /* ============================================================
    🍎 统一 Vant Switch 开关样式
-   所有 van-switch 开启时统一为品牌粉色 #ff6767
+   所有 van-switch 开启时使用当前入口的主题主色
    ============================================================ */
 
-/* 开启态 — 品牌粉色（通过 CSS 变量覆盖 Vant 默认蓝色） */
-:root {
-  --van-switch-on-background: #ff6767 !important;
-  --van-switch-background: #e5e5ea !important;
-}
+/* 开关颜色统一由 themes.css 提供。 */
 
 /* ========== 磨砂玻璃核心 Mixin (SCSS) ========== */
 /*
@@ -225,7 +221,7 @@
 
 /* --- 标准磨砂玻璃卡片（白色浅透） --- */
 .apple-card {
-  background: rgba(255, 255, 255, 0.72);
+  background: var(--theme-surface);
   backdrop-filter: blur(24px) saturate(1.4);
   -webkit-backdrop-filter: blur(24px) saturate(1.4);
   border: 1px solid rgba(255, 255, 255, 0.4);
@@ -351,7 +347,7 @@
   font-weight: 400;
   line-height: 1.35;
   letter-spacing: -0.15px;
-  color: #1d1d1f;
+  color: var(--apple-text-primary);
   font-family:
     -apple-system, 'PingFang SC', 'SF Pro Text', 'Helvetica Neue', 'Noto Sans CJK SC', system-ui,
     sans-serif;
@@ -456,6 +452,10 @@
 }
 
 /* ---------- 披露按钮（带箭头跳转） ---------- */
+.apple-stepper-wrap {
+  width: 108px;
+}
+
 .apple-disclosure-btn {
   display: inline-flex;
   align-items: center;
@@ -812,7 +812,7 @@
 }
 
 .apple-chip.active {
-  background: linear-gradient(135deg, #c08ca8 0%, #d4a0b8 100%);
+  background: linear-gradient(135deg, var(--theme-accent), var(--theme-accent-end));
   border-color: transparent;
   color: #fff;
   box-shadow: 0 2px 8px rgba(192, 140, 168, 0.3);
@@ -820,7 +820,7 @@
 
 /* ========== Apple 风格弹窗 ========== */
 .apple-popup {
-  background: rgba(250, 248, 250, 0.85);
+  background: var(--theme-sheet-bg);
   backdrop-filter: blur(40px) saturate(1.5);
   -webkit-backdrop-filter: blur(40px) saturate(1.5);
   border-radius: 20px 20px 0 0 !important;

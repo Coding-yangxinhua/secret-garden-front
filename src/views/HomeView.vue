@@ -76,7 +76,14 @@
               @apply="applyImportedConfig"
             />
           </template>
-          <template #enable>
+                    <template v-for="module in dragonBallFightModules" :key="module.key" #[module.key]>
+            <DragonBallFightConfigCard
+              :module-key="module.key"
+              :model-value="config.lzjd"
+              @update:model-value="updateDragonBallFightConfig"
+            />
+          </template>
+<template #enable>
             <LoginConfig
               v-model:login="config.login"
               :current-user="currentUser"
@@ -221,6 +228,7 @@
 </template>
 
 <script setup>
+import DragonBallFightConfigCard from '@/components/DragonBallFightConfigCard.vue'
 import { onMounted, onUnmounted, ref, computed, defineAsyncComponent, watch } from 'vue'
 import request from '@/utils/request'
 import { showLoadingToast, showNotify } from 'vant'
@@ -234,6 +242,7 @@ import SetupGuide from '@/components/SetupGuide.vue'
 import NotificationPanel from '@/components/NotificationPanel.vue'
 import { filterVisibleGameIds, isGameVisible } from '@/config/gameVisibility'
 import { MODULE_GAME_IDS } from '@/config/moduleAvailability'
+import { dragonBallFightModules } from '@/config/dragonBallFight'
 import { buildConfigChanges } from '@/utils/configDiff'
 import { getSavedSwipeDirection } from '@/utils/swipeNavigation'
 import { OVERLAY_LAYER } from '@/utils/overlayLayers'
@@ -449,7 +458,7 @@ const activeSetupGuideStep = computed(() => {
       title: '当前还没有可用配置',
       desc: '你可以登录后绑定游戏账号，生成专属配置。',
       actionText: '去登录',
-      accent: '#ec4899',
+      accent: 'var(--theme-action-text)',
       radius: 18,
     }
   }
@@ -461,7 +470,7 @@ const activeSetupGuideStep = computed(() => {
       title: '绑定游戏账号',
       desc: '绑定后才能为对应账号生成和执行配置。',
       actionText: '去绑定',
-      accent: '#ff6767',
+      accent: 'var(--theme-action-text)',
       radius: 18,
     }
   }
@@ -547,9 +556,12 @@ const shopConfig = computed({
 })
 
 // 所有可滑动模块定义（供 SwipeModule 组件使用）
+const updateDragonBallFightConfig = (value) => { config.value.lzjd = value }
+
 const allSwipeModules = [
   { key: 'configImport', label: '配置导入', gameId: MODULE_GAME_IDS.enable },
   { key: 'enable', label: '启用配置', gameId: MODULE_GAME_IDS.enable },
+  ...dragonBallFightModules,
   { key: 'plant', label: '自动种植', gameId: MODULE_GAME_IDS.plant },
   { key: 'order', label: '订单管理', gameId: MODULE_GAME_IDS.order },
   { key: 'alt', label: '小号管理', gameId: MODULE_GAME_IDS.alt },
@@ -845,7 +857,7 @@ const normalizeSwitchFields = (source) => {
     let parent = config
     for (let i = 0; i < path.length - 1; i += 1) parent = parent?.[path[i]]
     const key = path[path.length - 1]
-    if (parent && key in parent) parent[key] = parent[key] === true || parent[key] === 'true' || parent[key] === 1 || parent[key] === '1' ? 1 : 0
+    if (parent && parent[key] != null) parent[key] = parent[key] === true || parent[key] === 'true' || parent[key] === 1 || parent[key] === '1' ? 1 : 0
   }
   return config
 }
@@ -997,16 +1009,9 @@ const triggerRobot = async (isBatch = false, projectedDesiredState = null) => {
   const fail = failedAccounts.length
   const failureMessages = failedAccounts.map((account) => {
     const user = userById(account.userId)
-    const message = account.message === 'IP_ENTITLEMENT_REQUIRED'
-      ? '请先分配代理 IP 时长'
-      : account.message || '操作失败'
+    const message = account.message || '操作失败'
     return `${user?.nickName || user?.userName || account.userId}：${message}`
   })
-  const ipEntitlementRequired = desiredState === 'RUN'
-    && failedAccounts.some((account) => account.message === 'IP_ENTITLEMENT_REQUIRED')
-  if (ipEntitlementRequired && !isBatch) {
-    userStatusCardRef.value?.openIpAllocationPopup()
-  }
   const summary = `操作完成：成功${success}个，失败${fail}个`
   showNotify({
     type: fail === 0 ? 'success' : success > 0 ? 'warning' : 'danger',
@@ -1197,7 +1202,6 @@ const applyImportedConfig = (importedConfig) => {
 const handleExpandStateUpdate = (newStates) => {
   expandStates.value = { ...newStates }
 }
-const toggleExpand = () => {} // VIP 升级占位
 
 // 初始化
 onMounted(() => {
@@ -1273,7 +1277,7 @@ watch(
 .page-container {
   min-height: 100vh;
   max-width: 780px;
-  background: linear-gradient(170deg, #fef6f9 0%, #fdf1f5 30%, #faf0f4 60%, #f8f4f7 100%);
+  background: var(--theme-page-bg);
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   position: relative;
   padding-bottom: 120px;
@@ -1311,11 +1315,11 @@ watch(
   max-width: 780px;
   margin: 0 auto;
   z-index: 10;
-  background: rgba(254, 246, 249, 0.72);
+  background: var(--theme-header-bg);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   border-radius: 0 0 18px 18px;
-  box-shadow: 0 2px 12px rgba(180, 120, 140, 0.08);
+  box-shadow: 0 2px 12px rgba(var(--theme-accent-rgb), 0.08);
 }
 
 .user-status-card {
@@ -1419,14 +1423,14 @@ watch(
   background: #fff;
   border-radius: 16px;
   margin-bottom: 16px;
-  box-shadow: 0 2px 12px rgba(180, 120, 140, 0.08);
+  box-shadow: 0 2px 12px rgba(var(--theme-accent-rgb), 0.08);
 }
 
 .skeleton-avatar {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: #f0e8ec;
+  background: var(--theme-skeleton);
   flex-shrink: 0;
 }
 
@@ -1440,7 +1444,7 @@ watch(
 .skeleton-line {
   height: 14px;
   border-radius: 8px;
-  background: #f0e8ec;
+  background: var(--theme-skeleton);
 }
 
 .skeleton-content {
@@ -1453,7 +1457,7 @@ watch(
 .skeleton-card {
   height: 90px;
   border-radius: 16px;
-  background: #f0e8ec;
+  background: var(--theme-skeleton);
 }
 
 @keyframes skeletonPulse {

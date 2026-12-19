@@ -1,7 +1,7 @@
 <template>
   <div class="activity-panel">
     <div class="reward-notice">重复注册账号后再绑定，奖励无效哦。</div>
-    <van-loading v-if="loading" class="loading" size="24" color="#ff6767" />
+    <van-loading v-if="loading" class="loading" size="24" color="var(--theme-action-text)" />
     <template v-else-if="records.length">
       <div v-for="item in orderedRewards" :key="item.cardDays">
         <div v-if="item.cardDays === 1 && newUserReward" class="divider">
@@ -118,18 +118,18 @@ onMounted(fetchRecords)
 
 <style scoped>
 .activity-panel { padding: 12px 14px 24px; min-height: 180px; color: #1d1d1f; }
-.reward-notice { margin: 0 0 12px; padding: 9px 11px; border: 1px solid rgba(217,77,130,.14); border-radius: 12px; background: rgba(255,248,251,.9); color: #b34a73; font-size: 11px; line-height: 1.45; }
+.reward-notice { margin: 0 0 12px; padding: 9px 11px; border: 1px solid rgba(var(--theme-primary-rgb), .14); border-radius: 12px; background: var(--theme-tint); color: var(--theme-action-text); font-size: 11px; line-height: 1.45; }
 .loading { display: flex; justify-content: center; margin-top: 60px; }
 .reward-card { display: flex; gap: 11px; align-items: center; margin-bottom: 12px; padding: 14px; border: 1px solid rgba(0,0,0,.04); border-radius: 17px; box-shadow: 0 5px 16px rgba(0,0,0,.05); }
-.type-new { background: linear-gradient(135deg, #fff5f5, #ffe7e7); }
-.type-invite { background: linear-gradient(135deg, #f8f3ff, #ebe1ff); }
+.type-new { background: var(--theme-reward-background); }
+.type-invite { background: var(--theme-invite-background); }
 .type-card { background: linear-gradient(135deg, #fffaf0, #ffebcc); }
 .reward-card.locked { filter: saturate(.65); }
 .card-icon { display: grid; width: 40px; flex: 0 0 40px; place-items: center; font-size: 28px; text-align: center; }
 .card-body { min-width: 0; flex: 1; }
 .card-header { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .card-header strong { font-size: 14px; }
-.reward-badge { padding: 2px 9px; border: 0; border-radius: 999px; background: #ec6683; color: #fff; font-size: 11px; line-height: 1.45; }
+.reward-badge { padding: 2px 9px; border: 0; border-radius: 999px; background: var(--theme-button-background); color: var(--theme-button-text); font-size: 11px; line-height: 1.45; }
 .reward-badge:disabled { cursor: default; }
 .reward-badge.claimed { background: #aaa; }
 .reward-badge.locked { background: rgba(60,60,67,.1); color: rgba(60,60,67,.6); }
@@ -137,7 +137,7 @@ onMounted(fetchRecords)
 .reward-badge.purchase:active { background: #d8904a; transform: scale(.96); }
 .card-body p { margin: 5px 0; color: rgba(60,60,67,.74); font-size: 13px; line-height: 1.4; }
 .card-body small { display: block; margin-bottom: 4px; color: rgba(60,60,67,.48); font-size: 11px; }
-.claim-btn { height: 32px; margin-top: 6px; border: 0; background: linear-gradient(135deg, #ff6767, #ff8c8c); font-size: 13px; font-weight: 650; }
+.claim-btn { height: 32px; margin-top: 6px; border: 0; background: linear-gradient(135deg, var(--theme-primary), var(--theme-primary)); font-size: 13px; font-weight: 650; }
 .divider { display: flex; align-items: center; margin: 11px 0 14px; }
 .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: rgba(60,60,67,.12); }
 .divider span { padding: 0 10px; color: rgba(60,60,67,.54); font-size: 11px; text-align: center; }

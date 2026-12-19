@@ -656,11 +656,6 @@ const adFeatureLabel = computed(() => featureDescribe('modules.autoAd'))
   padding: 4px 16px 12px;
 }
 
-/* CustomArrayStepper 宽度限制 */
-.apple-stepper-wrap {
-  width: 108px;
-}
-
 /* segmented control - use global apple-card styles for consistency */
 .apple-segment {
   display: inline-flex;

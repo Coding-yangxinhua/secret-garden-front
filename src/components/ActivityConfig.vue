@@ -1,7 +1,7 @@
 <template>
   <div class="activity-config-card apple-card" v-if="user && hasActivityFeatures(user.gameId)">
     <div class="apple-card-header">
-      <cute-icon name="calendar-heart" size="20" color="#ff6767" />
+      <cute-icon name="calendar-heart" size="20" color="var(--theme-action-text)" />
       <span class="apple-card-title">活动管理</span>
     </div>
     <div class="apple-card-content">
@@ -1083,8 +1083,4 @@ const onHd50TaskStatusesChange = (newMap) => {
   padding: 4px 16px 12px;
 }
 
-/* ---------- Stepper 宽度统一 ---------- */
-.apple-stepper-wrap {
-  width: 108px;
-}
 </style>

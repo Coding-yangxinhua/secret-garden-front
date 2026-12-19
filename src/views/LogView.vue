@@ -394,7 +394,7 @@
       <van-loading
         v-if="loading || timeLoading || configLoading"
         class="loading-indicator"
-        color="#ff6767"
+        color="var(--theme-action-text)"
         size="24"
       />
     </div>
@@ -1466,8 +1466,8 @@ onBeforeUnmount(() => {
 <style scoped>
 /* 整体容器 */
 .log-page-container {
-  --log-brand: #e85b83;
-  --log-coral: #ff6767;
+  --log-brand: var(--theme-action-text);
+  --log-coral: var(--theme-primary);
   --log-primary: #1c1c1e;
   --log-text: #2c2c2e;
   --log-secondary: #68686d;
@@ -1481,7 +1481,7 @@ onBeforeUnmount(() => {
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(170deg, #fff8fa 0%, #fff3f7 48%, #fbf7f9 100%);
+  background: var(--theme-page-bg);
   color: var(--log-text);
   font-family:
     -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', Roboto,
@@ -1497,7 +1497,7 @@ onBeforeUnmount(() => {
   align-items: center;
   min-height: 54px;
   padding: 7px 14px;
-  background: rgba(255, 249, 251, 0.86);
+  background: var(--theme-header-bg);
   backdrop-filter: blur(18px) saturate(1.18);
   -webkit-backdrop-filter: blur(18px) saturate(1.18);
   position: sticky;
@@ -1728,12 +1728,12 @@ onBeforeUnmount(() => {
   border-bottom: none;
 }
 .date-option.active {
-  background: rgba(236, 72, 153, 0.08);
+  background: rgba(var(--theme-primary-rgb), 0.08);
   color: var(--log-brand);
   font-weight: 600;
 }
 .date-option:active {
-  background: rgba(236, 72, 153, 0.11);
+  background: rgba(var(--theme-primary-rgb), 0.11);
 }
 .date-popover-enter-active,
 .date-popover-leave-active {
@@ -1846,7 +1846,7 @@ onBeforeUnmount(() => {
   transform: rotate(180deg);
 }
 .config-expand-btn:active {
-  background: rgba(236, 72, 153, 0.08);
+  background: rgba(var(--theme-primary-rgb), 0.08);
   transform: scale(0.97);
 }
 .config-actor {
@@ -2867,7 +2867,7 @@ onBeforeUnmount(() => {
 }
 .retry-log-button:active {
   transform: scale(0.96);
-  background: rgba(236, 72, 153, 0.16);
+  background: rgba(var(--theme-primary-rgb), 0.16);
 }
 @media (prefers-reduced-motion: reduce) {
   .retry-log-button {
@@ -2954,7 +2954,7 @@ onBeforeUnmount(() => {
 }
 .pagination-btn:hover:not(:disabled) {
   background-color: rgba(255, 255, 255, 0.9);
-  border-color: rgba(236, 72, 153, 0.28);
+  border-color: rgba(var(--theme-primary-rgb), 0.28);
 }
 .pagination-btn:disabled {
   color: #c9c9ce;
@@ -2984,7 +2984,7 @@ onBeforeUnmount(() => {
 .page-input:focus {
   outline: none;
   border-color: var(--log-brand);
-  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.12);
+  box-shadow: 0 0 0 3px rgba(var(--theme-primary-rgb), 0.12);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -216,10 +216,6 @@ const onSheetClosed = () => {
   color: #1d1d1f;
 }
 
-.modern-sheet-safe-bottom {
-  height: env(safe-area-inset-bottom, 12px);
-}
-
 /* 动画 */
 @keyframes iosItemAppear {
   from {

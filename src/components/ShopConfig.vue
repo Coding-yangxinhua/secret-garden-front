@@ -2,7 +2,7 @@
   <div class="config-card shop-config-card apple-card">
     <div class="apple-card-header">
       <div class="shop-title-wrap">
-        <cute-icon name="shop" size="20" color="#ff6767" />
+        <cute-icon name="shop" size="20" color="var(--theme-action-text)" />
         <div>
           <div class="apple-card-title">店铺管理</div>
           <div class="shop-card-subtitle">管理鲜花上架与好友购买规则</div>
@@ -462,6 +462,7 @@
 </template>
 
 <script setup>
+import { gameLabel } from '@/config/gameCatalog'
 import { copyText as copyClipboardText } from '@/utils/clipboard'
 import { computed, ref, watch } from 'vue'
 import { showNotify } from 'vant'
@@ -806,7 +807,7 @@ const currentBuyerName = computed(() =>
   props.currentUser?.nickName || props.currentUser?.userName || '当前游戏账号',
 )
 const currentGameName = computed(() =>
-    ({ 1: '秘密花园', 2: '深海花园', 3: '我的花园世界', 4: '奇幻果园' })[Number(props.currentUser?.gameId)] || '游戏账号',
+  gameLabel(props.currentUser?.gameId, '游戏账号'),
 )
 const formattedInviteExpiry = computed(() => {
   if (!inviteResult.value?.expiresAt) return '—'
@@ -935,7 +936,7 @@ const deleteTradeIn = (index) => {
 }
 
 .trade-section.is-active {
-  border-color: rgba(0, 122, 255, 0.12);
+  border-color: rgba(var(--theme-link-rgb), 0.12);
   background: rgba(255, 255, 255, 0.72);
   box-shadow: 0 8px 24px rgba(37, 45, 70, 0.055);
 }
@@ -1134,8 +1135,8 @@ const deleteTradeIn = (index) => {
   width: 28px;
   height: 28px;
   border-radius: 9px;
-  color: #007aff !important;
-  background: rgba(0, 122, 255, 0.09);
+  color: var(--theme-link) !important;
+  background: rgba(var(--theme-link-rgb), 0.09);
   font-size: 12px !important;
   font-weight: 700 !important;
 }
@@ -1315,7 +1316,7 @@ const deleteTradeIn = (index) => {
 
 .trade-selector:active,
 .trade-add-btn:active {
-  background: rgba(0, 122, 255, 0.14);
+  background: rgba(var(--theme-link-rgb), 0.14);
 }
 
 .trade-delete-btn:active {
@@ -1394,8 +1395,8 @@ const deleteTradeIn = (index) => {
   padding: 0 16px;
   border: 0;
   border-radius: 12px;
-  color: #007aff;
-  background: rgba(0, 122, 255, 0.09);
+  color: var(--theme-link);
+  background: rgba(var(--theme-link-rgb), 0.09);
   font-size: 13px;
   font-weight: 650;
   cursor: pointer;
@@ -1456,8 +1457,8 @@ const deleteTradeIn = (index) => {
   padding: 10px 13px;
   border: 0;
   border-radius: 14px;
-  color: #007aff;
-  background: rgba(0, 122, 255, 0.08);
+  color: var(--theme-link);
+  background: rgba(var(--theme-link-rgb), 0.08);
   text-align: left;
   cursor: pointer;
 }
@@ -1584,7 +1585,7 @@ const deleteTradeIn = (index) => {
 .trade-primary-action {
   margin-top: 18px;
   color: #fff;
-  background: #007aff;
+  background: var(--theme-link);
 }
 
 .trade-primary-action:disabled {
@@ -1594,8 +1595,8 @@ const deleteTradeIn = (index) => {
 
 .trade-secondary-action {
   margin-top: 10px;
-  color: #007aff;
-  background: rgba(0, 122, 255, 0.09);
+  color: var(--theme-link);
+  background: rgba(var(--theme-link-rgb), 0.09);
 }
 
 .trade-secondary-action.is-copied {

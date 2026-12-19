@@ -11,7 +11,14 @@
         :key="option.value"
         class="guild-checkbox-item"
         :class="{ checked: localAccepts.includes(option.value) }"
+        :title="option.describe"
+        role="checkbox"
+        :aria-checked="localAccepts.includes(option.value)"
+        :aria-label="option.describe ? `${option.text}，${option.describe}` : option.text"
+        tabindex="0"
         @click="toggleAccept(option.value)"
+        @keydown.space.prevent="toggleAccept(option.value)"
+        @keydown.enter.prevent="toggleAccept(option.value)"
       >
         <div class="guild-checkbox-box" aria-hidden="true">
           <span v-if="localAccepts.includes(option.value)" class="guild-checkbox-check"></span>

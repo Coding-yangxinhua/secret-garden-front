@@ -215,16 +215,16 @@ watch(
 .own .message-group { align-items: flex-end; }
 .sender-name, .message-group time { padding: 0 4px; color: rgba(60, 60, 67, 0.48); font-size: 10px; }
 .message-bubble { padding: 9px 12px; border-radius: 17px 17px 17px 5px; color: #1d1d1f; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
-.own .message-bubble { border-radius: 17px 17px 5px; color: #fff; background: #ec4899; }
+.own .message-bubble { border-radius: 17px 17px 5px; color: var(--theme-button-text); background: var(--theme-button-background); }
 .status-message { display: flex; max-width: 88%; flex-direction: column; align-items: center; gap: 3px; padding: 7px 11px; border-radius: 11px; color: #6e6e73; background: rgba(142, 142, 147, 0.1); font-size: 11px; line-height: 1.45; text-align: center; }
 .status-message time { opacity: 0.66; font-size: 9px; }
 .reply-composer { display: flex; align-items: flex-end; gap: 8px; padding: 10px 12px; border-top: 0.5px solid rgba(60, 60, 67, 0.16); background: rgba(250, 250, 252, 0.92); backdrop-filter: blur(20px); }
 .reply-composer textarea { min-height: 38px; max-height: 100px; flex: 1; resize: none; padding: 9px 12px; border: 1px solid rgba(60, 60, 67, 0.14); border-radius: 18px; outline: none; color: #1d1d1f; background: #fff; font: inherit; font-size: 14px; line-height: 18px; }
-.reply-composer textarea:focus { border-color: rgba(236, 72, 153, 0.45); }
-.reply-composer button { display: grid; width: 52px; height: 38px; place-items: center; border: 0; border-radius: 19px; color: #fff; background: #ec4899; font-size: 13px; font-weight: 650; }
+.reply-composer textarea:focus { border-color: rgba(var(--theme-primary-rgb), 0.45); }
+.reply-composer button { display: grid; width: 52px; height: 38px; place-items: center; border: 0; border-radius: 19px; color: var(--theme-button-text); background: var(--theme-button-background); font-size: 13px; font-weight: 650; }
 .reply-composer button:disabled { opacity: 0.35; }
 .conversation-state { display: flex; min-height: 260px; align-items: center; justify-content: center; gap: 8px; color: #8e8e93; font-size: 13px; }
-.conversation-state button { border: 0; color: #ec4899; background: transparent; font: inherit; }
+.conversation-state button { border: 0; color: var(--theme-action-text); background: transparent; font: inherit; }
 .modern-sheet-safe-bottom { height: env(safe-area-inset-bottom, 8px); }
 @media (min-width: 768px) { .message-scroll { padding-right: 24px; padding-left: 24px; } }
 </style>

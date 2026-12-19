@@ -8,7 +8,7 @@
           <label class="form-label">兑换码类型</label>
           <select v-model.number="codeForm.subscribeId" class="input">
             <option :value="2">订阅时长</option>
-            <option :value="4">代理 IP 时长</option>
+            <option :value="4">不可暂停时长</option>
           </select>
         </div>
         <div class="form-row">
@@ -113,7 +113,7 @@ import { computed } from 'vue'
 import request from '@/utils/request'
 import { storeToRefs } from 'pinia'
 import { useUserStore } from '@/stores/user'
-import { showNotify, Icon as VanIcon, Loading as VanLoading } from 'vant'
+import { showNotify, Loading as VanLoading } from 'vant'
 
 // ================= 兑换码生成 =================
 const codeForm = reactive({ subscribeId: 2, validUses: 3, count: 1 })

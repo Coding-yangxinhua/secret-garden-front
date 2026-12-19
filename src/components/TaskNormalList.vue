@@ -68,9 +68,9 @@ const toggleStatus = (taskId) => {
 
 <style scoped>
 .accept-type-section { margin-bottom: 12px; }
-.accept-type-wrapper { border: 1px solid #ffd6e7; border-radius: 12px; padding: 10px; background: #fff9fc; }
+.accept-type-wrapper { border: 1px solid var(--theme-tint); border-radius: 12px; padding: 10px; background: var(--theme-tint); }
 .accept-type-container { display: flex; flex-wrap: wrap; gap: 6px; }
-.accept-type-option { padding: 4px 10px; border: 1px solid #f5c2d3; border-radius: 16px; font-size: 13px; cursor: pointer; transition: all 0.2s; background: #fff; }
-.accept-type-option:hover { border-color: #ff85c0; background: #fff0f6; }
-.accept-type-option.selected { border-color: #ff6b9d; background: #ffadd2; color: #fff; font-weight: 500; }
+.accept-type-option { padding: 4px 10px; border: 1px solid var(--theme-tint); border-radius: 16px; font-size: 13px; cursor: pointer; transition: all 0.2s; background: #fff; }
+.accept-type-option:hover { border-color: var(--theme-primary); background: var(--theme-tint); }
+.accept-type-option.selected { border-color: var(--theme-primary); background: var(--theme-primary); color: var(--theme-on-primary); font-weight: 500; }
 </style>

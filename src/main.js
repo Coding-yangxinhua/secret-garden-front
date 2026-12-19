@@ -5,7 +5,9 @@ import './assets/apple-card.css'
 import { createPinia } from 'pinia'
 import { createApp } from 'vue'
 import App from './App.vue'
-import router from './router'
+import router, { configureEntryRoutes } from './router'
+import { initializeEntryContext } from '@/config/entryContext'
+import { loadGameCatalog } from '@/config/gameCatalog'
 
 // 按需引入 Vant 组件（而不是全量引入）
 import {
@@ -131,6 +133,15 @@ app.config.globalProperties.$showNotify = showNotify
 app.config.globalProperties.$showLoadingToast = showLoadingToast
 app.config.globalProperties.$showToast = showToast
 
-app.use(router)
+const startApplication = async () => {
+  const [entry] = await Promise.all([
+    initializeEntryContext(),
+    loadGameCatalog().catch(() => showNotify({ type: 'warning', message: '获取游戏列表失败，暂时显示本地游戏列表，请稍后刷新' })),
+  ])
+  configureEntryRoutes(entry)
+  app.use(router)
+  await router.isReady()
+  app.mount('#app')
+}
 
-app.mount('#app')
+void startApplication()

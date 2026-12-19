@@ -27,7 +27,7 @@
         <div class="title-section">
           <h1 class="main-title">{{ isRegistering ? '注册账号' : '欢迎登录' }}</h1>
           <p class="sub-title">
-            ✨ {{ isRegistering ? '注册一个账号开始使用吧' : '请登录小助手后继续操作' }} ✨
+            {{ isRegistering ? '注册' + brandName + '账号开始使用吧' : '请登录' + brandName + '后继续操作' }}
           </p>
         </div>
 
@@ -50,7 +50,7 @@
             <label class="input-label">账号</label>
             <div class="saved-account-selector" @focusout="handleAccountSelectorBlur">
               <div class="input-wrapper">
-                <cute-icon name="user" size="18" color="#f8a1d1" style="margin-right: 5px" />
+                <cute-icon name="user" size="18" color="var(--login-icon)" style="margin-right: 5px" />
                 <input
                   ref="loginUsernameInput"
                   v-model="loginForm.userName"
@@ -111,7 +111,7 @@
           <div class="input-group">
             <label class="input-label">密码</label>
             <div class="input-wrapper">
-              <cute-icon name="lock" size="18" color="#f8a1d1" style="margin-right: 5px" />
+              <cute-icon name="lock" size="18" color="var(--login-icon)" style="margin-right: 5px" />
               <input
                 v-model="loginForm.password"
                 :type="showPassword ? 'text' : 'password'"
@@ -126,14 +126,14 @@
                   v-if="showPassword"
                   name="eye"
                   size="18"
-                  color="#f8a1d1"
+                  color="var(--login-icon)"
                   style="margin-right: 5px"
                 />
                 <cute-icon
                   v-else
                   name="eye-crossed"
                   size="18"
-                  color="#f8a1d1"
+                  color="var(--login-icon)"
                   style="margin-right: 5px"
                 />
               </button>
@@ -165,7 +165,7 @@
           <div class="input-group">
             <label class="input-label">账号</label>
             <div class="input-wrapper">
-              <cute-icon name="user" size="18" color="#f8a1d1" style="margin-right: 5px" />
+              <cute-icon name="user" size="18" color="var(--login-icon)" style="margin-right: 5px" />
               <input
                 v-model="registerForm.userName"
                 type="text"
@@ -182,7 +182,7 @@
           <div class="input-group">
             <label class="input-label">密码</label>
             <div class="input-wrapper">
-              <cute-icon name="lock" size="18" color="#f8a1d1" style="margin-right: 5px" />
+              <cute-icon name="lock" size="18" color="var(--login-icon)" style="margin-right: 5px" />
               <input
                 v-model="registerForm.password"
                 :type="showPassword ? 'text' : 'password'"
@@ -195,14 +195,14 @@
                   v-if="showPassword"
                   name="eye"
                   size="18"
-                  color="#f8a1d1"
+                  color="var(--login-icon)"
                   style="margin-right: 5px"
                 />
                 <cute-icon
                   v-else
                   name="eye-crossed"
                   size="18"
-                  color="#f8a1d1"
+                  color="var(--login-icon)"
                   style="margin-right: 5px"
                 />
               </button>
@@ -215,7 +215,7 @@
           <div class="input-group">
             <label class="input-label">确认密码</label>
             <div class="input-wrapper">
-              <cute-icon name="lock" size="18" color="#f8a1d1" style="margin-right: 5px" />
+              <cute-icon name="lock" size="18" color="var(--login-icon)" style="margin-right: 5px" />
               <input
                 v-model="registerForm.confirmPassword"
                 :type="showPassword ? 'text' : 'password'"
@@ -236,7 +236,7 @@
               <span v-if="invitedFromLink" class="invite-source-badge">已自动填写</span>
             </label>
             <div class="input-wrapper" :class="{ 'invite-readonly': invitedFromLink }">
-              <cute-icon name="plane" size="18" color="#f8a1d1" style="margin-right: 5px" />
+              <cute-icon name="plane" size="18" color="var(--login-icon)" style="margin-right: 5px" />
               <input
                 v-model="registerForm.inviteCode"
                 type="text"
@@ -258,16 +258,16 @@
           <div class="input-group">
             <label class="input-label">验证码</label>
             <div class="input-wrapper">
-              <cute-icon name="shield" size="18" color="#f8a1d1" style="margin-right: 5px" />
+              <cute-icon name="shield" size="18" color="var(--login-icon)" style="margin-right: 5px" />
               <input
                 style="width: 80%"
                 v-model="registerForm.code"
                 type="text"
-                placeholder="输入右边的小字符"
+                placeholder="输入验证码"
                 class="form-input"
                 @blur="validateCode"
               />
-              <button class="captcha-btn" type="button" @click="generateCaptcha"><img v-if="captchaImage" :src="captchaImage" alt="验证码" /></button>
+              <button class="captcha-btn" type="button" aria-label="刷新验证码" title="点击刷新验证码" @click="generateCaptcha"><img v-if="captchaImage" :src="captchaImage" alt="验证码" /></button>
             </div>
             <div v-if="registerErrors.code" class="error-message">{{ registerErrors.code }}</div>
           </div>
@@ -324,7 +324,7 @@
           <div class="input-group forgot-search-field">
             <label class="input-label forgot-input-label">游戏账号</label>
             <div class="input-wrapper">
-              <cute-icon name="user" size="18" color="#f8a1d1" style="margin-right: 5px" />
+              <cute-icon name="user" size="18" color="var(--login-icon)" style="margin-right: 5px" />
               <input
                 v-model="forgotGameUserName"
                 type="text"
@@ -421,8 +421,10 @@ import { userLogin, userReg, queryBoundSystemUser, getRegisterCaptcha, checkRegi
 import CuteIcon from '@/components/CuteIcon.vue'
 import ModernSheet from '@/components/ModernSheet.vue'
 import RegistrationCredentialModal from '@/components/RegistrationCredentialModal.vue'
+import { entryProfile } from '@/config/entryContext'
 
 const userStore = useUserStore()
+const brandName = computed(() => entryProfile.value.brandName)
 const router = useRouter()
 const route = useRoute()
 
@@ -436,7 +438,6 @@ const showSavedAccounts = ref(false)
 const loginUsernameInput = ref(null)
 const savedAccounts = ref([])
 const selectedSavedUsername = ref('')
-const captchaText = ref('')
 const captchaImage = ref('')
 const captchaId = ref('')
 const showRegistrationSuccess = ref(false)
@@ -879,9 +880,7 @@ onMounted(() => {
 /* 可爱风格主容器 */
 .login-register-container {
   min-height: 100vh;
-  background:
-    linear-gradient(180deg, rgba(254, 246, 249, 0.96) 0%, rgba(242, 242, 247, 0.98) 52%),
-    #f2f2f7;
+  background: var(--login-background);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -952,8 +951,8 @@ onMounted(() => {
   position: absolute;
   border-radius: 50%;
   background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.46), rgba(244, 114, 182, 0.12)),
-    rgba(236, 72, 153, 0.06);
+    linear-gradient(145deg, rgba(255, 255, 255, 0.46), rgba(var(--login-brand-rgb), 0.12)),
+    rgba(var(--login-brand-rgb), 0.06);
   border: 1px solid rgba(255, 255, 255, 0.34);
   filter: blur(0.2px);
   animation: none;
@@ -1026,7 +1025,7 @@ onMounted(() => {
   overflow: visible;
   position: relative;
   box-shadow:
-    0 18px 42px rgba(180, 120, 140, 0.12),
+    0 18px 42px rgba(var(--login-shadow-rgb), 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
   z-index: 2;
   animation: card-pop 0.28s cubic-bezier(0.16, 1, 0.3, 1);
@@ -1118,9 +1117,9 @@ onMounted(() => {
   border-radius: 18px;
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.54), transparent 45%),
-    linear-gradient(135deg, #f472b6, #ec4899);
+    linear-gradient(135deg, var(--login-brand-soft), var(--login-brand));
   box-shadow:
-    0 10px 24px rgba(236, 72, 153, 0.22),
+    0 10px 24px rgba(var(--login-brand-rgb), 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.48);
 }
 
@@ -1229,9 +1228,9 @@ onMounted(() => {
 }
 
 .input-wrapper:focus-within {
-  border-color: #ec4899;
+  border-color: var(--login-link);
   box-shadow:
-    0 0 0 3px rgba(244, 114, 182, 0.12),
+    0 0 0 3px rgba(var(--login-brand-rgb), 0.12),
     0 1px 2px rgba(60, 60, 67, 0.04);
 }
 
@@ -1285,7 +1284,7 @@ onMounted(() => {
   height: 36px;
   padding: 0;
   overflow: hidden;
-  background: #fff3fa;
+  background: var(--login-surface);
   border: 0;
   border-radius: 10px;
   cursor: pointer;
@@ -1325,7 +1324,7 @@ onMounted(() => {
   width: 18px;
   height: 18px;
   background-color: #fff;
-  border: 1.5px solid rgba(244, 114, 182, 0.36);
+  border: 1.5px solid rgba(var(--login-brand-rgb), 0.36);
   border-radius: 6px;
   margin-right: 8px;
   transition:
@@ -1337,13 +1336,13 @@ onMounted(() => {
 }
 
 .custom-checkbox:checked + .checkmark {
-  background-color: #ec4899;
-  border-color: #ec4899;
+  background-color: var(--login-link);
+  border-color: var(--login-link);
 }
 
 .custom-checkbox:checked + .checkmark::after {
   content: '✓';
-  color: white;
+  color: var(--theme-on-primary);
   font-size: 11px;
   font-weight: bold;
 }
@@ -1355,7 +1354,7 @@ onMounted(() => {
 .forgot-link {
   background: none;
   border: none;
-  color: #ec4899;
+  color: var(--login-link);
   font-size: 13px;
   cursor: pointer;
   padding: 6px 8px;
@@ -1367,8 +1366,8 @@ onMounted(() => {
 }
 
 .forgot-link:hover {
-  color: #db2777;
-  background-color: rgba(244, 114, 182, 0.08);
+  color: var(--login-ink);
+  background-color: rgba(var(--login-brand-rgb), 0.08);
 }
 
 .agreement-section {
@@ -1383,13 +1382,13 @@ onMounted(() => {
 }
 
 .link {
-  color: #ec4899;
+  color: var(--login-link);
   cursor: pointer;
   font-weight: 500;
 }
 
 .link:hover {
-  color: #db2777;
+  color: var(--login-ink);
   text-decoration: underline;
 }
 
@@ -1397,8 +1396,8 @@ onMounted(() => {
 .submit-btn {
   width: 100%;
   height: 50px;
-  background: linear-gradient(135deg, #f472b6, #ec4899);
-  color: white;
+  background: linear-gradient(135deg, var(--login-brand-soft), var(--login-brand));
+  color: var(--theme-on-primary);
   border: none;
   border-radius: 13px;
   font-size: 15px;
@@ -1413,7 +1412,7 @@ onMounted(() => {
   justify-content: center;
   margin-top: 6px;
   box-shadow:
-    0 8px 18px rgba(236, 72, 153, 0.22),
+    0 8px 18px rgba(var(--login-brand-rgb), 0.22),
     inset 0 1px 0 rgba(255, 255, 255, 0.36);
   letter-spacing: 0;
 }
@@ -1421,7 +1420,7 @@ onMounted(() => {
 .submit-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow:
-    0 10px 22px rgba(236, 72, 153, 0.28),
+    0 10px 22px rgba(var(--login-brand-rgb), 0.28),
     inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
@@ -1435,7 +1434,7 @@ onMounted(() => {
   width: 18px;
   height: 18px;
   border: 2px solid rgba(255, 255, 255, 0.3);
-  border-top: 2px solid white;
+  border-top: 2px solid currentColor;
   border-radius: 50%;
   animation: spin 1s linear infinite;
 }
@@ -1576,7 +1575,7 @@ onMounted(() => {
 }
 
 .result-header {
-  background: #fdf2f8;
+  background: var(--login-surface);
   padding: 12px 16px;
   display: flex;
   align-items: center;
@@ -1588,7 +1587,7 @@ onMounted(() => {
 }
 
 .result-title {
-  color: #ec4899;
+  color: var(--login-link);
   font-size: 15px;
   font-weight: 600;
   letter-spacing: 0;
@@ -1620,22 +1619,22 @@ onMounted(() => {
   padding: 8px 12px;
   background: white;
   border-radius: 10px;
-  border: 1px solid rgba(249, 168, 212, 0.2);
+  border: 1px solid rgba(var(--login-brand-rgb), 0.2);
 }
 
 .game-account {
-  color: #ec4899;
+  color: var(--login-link);
 }
 
 .system-account {
   color: #8b5cf6;
-  background: linear-gradient(to right, #faf5ff, #fff);
+  background: linear-gradient(to right, var(--login-surface), #fff);
   border-color: rgba(139, 92, 246, 0.2);
 }
 
 .result-divider {
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(248, 161, 209, 0.3), transparent);
+  background: linear-gradient(90deg, transparent, rgba(var(--login-brand-rgb), 0.3), transparent);
   margin: 4px 0;
 }
 
@@ -1647,20 +1646,20 @@ onMounted(() => {
 
 .result-hint {
   font-size: 12px;
-  color: #f472b6;
+  color: var(--login-brand-soft);
   line-height: 1.5;
   display: block;
 }
 
 .result-link {
-  color: #ec4899;
+  color: var(--login-link);
   font-weight: 600;
   cursor: pointer;
   text-decoration: underline;
 }
 
 .result-link:hover {
-  color: #db2777;
+  color: var(--login-ink);
 }
 
 /* 警告型结果卡片 */
@@ -1712,8 +1711,8 @@ onMounted(() => {
 .close-btn {
   width: 100%;
   height: 46px;
-  background: linear-gradient(135deg, #f472b6, #ec4899);
-  color: white;
+  background: linear-gradient(135deg, var(--login-brand-soft), var(--login-brand));
+  color: var(--theme-on-primary);
   border: none;
   border-radius: 13px;
   font-size: 15px;
@@ -1723,14 +1722,14 @@ onMounted(() => {
     box-shadow 0.2s ease,
     transform 0.2s ease;
   box-shadow:
-    0 8px 18px rgba(236, 72, 153, 0.2),
+    0 8px 18px rgba(var(--login-brand-rgb), 0.2),
     inset 0 1px 0 rgba(255, 255, 255, 0.34);
 }
 
 .close-btn:hover {
   transform: translateY(-1px);
   box-shadow:
-    0 10px 22px rgba(236, 72, 153, 0.24),
+    0 10px 22px rgba(var(--login-brand-rgb), 0.24),
     inset 0 1px 0 rgba(255, 255, 255, 0.4);
 }
 
@@ -1795,23 +1794,8 @@ onMounted(() => {
 
 /* Secret Garden entry-card visual pass */
 .login-register-container {
-  --login-brand: #ec4899;
-  --login-brand-soft: #f472b6;
-  --login-brand-pale: #fdf2f8;
-  --login-rose-ink: #7f294e;
-  --login-text: #2b1f27;
-  --login-muted: #8c6f7d;
-  --login-surface: rgba(255, 250, 252, 0.92);
-  --login-field: rgba(255, 255, 255, 0.9);
-  --login-border: rgba(236, 72, 153, 0.16);
-  --login-shadow: 0 22px 60px rgba(190, 95, 132, 0.18);
-
   min-height: 100dvh;
-  background:
-    radial-gradient(circle at 18% 16%, rgba(255, 186, 216, 0.5) 0, transparent 32%),
-    radial-gradient(circle at 82% 20%, rgba(190, 168, 255, 0.24) 0, transparent 26%),
-    radial-gradient(circle at 72% 86%, rgba(255, 224, 191, 0.38) 0, transparent 30%),
-    linear-gradient(165deg, #fff8fb 0%, #fdeff5 42%, #f9edf4 72%, #fff9f1 100%);
+  background: var(--login-background);
   padding: max(20px, env(safe-area-inset-top)) 18px max(20px, env(safe-area-inset-bottom));
   overflow-x: hidden;
 }
@@ -1845,7 +1829,7 @@ onMounted(() => {
   display: block;
   border-radius: 999px;
   background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(255, 196, 220, 0.22)),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.72), rgba(var(--login-tint-rgb), 0.22)),
     rgba(255, 255, 255, 0.2);
   border: 1px solid rgba(255, 255, 255, 0.62);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.9);
@@ -1869,14 +1853,14 @@ onMounted(() => {
 .main-card {
   max-width: 420px;
   background:
-    linear-gradient(155deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 246, 250, 0.92) 54%, rgba(255, 250, 244, 0.9) 100%),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.95) 0%, rgba(var(--login-tint-rgb), 0.92) 54%, rgba(var(--login-tint-rgb), 0.9) 100%),
     var(--login-surface);
   border: 1px solid rgba(255, 255, 255, 0.78);
   border-radius: 30px;
   overflow: hidden;
   box-shadow:
     var(--login-shadow),
-    0 2px 8px rgba(236, 72, 153, 0.08),
+    0 2px 8px rgba(var(--login-brand-rgb), 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
   backdrop-filter: blur(18px) saturate(1.08);
   -webkit-backdrop-filter: blur(18px) saturate(1.08);
@@ -1890,7 +1874,7 @@ onMounted(() => {
   height: 132px;
   pointer-events: none;
   background:
-    radial-gradient(circle at 50% 0, rgba(255, 212, 229, 0.72), transparent 58%),
+    radial-gradient(circle at 50% 0, rgba(var(--login-tint-rgb), 0.72), transparent 58%),
     linear-gradient(180deg, rgba(255, 255, 255, 0.72), transparent);
 }
 
@@ -1899,7 +1883,7 @@ onMounted(() => {
   position: absolute;
   inset: auto 28px 0;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(236, 72, 153, 0.24), transparent);
+  background: linear-gradient(90deg, transparent, rgba(var(--login-brand-rgb), 0.24), transparent);
 }
 
 .top-decoration,
@@ -1932,11 +1916,11 @@ onMounted(() => {
   background:
     radial-gradient(circle at 36% 30%, rgba(255, 255, 255, 0.9) 0 10%, transparent 11%),
     radial-gradient(circle at 64% 66%, rgba(255, 255, 255, 0.5) 0 8%, transparent 9%),
-    linear-gradient(145deg, #ff8ac2 0%, #ec4899 58%, #c02673 100%);
+    linear-gradient(145deg, var(--login-brand-soft) 0%, var(--login-brand) 58%, var(--login-brand-deep) 100%);
   box-shadow:
-    0 14px 30px rgba(236, 72, 153, 0.26),
+    0 14px 30px rgba(var(--login-brand-rgb), 0.26),
     inset 0 1px 0 rgba(255, 255, 255, 0.58),
-    inset 0 -10px 18px rgba(126, 34, 88, 0.12);
+    inset 0 -10px 18px rgba(var(--login-shadow-rgb), 0.12);
 }
 
 .main-title {
@@ -1964,16 +1948,16 @@ onMounted(() => {
   padding: 4px;
   border-radius: 17px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(255, 226, 239, 0.34)),
-    rgba(252, 231, 243, 0.78);
-  border: 1px solid rgba(236, 72, 153, 0.13);
-  box-shadow: inset 0 1px 2px rgba(126, 34, 88, 0.06);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.42), rgba(var(--login-tint-rgb), 0.34)),
+    rgba(var(--login-pale-rgb), 0.78);
+  border: 1px solid rgba(var(--login-brand-rgb), 0.13);
+  box-shadow: inset 0 1px 2px rgba(var(--login-shadow-rgb), 0.06);
 }
 
 .tab-btn {
   height: 38px;
   border-radius: 13px;
-  color: #a56a83;
+  color: var(--login-muted);
   font-size: 14px;
   font-weight: 600;
   transition:
@@ -1982,7 +1966,7 @@ onMounted(() => {
 }
 
 .tab-btn.active {
-  color: var(--login-rose-ink);
+  color: var(--login-ink);
 }
 
 .slider {
@@ -1992,10 +1976,10 @@ onMounted(() => {
   height: 38px;
   border-radius: 13px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(255, 250, 252, 0.9)),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.98), rgba(var(--login-tint-rgb), 0.9)),
     #fff;
   box-shadow:
-    0 7px 18px rgba(190, 95, 132, 0.16),
+    0 7px 18px rgba(var(--login-shadow-rgb), 0.16),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
@@ -2008,7 +1992,7 @@ onMounted(() => {
 }
 
 .input-label {
-  color: var(--login-rose-ink);
+  color: var(--login-ink);
   font-size: 13px;
   font-weight: 650;
   margin-left: 8px;
@@ -2017,21 +2001,21 @@ onMounted(() => {
 .input-wrapper {
   min-height: 52px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 250, 252, 0.92)),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(var(--login-tint-rgb), 0.92)),
     var(--login-field);
-  border: 1px solid rgba(185, 87, 123, 0.2);
+  border: 1px solid rgba(var(--login-border-rgb), 0.2);
   border-radius: 18px;
   padding: 0 15px;
   box-shadow:
-    0 8px 20px rgba(190, 95, 132, 0.08),
+    0 8px 20px rgba(var(--login-shadow-rgb), 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
 .input-wrapper:focus-within {
-  border-color: rgba(236, 72, 153, 0.62);
+  border-color: rgba(var(--login-brand-rgb), 0.62);
   box-shadow:
-    0 0 0 4px rgba(236, 72, 153, 0.12),
-    0 10px 24px rgba(190, 95, 132, 0.12),
+    0 0 0 4px rgba(var(--login-brand-rgb), 0.12),
+    0 10px 24px rgba(var(--login-shadow-rgb), 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.95);
 }
 
@@ -2042,7 +2026,7 @@ onMounted(() => {
 }
 
 .form-input::placeholder {
-  color: #c19baa;
+  color: var(--login-placeholder);
 }
 
 .password-toggle {
@@ -2051,16 +2035,14 @@ onMounted(() => {
 }
 
 .password-toggle:hover {
-  background-color: rgba(236, 72, 153, 0.08);
+  background-color: rgba(var(--login-brand-rgb), 0.08);
 }
 
 .captcha-btn {
   height: 34px;
   border-radius: 12px;
-  background:
-    linear-gradient(145deg, #ff80bb, #ec4899 62%, #d5337f),
-    var(--login-brand);
-  box-shadow: 0 6px 14px rgba(236, 72, 153, 0.18);
+  background: rgb(var(--login-pale-rgb));
+  border: 1px solid var(--login-border);
 }
 
 .options-row {
@@ -2076,25 +2058,25 @@ onMounted(() => {
   width: 19px;
   height: 19px;
   border-radius: 7px;
-  border-color: rgba(185, 87, 123, 0.28);
+  border-color: rgba(var(--login-border-rgb), 0.28);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.92);
 }
 
 .custom-checkbox:checked + .checkmark {
   background:
-    linear-gradient(145deg, #ff80bb, #ec4899),
+    linear-gradient(145deg, var(--login-brand-soft), var(--login-brand)),
     var(--login-brand);
-  border-color: rgba(236, 72, 153, 0.72);
+  border-color: rgba(var(--login-brand-rgb), 0.72);
 }
 
 .forgot-link,
 .link {
-  color: var(--login-brand);
+  color: var(--login-link);
 }
 
 .forgot-link:hover,
 .link:hover {
-  color: #be185d;
+  color: var(--login-ink);
 }
 
 .submit-btn {
@@ -2102,11 +2084,11 @@ onMounted(() => {
   margin-top: 8px;
   border-radius: 18px;
   background:
-    linear-gradient(145deg, #ff86bf 0%, #ec4899 55%, #cf2f7b 100%),
+    linear-gradient(145deg, var(--login-brand-soft) 0%, var(--login-brand) 55%, var(--login-brand-deep) 100%),
     var(--login-brand);
   box-shadow:
-    0 14px 28px rgba(236, 72, 153, 0.28),
-    0 4px 10px rgba(126, 34, 88, 0.1),
+    0 14px 28px rgba(var(--login-brand-rgb), 0.28),
+    0 4px 10px rgba(var(--login-shadow-rgb), 0.1),
     inset 0 1px 0 rgba(255, 255, 255, 0.36);
   font-size: 16px;
 }
@@ -2114,8 +2096,8 @@ onMounted(() => {
 .submit-btn:hover:not(:disabled) {
   transform: translateY(-1px);
   box-shadow:
-    0 18px 34px rgba(236, 72, 153, 0.34),
-    0 5px 12px rgba(126, 34, 88, 0.12),
+    0 18px 34px rgba(var(--login-brand-rgb), 0.34),
+    0 5px 12px rgba(var(--login-shadow-rgb), 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
 
@@ -2131,7 +2113,7 @@ onMounted(() => {
 
 .modal-overlay {
   background:
-    radial-gradient(circle at 50% 38%, rgba(255, 199, 222, 0.22), transparent 36%),
+    radial-gradient(circle at 50% 38%, rgba(var(--login-tint-rgb), 0.22), transparent 36%),
     rgba(57, 35, 45, 0.42);
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
@@ -2139,7 +2121,7 @@ onMounted(() => {
 
 .modal-content {
   background:
-    linear-gradient(155deg, rgba(255, 255, 255, 0.98), rgba(255, 246, 250, 0.96)),
+    linear-gradient(155deg, rgba(255, 255, 255, 0.98), rgba(var(--login-tint-rgb), 0.96)),
     #fff;
   border: 1px solid rgba(255, 255, 255, 0.82);
   border-radius: 26px;
@@ -2157,32 +2139,32 @@ onMounted(() => {
 .account-info,
 .query-result-card {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 250, 252, 0.92)),
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(var(--login-tint-rgb), 0.92)),
     #fff;
-  border-color: rgba(185, 87, 123, 0.16);
-  box-shadow: 0 8px 20px rgba(190, 95, 132, 0.08);
+  border-color: rgba(var(--login-border-rgb), 0.16);
+  box-shadow: 0 8px 20px rgba(var(--login-shadow-rgb), 0.08);
 }
 
 .result-header {
-  background: linear-gradient(180deg, #fff3f8, #fde7f1);
+  background: linear-gradient(180deg, var(--login-surface), var(--login-surface));
 }
 
 .result-title {
-  color: var(--login-rose-ink);
+  color: var(--login-ink);
 }
 
 .result-footer {
-  background: rgba(253, 242, 248, 0.72);
-  border-top-color: rgba(185, 87, 123, 0.14);
+  background: rgba(var(--login-pale-rgb), 0.72);
+  border-top-color: rgba(var(--login-border-rgb), 0.14);
 }
 
 .close-btn {
   border-radius: 16px;
   background:
-    linear-gradient(145deg, #ff86bf, #ec4899 58%, #cf2f7b),
+    linear-gradient(145deg, var(--login-brand-soft), var(--login-brand) 58%, var(--login-brand-deep)),
     var(--login-brand);
   box-shadow:
-    0 12px 24px rgba(236, 72, 153, 0.24),
+    0 12px 24px rgba(var(--login-brand-rgb), 0.24),
     inset 0 1px 0 rgba(255, 255, 255, 0.36);
 }
 
@@ -2197,7 +2179,7 @@ onMounted(() => {
     min-height: auto;
     border-radius: 30px;
     box-shadow:
-      0 20px 46px rgba(190, 95, 132, 0.18),
+      0 20px 46px rgba(var(--login-shadow-rgb), 0.18),
       inset 0 1px 0 rgba(255, 255, 255, 0.9);
     display: block;
   }
@@ -2233,18 +2215,7 @@ onMounted(() => {
 
 /* Modern clarity pass: remove ambiguous badge and reduce mobile blur */
 .login-register-container {
-  --login-brand: #ec4899;
-  --login-brand-soft: #f56aa9;
-  --login-rose-ink: #8f315d;
-  --login-text: #241820;
-  --login-muted: #8a7480;
-  --login-border: rgba(236, 72, 153, 0.14);
-  --login-shadow: 0 18px 46px rgba(205, 112, 148, 0.14);
-
-  background:
-    radial-gradient(circle at 16% 8%, rgba(255, 205, 225, 0.38) 0, transparent 28%),
-    radial-gradient(circle at 86% 18%, rgba(220, 214, 255, 0.2) 0, transparent 24%),
-    linear-gradient(160deg, #fff9fb 0%, #fdeff5 48%, #fff8f0 100%);
+  background: var(--login-background);
 }
 
 .login-register-container::before {
@@ -2260,8 +2231,8 @@ onMounted(() => {
 
 .main-card {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(255, 247, 251, 0.95)),
-    #fffafd;
+    linear-gradient(180deg, rgba(255, 255, 255, 0.97), rgba(var(--login-tint-rgb), 0.95)),
+    var(--login-surface);
   border-color: rgba(255, 255, 255, 0.86);
   box-shadow:
     var(--login-shadow),
@@ -2272,7 +2243,7 @@ onMounted(() => {
 
 .main-card::before {
   height: 96px;
-  background: linear-gradient(180deg, rgba(255, 229, 239, 0.5), transparent);
+  background: linear-gradient(180deg, rgba(var(--login-tint-rgb), 0.5), transparent);
 }
 
 .title-section {
@@ -2293,34 +2264,33 @@ onMounted(() => {
 }
 
 .tabs-wrapper {
-  background: rgba(253, 242, 248, 0.78);
-  border-color: rgba(236, 72, 153, 0.12);
-  box-shadow: inset 0 1px 2px rgba(190, 95, 132, 0.04);
+  background: rgba(var(--login-pale-rgb), 0.78);
+  border-color: rgba(var(--login-brand-rgb), 0.12);
+  box-shadow: inset 0 1px 2px rgba(var(--login-shadow-rgb), 0.04);
 }
 
 .slider {
   box-shadow:
-    0 4px 12px rgba(190, 95, 132, 0.12),
+    0 4px 12px rgba(var(--login-shadow-rgb), 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
 
 .input-wrapper {
   background: #fff;
-  border-color: rgba(185, 87, 123, 0.18);
+  border-color: rgba(var(--login-border-rgb), 0.18);
   box-shadow:
-    0 4px 14px rgba(190, 95, 132, 0.055),
+    0 4px 14px rgba(var(--login-shadow-rgb), 0.055),
     inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
 
 .submit-btn,
 .close-btn {
-  background: linear-gradient(135deg, #fb6dab 0%, #ec4899 100%);
+  background: linear-gradient(135deg, var(--login-brand-soft) 0%, var(--login-brand) 100%);
 }
 
 @media (max-width: 780px) {
   .login-register-container {
-    background:
-      linear-gradient(160deg, #fff8fb 0%, #fdeef5 52%, #fff8f1 100%);
+    background: var(--login-mobile-background);
   }
 
   .login-register-container::before,
@@ -2331,9 +2301,9 @@ onMounted(() => {
   }
 
   .main-card {
-    background: #fffafd;
-    border: 1px solid rgba(236, 72, 153, 0.1);
-    box-shadow: 0 14px 34px rgba(205, 112, 148, 0.16);
+    background: var(--login-surface);
+    border: 1px solid rgba(var(--login-brand-rgb), 0.1);
+    box-shadow: 0 14px 34px rgba(var(--login-shadow-rgb), 0.16);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     transform: translateZ(0);
@@ -2352,7 +2322,7 @@ onMounted(() => {
   }
 
   .input-wrapper {
-    box-shadow: 0 3px 10px rgba(190, 95, 132, 0.06);
+    box-shadow: 0 3px 10px rgba(var(--login-shadow-rgb), 0.06);
   }
 
   .modal-overlay,
@@ -2365,24 +2335,24 @@ onMounted(() => {
 /* Modern checkbox state */
 .checkmark {
   background: rgba(255, 255, 255, 0.86);
-  border: 1.5px solid rgba(143, 49, 93, 0.22);
+  border: 1.5px solid rgba(var(--login-border-rgb), 0.22);
   box-shadow: none;
 }
 
 .custom-checkbox:checked + .checkmark {
-  background: rgba(253, 242, 248, 0.95);
-  border-color: rgba(236, 72, 153, 0.52);
+  background: rgba(var(--login-pale-rgb), 0.95);
+  border-color: rgba(var(--login-brand-rgb), 0.52);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.62);
 }
 
 .custom-checkbox:checked + .checkmark::after {
-  color: var(--login-brand);
+  color: var(--theme-on-primary);
   font-size: 12px;
   font-weight: 700;
 }
 
 .checkbox-group:active .checkmark {
-  background: rgba(253, 242, 248, 0.72);
+  background: rgba(var(--login-pale-rgb), 0.72);
 }
 
 /* Forgot-account iOS sheet */
@@ -2390,7 +2360,7 @@ onMounted(() => {
   align-items: flex-end;
   padding: 16px;
   background:
-    radial-gradient(circle at 50% 100%, rgba(253, 242, 248, 0.22), transparent 32%),
+    radial-gradient(circle at 50% 100%, rgba(var(--login-pale-rgb), 0.22), transparent 32%),
     rgba(35, 28, 33, 0.42);
 }
 
@@ -2461,9 +2431,9 @@ onMounted(() => {
 
 .forgot-search-field .input-wrapper:focus-within {
   background: #fff;
-  border-color: rgba(236, 72, 153, 0.5);
+  border-color: rgba(var(--login-brand-rgb), 0.5);
   box-shadow:
-    0 0 0 4px rgba(236, 72, 153, 0.1),
+    0 0 0 4px rgba(var(--login-brand-rgb), 0.1),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
@@ -2631,7 +2601,7 @@ onMounted(() => {
 }
 
 .forgot-sheet .result-link {
-  color: var(--login-brand);
+  color: var(--login-link);
   text-decoration: none;
 }
 
@@ -2845,19 +2815,19 @@ onMounted(() => {
   margin-left: 6px;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(255, 103, 143, 0.1);
-  color: #e95f91;
+  background: rgba(var(--login-brand-rgb), 0.1);
+  color: var(--login-ink);
   font-size: 11px;
   font-weight: 650;
 }
 
 .input-wrapper.invite-readonly {
-  background: #fff7fa;
-  border-color: rgba(233, 95, 145, 0.18);
+  background: var(--login-surface);
+  border-color: rgba(var(--login-brand-rgb), 0.18);
 }
 
 .invite-readonly .form-input {
-  color: #b33e6c;
+  color: var(--login-ink);
   font-weight: 700;
   letter-spacing: 0.08em;
 }
@@ -2946,7 +2916,7 @@ onMounted(() => {
 }
 
 .saved-account-name {
-  color: #241820;
+  color: var(--login-text);
   font-size: 14px;
   font-weight: 650;
 }
@@ -2960,7 +2930,7 @@ onMounted(() => {
   grid-column: 2;
   grid-row: 1 / 3;
   align-self: center;
-  color: var(--login-brand);
+  color: var(--login-link);
 }
 
 .saved-account-delete {

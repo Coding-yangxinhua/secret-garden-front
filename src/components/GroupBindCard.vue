@@ -314,7 +314,7 @@
         </div>
       </div>
       <div v-else class="pending-panel">
-        <van-loading size="22" color="#007aff" />
+        <van-loading size="22" color="var(--theme-link)" />
         <strong>{{ statusTitle }}</strong>
         <p>{{ order.lastError || '系统会自动继续处理，无需重复下单' }}</p>
       </div>
@@ -745,8 +745,8 @@ defineExpose({ loadCatalog })
 
 <style scoped>
 .checkout-card {
-  --action: #0a7cff;
-  --action-soft: #eaf3ff;
+  --action: var(--theme-link);
+  --action-soft: rgba(var(--theme-link-rgb), 0.08);
   --text: #18181b;
   --secondary: #71717a;
   --tertiary: #a1a1aa;
@@ -781,7 +781,7 @@ defineExpose({ loadCatalog })
 .plans { display: grid; gap: 8px; margin-bottom: 16px; }
 .plan { display: grid; grid-template-columns: minmax(0, 1fr) auto 22px; align-items: center; gap: 11px; width: 100%; min-height: 70px; padding: 11px 12px 11px 14px; border: 1px solid transparent; border-radius: 10px; color: var(--text); text-align: left; background: var(--surface); transition: transform 140ms var(--ease-out), background-color 180ms ease, border-color 180ms ease; }
 .plan:active { transform: scale(.97); }
-.plan.selected { border-color: rgba(10, 124, 255, .22); background: var(--action-soft); }
+.plan.selected { border-color: rgba(var(--theme-link-rgb), .22); background: var(--action-soft); }
 .plan-copy, .plan-offer { display: flex; min-width: 0; flex-direction: column; }
 .plan-copy { gap: 5px; }
 .plan-title { overflow: hidden; font-size: 16px; font-weight: 650; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
@@ -799,7 +799,7 @@ defineExpose({ loadCatalog })
 .channel-list { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .channel-option { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 5px 10px 5px 7px; border: 1px solid transparent; border-radius: 8px; color: #52525b; background: var(--surface); font-size: 13px; transition: transform 140ms var(--ease-out), background-color 180ms ease, border-color 180ms ease; }
 .channel-option:active { transform: scale(.97); }
-.channel-option.selected { border-color: rgba(10, 124, 255, .2); color: var(--action); background: var(--action-soft); }
+.channel-option.selected { border-color: rgba(var(--theme-link-rgb), .2); color: var(--action); background: var(--action-soft); }
 .channel-mark { position: relative; display: grid; place-items: center; width: 22px; height: 22px; overflow: hidden; border-radius: 6px; color: #fff; font-size: 11px; font-weight: 700; line-height: 1; }
 .channel-mark.wechat { background: #07c160; }
 .channel-mark.alipay { background: #1677ff; }

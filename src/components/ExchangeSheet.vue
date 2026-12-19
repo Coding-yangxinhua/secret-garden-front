@@ -5,7 +5,7 @@
       <!-- Hero 区域 -->
       <div class="ec-hero">
         <div class="ec-hero-icon">
-          <app-icon name="coupon-o" size="28" color="#ff6767" />
+          <app-icon name="coupon-o" size="28" color="var(--theme-action-text)" />
         </div>
         <p class="ec-hero-desc">输入兑换码领取奖励</p>
       </div>
@@ -24,7 +24,7 @@
             @blur="getUserNameByOpenId"
           >
             <template #right-icon>
-              <van-loading v-if="isGettingName" size="14px" color="#ff6767" />
+              <van-loading v-if="isGettingName" size="14px" color="var(--theme-action-text)" />
             </template>
           </van-field>
         </div>
@@ -46,7 +46,7 @@
       <div class="ec-user-feedback" v-if="userName !== '' && openId !== ''">
         <app-icon
           :name="userName !== '用户不存在！' ? 'success' : 'cross'"
-          :color="userName !== '用户不存在！' ? '#ff6767' : '#ff3b30'"
+          :color="userName !== '用户不存在！' ? 'var(--theme-action-text)' : '#ff3b30'"
           size="14"
         />
         <span :class="{ 'ec-user-error': userName === '用户不存在！' }">
@@ -136,7 +136,7 @@ const getUserNameByOpenId = async () => {
     } else {
       userName.value = '用户不存在！'
     }
-  } catch (error) {
+  } catch {
     userName.value = ''
     showToast('用户信息获取失败，请重试')
   } finally {
@@ -181,7 +181,7 @@ const handleExchange = async () => {
     } else {
       showToast(res.remark)
     }
-  } catch (error) {
+  } catch {
     showToast('网络异常，请稍后再试')
   } finally {
     isLoading.value = false
@@ -205,7 +205,7 @@ defineExpose({ openSheet })
   width: 56px;
   height: 56px;
   border-radius: 28px;
-  background: rgba(255, 103, 103, 0.06);
+  background: rgba(var(--theme-primary-rgb), 0.06);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -305,17 +305,17 @@ defineExpose({ openSheet })
 .ec-btn:disabled { background: #e0e0e0; color: #fff; cursor: not-allowed; transform: none; opacity: 1; box-shadow: none; }
 
 .ec-btn-primary {
-  background: linear-gradient(135deg, #ff6767 0%, #ff8a8a 100%);
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(255, 103, 103, 0.25);
+  background: var(--theme-button-background);
+  color: var(--theme-button-text);
+  box-shadow: 0 4px 14px rgba(var(--theme-primary-rgb), 0.25);
 }
 
 .ec-btn-ghost {
   background: transparent;
-  color: #ff6767;
-  border: 1px solid rgba(255, 103, 103, 0.15);
+  color: var(--theme-action-text);
+  border: 1px solid rgba(var(--theme-primary-rgb), 0.15);
 }
-.ec-btn-ghost:active { background: rgba(255, 103, 103, 0.04); }
+.ec-btn-ghost:active { background: rgba(var(--theme-primary-rgb), 0.04); }
 
 /* ---- 加载圈 ---- */
 .ec-spinner {
@@ -329,28 +329,24 @@ defineExpose({ openSheet })
 }
 @keyframes ec-spin { to { transform: rotate(360deg); } }
 
-.modern-sheet-safe-bottom {
-  height: env(safe-area-inset-bottom, 12px);
-}
-
 /* ---- 暗色模式 ---- */
 @media (prefers-color-scheme: dark) {
-  .ec-group {
+  :root:not([data-theme="amber"]) .ec-group {
     background: rgba(30, 30, 35, 0.72);
     backdrop-filter: blur(24px) saturate(1.4);
     -webkit-backdrop-filter: blur(24px) saturate(1.4);
     border-color: rgba(255, 255, 255, 0.08);
   }
-  .ec-row + .ec-row,
-  .ec-divider { border-top-color: rgba(255, 255, 255, 0.06); }
-  .ec-row-label { color: #f2f2f7; }
-  .ec-field {
+  :root:not([data-theme="amber"]) .ec-row + .ec-row,
+  :root:not([data-theme="amber"]) .ec-divider { border-top-color: rgba(255, 255, 255, 0.06); }
+  :root:not([data-theme="amber"]) .ec-row-label { color: #f2f2f7; }
+  :root:not([data-theme="amber"]) .ec-field {
     --van-field-input-color: #f2f2f7;
     --van-field-placeholder-color: #636366;
   }
-  .ec-btn-primary {
-    background: linear-gradient(135deg, #ff6767 0%, #e85a5a 100%);
-    box-shadow: 0 4px 14px rgba(255, 103, 103, 0.15);
+  :root:not([data-theme="amber"]) .ec-btn-primary {
+    background: linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-primary) 100%);
+    box-shadow: 0 4px 14px rgba(var(--theme-primary-rgb), 0.15);
   }
 }
 </style>

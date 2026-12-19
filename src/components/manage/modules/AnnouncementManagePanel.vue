@@ -21,10 +21,7 @@
           <label class="manage-label" for="announcement-game">展示范围</label>
           <select id="announcement-game" v-model="form.gameId" class="manage-input">
             <option :value="null">全部游戏</option>
-            <option :value="1">秘密花园</option>
-            <option :value="2">深海花园</option>
-            <option :value="3">我的花园世界</option>
-            <option :value="4">奇幻果园</option>
+            <option v-for="game in games" :key="game.id" :value="game.id">{{ game.name }}</option>
           </select>
         </div>
         <label class="announcement-toggle">
@@ -104,6 +101,7 @@
 </template>
 
 <script setup>
+import { GAME_CATALOG as games, gameLabel as catalogGameLabel } from '@/config/gameCatalog'
 import { onMounted, ref } from 'vue'
 import { showNotify } from 'vant'
 import request from '@/utils/request'
@@ -114,7 +112,7 @@ const form = ref({ title: '', content: '', gameId: null, forceRefresh: false })
 const records = ref([])
 const publishing = ref(false)
 
-const gameLabel = (gameId) => ({ 1: '秘密花园', 2: '深海花园', 3: '我的花园世界', 4: '奇幻果园' })[gameId] || '全部游戏'
+const gameLabel = (gameId) => gameId == null ? '全部游戏' : catalogGameLabel(gameId, `游戏 ${gameId}`)
 const messageOf = (res, fallback) => res?.remark || res?.msg || res?.message || fallback
 
 const refresh = async () => {

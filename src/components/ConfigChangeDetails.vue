@@ -75,7 +75,7 @@ const summaryLines = (change) =>
 
 <style scoped>
 .audit-change-groups {
-  --audit-change-accent: var(--config-audit-accent, #ff6767);
+  --audit-change-accent: var(--config-audit-accent, var(--theme-primary));
   display: flex;
   flex-direction: column;
   gap: 18px;

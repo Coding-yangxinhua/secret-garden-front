@@ -460,17 +460,17 @@ onMounted(async () => {
 .back-icon {
   cursor: pointer;
   padding: 6px;
-  color: var(--apple-text-link, #007aff);
+  color: var(--apple-text-link, var(--theme-link));
   border-radius: 50%;
   transition: background 0.15s;
 }
 .back-icon:active {
-  background: rgba(0, 122, 255, 0.08);
+  background: rgba(var(--theme-link-rgb), 0.08);
 }
 .header-switch-btn {
   font-size: 15px;
   font-weight: 500;
-  color: var(--apple-text-link, #007aff);
+  color: var(--apple-text-link, var(--theme-link));
   background: transparent;
   border: none;
   padding: 6px 14px;
@@ -480,10 +480,10 @@ onMounted(async () => {
   -webkit-tap-highlight-color: transparent;
 }
 .header-switch-btn:active {
-  background: rgba(0, 122, 255, 0.08);
+  background: rgba(var(--theme-link-rgb), 0.08);
 }
 .header-switch-btn.active {
-  background: var(--apple-text-link, #007aff);
+  background: var(--apple-text-link, var(--theme-link));
   color: #fff;
 }
 
@@ -541,7 +541,7 @@ onMounted(async () => {
 }
 .feedback-textarea:focus {
   outline: none;
-  border-color: var(--apple-text-link, #007aff);
+  border-color: var(--apple-text-link, var(--theme-link));
   background: rgba(255, 255, 255, 0.9);
 }
 .feedback-textarea::placeholder {
@@ -589,7 +589,7 @@ onMounted(async () => {
   transition: border-color 0.2s;
 }
 .feature-search-box:focus-within {
-  border-color: var(--apple-text-link, #007aff);
+  border-color: var(--apple-text-link, var(--theme-link));
   background: rgba(255, 255, 255, 0.9);
 }
 .feature-search-input {
@@ -662,10 +662,10 @@ onMounted(async () => {
   transform: scale(0.96);
 }
 .feature-chip--selected {
-  background: var(--apple-text-link, #007aff);
-  border-color: var(--apple-text-link, #007aff);
+  background: var(--apple-text-link, var(--theme-link));
+  border-color: var(--apple-text-link, var(--theme-link));
   color: #fff;
-  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.2);
+  box-shadow: 0 2px 8px rgba(var(--theme-link-rgb), 0.2);
 }
 .feature-chip--disabled {
   opacity: 0.55;
@@ -704,7 +704,7 @@ onMounted(async () => {
   justify-content: center;
   width: 100%;
   padding: 14px;
-  background: var(--apple-text-link, #007aff);
+  background: var(--apple-text-link, var(--theme-link));
   color: #fff;
   border: none;
   border-radius: 14px;
@@ -712,7 +712,7 @@ onMounted(async () => {
   font-weight: 590;
   cursor: pointer;
   transition: all 0.2s;
-  box-shadow: 0 4px 14px rgba(0, 122, 255, 0.25);
+  box-shadow: 0 4px 14px rgba(var(--theme-link-rgb), 0.25);
   font-family:
     -apple-system, 'PingFang SC', 'SF Pro Text', 'Helvetica Neue', 'Noto Sans CJK SC', system-ui,
     sans-serif;
@@ -721,7 +721,7 @@ onMounted(async () => {
 }
 .apple-submit-btn:active:not(:disabled) {
   transform: scale(0.97);
-  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.15);
+  box-shadow: 0 2px 8px rgba(var(--theme-link-rgb), 0.15);
 }
 .apple-submit-btn:disabled {
   opacity: 0.4;
@@ -806,8 +806,8 @@ onMounted(async () => {
   letter-spacing: 0.2px;
 }
 .badge-suggest {
-  background: rgba(0, 122, 255, 0.08);
-  color: var(--apple-text-link, #007aff);
+  background: rgba(var(--theme-link-rgb), 0.08);
+  color: var(--apple-text-link, var(--theme-link));
 }
 .badge-bug {
   background: rgba(255, 59, 48, 0.08);
@@ -986,7 +986,7 @@ onMounted(async () => {
   place-items: center;
   border: 0;
   border-radius: 18px;
-  color: #007aff;
+  color: var(--theme-link);
   background: transparent;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -994,7 +994,7 @@ onMounted(async () => {
 
 .back-button:active {
   transform: scale(0.92);
-  background: rgba(0, 122, 255, 0.08);
+  background: rgba(var(--theme-link-rgb), 0.08);
 }
 
 .new-feedback-btn {
@@ -1006,8 +1006,8 @@ onMounted(async () => {
   border: 0;
   border-radius: 10px;
   color: #fff;
-  background: #007aff;
-  box-shadow: 0 2px 8px rgba(0, 122, 255, 0.2);
+  background: var(--theme-link);
+  box-shadow: 0 2px 8px rgba(var(--theme-link-rgb), 0.2);
   font: inherit;
   font-size: 13px;
   font-weight: 650;
@@ -1202,7 +1202,7 @@ onMounted(async () => {
   border: 0;
   border-radius: 10px;
   color: #fff;
-  background: #007aff;
+  background: var(--theme-link);
   font: inherit;
   font-size: 13px;
   font-weight: 650;

@@ -458,7 +458,7 @@ onUnmounted(() => {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: #dccec7;
+  background: var(--theme-dot);
   cursor: pointer;
   transition:
     width 220ms ease,
@@ -469,16 +469,16 @@ onUnmounted(() => {
 .swipe-dot.active {
   width: 18px;
   border-radius: 3px;
-  background: linear-gradient(90deg, #c08ca8, #d4a0b8);
-  box-shadow: 0 1px 4px rgba(180, 120, 140, 0.3);
+  background: linear-gradient(90deg, var(--theme-accent), var(--theme-accent-end));
+  box-shadow: 0 1px 4px rgba(var(--theme-accent-rgb), 0.3);
 }
 
 .swipe-dot:hover {
-  background: #c4a8b4;
+  background: var(--theme-dot-hover);
 }
 
 .swipe-dot.active:hover {
-  background: linear-gradient(90deg, #c08ca8, #d4a0b8);
+  background: linear-gradient(90deg, var(--theme-accent), var(--theme-accent-end));
 }
 
 @media (prefers-reduced-motion: reduce) {

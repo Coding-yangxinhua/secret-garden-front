@@ -1,7 +1,7 @@
 <template>
   <div class="exchange-code-card apple-card">
     <div class="apple-card-header">
-      <cute-icon name="gift-voucher" size="20" color="#ff6767" />
+      <cute-icon name="gift-voucher" size="20" color="var(--theme-action-text)" />
       <span class="apple-card-title">兑换码功能</span>
     </div>
     <div class="apple-card-content">
@@ -186,8 +186,8 @@ onMounted(() => {
   border-radius: 8px;
   font-size: 13px;
   font-weight: 500;
-  color: #fff;
-  background: #ff6767;
+  color: var(--theme-button-text);
+  background: var(--theme-button-background);
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.25, 0.1, 0.25, 1);
   font-family:
@@ -196,7 +196,7 @@ onMounted(() => {
   white-space: nowrap;
   outline: none;
   -webkit-tap-highlight-color: transparent;
-  box-shadow: 0 2px 8px rgba(255, 103, 103, 0.25);
+  box-shadow: 0 2px 8px rgba(var(--theme-primary-rgb), 0.25);
 }
 
 .exchange-code-btn:active {

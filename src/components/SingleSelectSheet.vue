@@ -38,7 +38,7 @@
         >
           <span class="single-sheet-item-text">{{ opt.text }}</span>
           <span v-if="localValue === opt.value" class="single-sheet-item-check">
-            <app-icon name="success" size="16" color="#007AFF" />
+            <app-icon name="success" size="16" color="var(--theme-link)" />
           </span>
         </button>
       </div>
@@ -109,7 +109,7 @@ const onSelect = (opt) => {
 
 /* ---------- Sheet 容器 ---------- */
 .single-sheet {
-  --sheet-bg: rgba(250, 249, 251, 0.88);
+  --sheet-bg: var(--theme-sheet-bg);
   background: var(--sheet-bg);
   backdrop-filter: blur(48px) saturate(1.6);
   -webkit-backdrop-filter: blur(48px) saturate(1.6);
@@ -142,7 +142,7 @@ const onSelect = (opt) => {
 .single-sheet-title {
   font-size: 16px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--theme-text);
   letter-spacing: 0.2px;
   font-family:
     -apple-system, 'PingFang SC', 'SF Pro Text', 'Helvetica Neue', 'Noto Sans CJK SC', system-ui,
@@ -200,14 +200,14 @@ const onSelect = (opt) => {
 }
 
 .single-sheet-item.is-selected {
-  background: rgba(0, 122, 255, 0.06);
+  background: rgba(var(--theme-link-rgb), 0.06);
 }
 
 .single-sheet-item-text {
   flex: 1;
   font-size: 15px;
   font-weight: 500;
-  color: #1d1d1f;
+  color: var(--theme-text);
   line-height: 1.4;
   font-family:
     -apple-system, 'PingFang SC', 'SF Pro Text', 'Helvetica Neue', 'Noto Sans CJK SC', system-ui,
@@ -215,7 +215,7 @@ const onSelect = (opt) => {
 }
 
 .single-sheet-item.is-selected .single-sheet-item-text {
-  color: #007aff;
+  color: var(--theme-link);
   font-weight: 600;
 }
 

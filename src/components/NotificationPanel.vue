@@ -437,7 +437,7 @@ onUpdated(observePreviews)
 }
 
 .notification-shell {
-  --notification-accent: #ec4899;
+  --notification-accent: var(--theme-primary);
   display: flex;
   flex-direction: column;
   flex: 1;
@@ -566,11 +566,11 @@ onUpdated(observePreviews)
 }
 
 .notification-item.unread {
-  background: #fff7fb;
+  background: var(--theme-tint);
 }
 
 .notification-item.expanded {
-  background: #fffafd;
+  background: var(--theme-tint);
 }
 
 .notification-summary {
@@ -600,7 +600,7 @@ onUpdated(observePreviews)
   height: 7px;
   border-radius: 50%;
   background: var(--notification-accent);
-  box-shadow: 0 0 0 3px rgba(236, 72, 153, 0.1);
+  box-shadow: 0 0 0 3px rgba(var(--theme-primary-rgb), 0.1);
 }
 
 .message-copy {

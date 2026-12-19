@@ -22,7 +22,7 @@
                 @click="editAccount(index)"
               >
                 <div class="abs-row-icon">
-                  <app-icon name="apps-o" size="18" color="#ff6767" />
+                  <app-icon name="apps-o" size="18" color="var(--login-link)" />
                 </div>
                 <div class="abs-row-body">
                   <span class="abs-row-title">{{ account.nickName || account.userName }}</span>
@@ -36,7 +36,7 @@
 
             <!-- 折叠摘要 -->
             <div class="abs-summary" v-if="!showAccountsList">
-              <app-icon name="checkmark-circle" size="16" color="#ff6767" />
+              <app-icon name="checkmark-circle" size="16" color="var(--login-link)" />
               <span>已绑定 {{ boundAccounts.length }} 个账号</span>
             </div>
           </div>
@@ -45,14 +45,14 @@
         <!-- 空状态 -->
         <div class="abs-empty" v-else>
           <div class="abs-empty-icon">
-            <app-icon name="user-o" size="28" color="#ff6767" />
+            <app-icon name="user-o" size="28" color="var(--login-link)" />
           </div>
           <p class="abs-empty-title">暂无绑定账号</p>
           <p class="abs-empty-desc">点击下方按钮添加游戏账号</p>
         </div>
 
         <!-- 添加按钮 -->
-        <button class="abs-btn abs-btn-primary" @click="switchToBindForm">
+        <button class="abs-btn abs-btn-primary" :disabled="!bindableGameOptions.length" @click="switchToBindForm">
           <app-icon name="plus" size="16" />
           添加新账号
         </button>
@@ -75,7 +75,7 @@
               <button v-for="account in receivableAccounts" :key="account.userId" type="button" class="abs-transfer-target-option" :class="{ 'is-selected': String(account.userId) === String(transferTargetId) }" @click="selectTransferTarget(account)">
                 <span>{{ account.nickName || account.userName }}</span>
                 <small>{{ account.userName }}</small>
-                <app-icon v-if="String(account.userId) === String(transferTargetId)" name="check" size="16" color="#e85d67" />
+                <app-icon v-if="String(account.userId) === String(transferTargetId)" name="check" size="16" color="var(--login-link)" />
               </button>
             </div>
             <div v-if="!transferLoading && !receivableAccounts.length" class="abs-transfer-empty">暂无可接收时长的账号</div>
@@ -133,15 +133,35 @@
             @click="selectAuthType(option.value)">{{ option.text }}</button>
         </div>
         <div class="abs-group">
-          <button class="abs-row abs-choice-row" type="button" @click="showGamePicker = true">
-            <span class="abs-row-label-fixed">游戏</span>
-            <span class="abs-choice-value">{{ selectedGameName }}</span>
-            <app-icon name="arrow" size="14" color="#c7c7cc" />
-          </button>
+          <SingleSelectField
+            v-model:show="showGamePicker"
+            :model-value="form.gameId"
+            label="游戏"
+            :options="bindableGameOptions"
+            @update:model-value="selectGame"
+          />
           <div v-if="editingIndex !== null && currentAccountLabel" class="abs-current-account">
             <span class="abs-current-account-label">账号</span>
             <span class="abs-current-account-name">{{ currentAccountLabel }}</span>
           </div>
+          <template v-if="isAppQrSelected && editingIndex === null">
+            <div class="abs-divider"></div>
+            <SingleSelectField
+              v-model:show="showProviderPicker"
+              v-model="form.provider"
+              label="授权渠道"
+              :options="providerOptions"
+              @update:model-value="resetQrSelection"
+            />
+            <div class="abs-divider"></div>
+            <SingleSelectField
+              v-model:show="showOsPicker"
+              v-model="form.osType"
+              label="游戏系统"
+              :options="osOptions"
+              @update:model-value="resetQrSelection"
+            />
+          </template>
           <template v-if="isPhoneBindingSelected">
             <div class="abs-divider"></div>
             <div class="abs-row">
@@ -160,11 +180,16 @@
                 </template>
               </van-field>
             </div>
-            <button v-if="phone.accounts.length" type="button" class="abs-row abs-choice-row" @click="showPhoneAccountPicker = true">
-              <span class="abs-row-label-fixed">账号</span>
-              <span class="abs-choice-value">{{ selectedPhoneAccountName }}</span>
-              <app-icon name="arrow" size="14" />
-            </button>
+            <SingleSelectField
+              v-if="phone.accounts.length"
+              v-model:show="showPhoneAccountPicker"
+              :model-value="phone.candidateId"
+              label="账号"
+              title="选择要绑定的账号"
+              placeholder="请选择账号"
+              :options="phoneAccountOptions"
+              @update:model-value="selectPhoneAccount"
+            />
           </template>
           <template v-else-if="form.authType === 'ACCOUNT_PASSWORD'">
           <div class="abs-divider"></div>
@@ -192,21 +217,26 @@
           </div>
           </template>
           <div v-if="serverOptions.length" class="abs-divider"></div>
-          <button v-if="serverOptions.length" class="abs-row abs-choice-row" type="button" @click="showServerPicker = true">
-            <span class="abs-row-label-fixed">区服</span>
-            <span class="abs-choice-value">{{ selectedServerName }}</span>
-            <app-icon name="arrow" size="14" color="#c7c7cc" />
-          </button>
-          <p v-if="serverOptions.length" class="abs-server-hint">检测到多个历史区服，请手动选择区服信息</p>
+          <SingleSelectField
+            v-if="serverOptions.length"
+            v-model:show="showServerPicker"
+            v-model="form.serverId"
+            label="区服"
+            :title="isAppQrSelected ? '选择区服角色' : '选择区服'"
+            placeholder="请选择区服"
+            :options="serverPickerOptions"
+          />
+          <p v-if="serverOptions.length && !form.serverId" class="abs-server-hint">
+            {{ isAppQrSelected ? '请选择要绑定的区服角色' : '请选择区服信息' }}
+          </p>
         </div>
 
-        <div v-if="isQrBindingSelected" class="abs-qr-card">
-          <p v-if="qrStatus !== 'QR_READY'" class="abs-qr-status">{{ qrStatus || '需要微信扫码授权小程序' }}</p>
+        <div v-if="isQrBindingSelected && (qrLoading || qrSessionId || qrStatus) && qrStatus !== 'ROLE_SELECTION_REQUIRED'" class="abs-qr-card">
+          <p v-if="qrStatus !== 'QR_READY'" class="abs-qr-status">{{ qrStatusText }}</p>
           <div v-if="qrStatus === 'QR_READY' && qrImageUrl" class="abs-qr-frame">
-            <img :src="qrImageUrl" alt="秘密花园微信小程序授权二维码" class="abs-qr-image" />
+            <img :src="qrImageUrl" :alt="qrInstruction" class="abs-qr-image" />
           </div>
-          <p v-if="qrStatus === 'QR_READY' && qrImageUrl" class="abs-qr-instruction">需要微信扫码授权小程序</p>
-          <p v-if="qrStatusMessage || (qrStatus && qrStatus !== 'QR_READY')" class="abs-empty-desc">{{ qrStatusMessage || qrStatusText }}</p>
+          <p v-if="qrStatus === 'QR_READY' && qrImageUrl" class="abs-qr-instruction">{{ qrInstruction }}</p>
           <p v-if="qrExpiresAt" class="abs-qr-expiry">二维码有效期至 {{ qrExpiresAt }}</p>
         </div>
 
@@ -217,7 +247,7 @@
 
         <div v-else-if="editingIndex !== null" class="abs-sub-actions">
           <button v-if="form.authType === 'ACCOUNT_PASSWORD' || isQrBindingSelected" class="abs-btn abs-btn-outline" :disabled="refreshing" @click="refreshCurrentAccount">
-            <span v-if="refreshing" class="abs-spinner abs-spinner-pink"></span>
+            <span v-if="refreshing" class="abs-spinner abs-spinner-accent"></span>
             <span v-else>刷新账号</span>
           </button>
           <button class="abs-btn abs-btn-danger" @click="unbindCurrentAccount">解绑账号</button>
@@ -232,6 +262,11 @@
           <span v-if="isBinding" class="abs-spinner"></span>
           <span v-else-if="isPhoneBindingSelected && !phone.accounts.length">验证手机号</span>
           <span v-else>{{ editingIndex !== null ? '保存修改' : '立即绑定' }}</span>
+        </button>
+        <button v-else-if="qrStatus === 'ROLE_SELECTION_REQUIRED'" class="abs-btn abs-btn-primary"
+          :disabled="!qrCanSubmitRole || isBinding" @click="handleBind">
+          <span v-if="isBinding" class="abs-spinner"></span>
+          <span v-else>绑定所选角色</span>
         </button>
         <button
           v-else-if="isQrBindingSelected"
@@ -250,22 +285,6 @@
     <div class="modern-sheet-safe-bottom"></div>
   </ModernSheet>
 
-  <SingleSelectSheet
-    v-model="showGamePicker"
-    title="选择游戏"
-    :options="gameOptions"
-    :current-value="form.gameId"
-    @update:current-value="selectGame"
-  />
-  <SingleSelectSheet
-    v-model="showServerPicker"
-    title="选择区服"
-    :options="serverPickerOptions"
-    :current-value="form.serverId"
-    @update:current-value="selectServer"
-  />
-  <SingleSelectSheet v-model="showPhoneAccountPicker" title="选择要绑定的账号" :options="phoneAccountOptions"
-    :current-value="phone.candidateId" @update:current-value="selectPhoneAccount" />
 
 </template>
 
@@ -273,11 +292,12 @@
 import { ref, computed, reactive, watch, onUnmounted } from 'vue'
 import { showToast, showConfirmDialog, showDialog } from 'vant'
 import ModernSheet from './ModernSheet.vue'
-import SingleSelectSheet from './SingleSelectSheet.vue'
+import SingleSelectField from './SingleSelectField.vue'
 import request from '@/utils/request'
 import { unbindGameAccount } from '@/utils/accountUnbind'
 import { OVERLAY_LAYER } from '@/utils/overlayLayers'
 import { gameOptions as getGameOptions, gameLabel } from '@/config/gameCatalog'
+import { entryProfile } from '@/config/entryContext'
 
 const props = defineProps({
   transferOnly: { type: Boolean, default: false },
@@ -296,6 +316,8 @@ const editingIndex = ref(null)
 const boundAccounts = ref([])
 const showGamePicker = ref(false)
 const showServerPicker = ref(false)
+const showProviderPicker = ref(false)
+const showOsPicker = ref(false)
 const qrSessionId = ref('')
 const qrImageUrl = ref('')
 const qrExpiresAt = ref('')
@@ -312,7 +334,7 @@ const transferSourceIds = ref([])
 const transferSubmitting = ref(false)
 let qrTimer = null
 
-const gameOptions = reactive(getGameOptions((game) => [1, 2, 3, 4].includes(game.id))
+const gameOptions = reactive(getGameOptions()
   .map((game) => ({ ...game, supportedAuthTypes: [], defaultAuthType: null })))
 const authTypeLabels = { ACCOUNT_PASSWORD: '账号密码', PHONE: '手机号验证码', QR: '扫码授权' }
 const selectedGame = computed(() => gameOptions.find((game) => game.value === Number(form.gameId)))
@@ -323,6 +345,11 @@ const defaultAuthType = computed(() =>
   authTypeOptions.value.find((option) => option.value === selectedGame.value?.defaultAuthType)?.value
   || authTypeOptions.value[0]?.value || null,
 )
+const bindableGameOptions = computed(() => {
+  if (editingIndex.value !== null || entryProfile.value.bindGameIds === null) return gameOptions
+  const allowedGameIds = new Set(entryProfile.value.bindGameIds.map(Number))
+  return gameOptions.filter((game) => allowedGameIds.has(game.value))
+})
 
 const showSheetToast = (message) => {
   showToast({
@@ -346,6 +373,8 @@ const form = reactive({
   gameId: 3,
   serverId: '',
   authType: 'ACCOUNT_PASSWORD',
+  provider: '',
+  osType: '',
 })
 const phone = reactive({ mobile: '', code: '', sessionId: '', candidateId: '', accounts: [] })
 const phoneSending = ref(false)
@@ -356,7 +385,6 @@ let phoneGeneration = 0
 const isPhoneBindingSelected = computed(() => form.authType === 'PHONE')
 const canSendPhone = computed(() => /^1[3-9]\d{9}$/.test(phone.mobile) && !phoneSending.value && !phoneCooldown.value)
 const phoneAccountOptions = computed(() => phone.accounts.map((account) => ({ value: account.id, text: account.username })))
-const selectedPhoneAccountName = computed(() => phoneAccountOptions.value.find((account) => account.value === phone.candidateId)?.text || '请选择账号')
 const serverOptions = ref([])
 
 const selectedGameName = computed(
@@ -366,14 +394,23 @@ const serverPickerOptions = computed(() => serverOptions.value.map((server) => (
   value: String(server.id),
   text: String(server.name || server.id),
 })))
-const selectedServerName = computed(() => {
-  const selected = serverPickerOptions.value.find((server) => server.value === String(form.serverId))
-  return selected?.text || '请选择区服'
-})
 const currentAccountLabel = computed(() => form.nickName || form.userName || '')
 const isQrBindingSelected = computed(() =>
   form.authType === 'QR',
 )
+const providerOptions = computed(() => (selectedGame.value?.providers || []).map((provider) => ({
+  value: provider,
+  text: provider === 'qq' ? 'QQ' : '微信',
+})))
+const osOptions = computed(() => (selectedGame.value?.osTypes || []).map((os) => ({
+  value: os,
+  text: os === 'IOS' ? 'iOS' : os === 'ANDROID' ? '安卓' : '通用',
+})))
+const isAppQrSelected = computed(() => isQrBindingSelected.value && selectedGame.value?.qrType === 'MSDK')
+const qrInstruction = computed(() => isAppQrSelected.value
+  ? `请使用${form.provider === 'qq' ? 'QQ' : '微信'}扫码授权${selectedGameName.value}`
+  : '请使用微信扫码授权小程序')
+const qrCanSubmitRole = computed(() => qrStatus.value === 'ROLE_SELECTION_REQUIRED' && !!form.serverId)
 const activeSecretGardenStatuses = [
   'STARTING', 'CHECKING_COOKIE', 'QR_READY', 'AUTHORIZED', 'PREPARING_PROFILE',
   'STOPPING_APPLET', 'WAITING_APPLET_EXIT', 'STARTING_APPLET', 'WAITING_GAME_INIT',
@@ -393,7 +430,7 @@ const qrStatusText = computed(() => qrStatusMessage.value || ({
   TOKEN_READY: '已获取游戏 Token，正在同步账号…', COMPLETED: '授权完成',
   AUTH_REQUIRED: '微信授权状态需重新确认，请点击刷新继续', EXPIRED: '授权操作已过期，请重新开始',
   FAILED: '授权服务执行失败，请稍后重试',
-}[qrStatus.value] || '点击按钮获取授权二维码'))
+}[qrStatus.value] || (qrLoading.value ? '正在生成授权二维码…' : '二维码生成后会显示在这里')))
 
 const gameName = (gameId) =>
   gameLabel(gameId)
@@ -449,9 +486,7 @@ const listAccounts = async () => {
   try {
     const res = await request({ url: '/user/bindAccounts', method: 'GET' })
     if (res.code === 200) {
-      boundAccounts.value = (res.data || []).filter((account) =>
-        gameOptions.some((game) => game.value === Number(account.gameId)),
-      )
+      boundAccounts.value = res.data || []
     } else showSheetToast(res.remark || '获取账号列表失败')
   } catch {
     showSheetToast('网络异常')
@@ -463,7 +498,6 @@ const loadGameOptions = async () => {
     const res = await request({ url: '/game/options', method: 'GET' })
     if (res.code !== 200 || !Array.isArray(res.data)) return
     const configured = res.data
-      .filter((game) => [1, 2, 3, 4].includes(Number(game.id)))
       .map((game) => ({
         id: Number(game.id),
         name: game.name,
@@ -471,6 +505,9 @@ const loadGameOptions = async () => {
         value: Number(game.id),
         supportedAuthTypes: Array.isArray(game.supportedAuthTypes) ? game.supportedAuthTypes : [],
         defaultAuthType: game.defaultAuthType || null,
+        qrType: game.qrType || null,
+        providers: game.providers || [],
+        osTypes: game.osTypes || ['ALL'],
       }))
     if (configured.length) gameOptions.splice(0, gameOptions.length, ...configured)
   } catch { showSheetToast('获取游戏认证方式失败，请稍后重试') }
@@ -495,14 +532,22 @@ const openSheet = async (gameUserId = null) => {
 // ---- 内部方法 ----
 const resetForm = () => {
   resetPhone()
+  showGamePicker.value = false
+  showServerPicker.value = false
+  showProviderPicker.value = false
+  showOsPicker.value = false
+  editingIndex.value = null
   form.id = null
   form.userName = ''
   form.password = ''
-  form.gameId = 3
+  form.gameId = entryProfile.value.bindGameIds === null
+    ? (gameOptions.find((game) => game.value === 3)?.value || gameOptions[0]?.value || '')
+    : (bindableGameOptions.value[0]?.value || '')
   form.authType = defaultAuthType.value
   form.serverId = ''
+  form.provider = selectedGame.value?.providers?.[0] || ''
+  form.osType = selectedGame.value?.osTypes?.[0] || ''
   serverOptions.value = []
-  editingIndex.value = null
   qrSessionId.value = ''; qrImageUrl.value = ''; qrExpiresAt.value = ''; qrStatus.value = ''; qrStatusMessage.value = ''
 }
 
@@ -596,22 +641,32 @@ watch(transferTargetId, () => {
 })
 
 const switchToBindForm = () => {
+  if (editingIndex.value === null) {
+    resetForm()
+    if (!bindableGameOptions.value.length) {
+      showSheetToast('当前入口暂未开放游戏绑定')
+      return
+    }
+  }
   currentView.value = 'bindForm'
-  if (editingIndex.value === null) resetForm()
 }
 
 const selectGame = (gameId) => {
   if (isBinding.value || phoneSending.value) return
-  stopQrPolling()
+  resetQrSelection()
   form.gameId = Number(gameId)
   form.authType = defaultAuthType.value
   resetPhone()
   form.serverId = ''
   serverOptions.value = []
+  form.provider = selectedGame.value?.providers?.[0] || ''
+  form.osType = selectedGame.value?.osTypes?.[0] || ''
 }
 
-const selectServer = (serverId) => {
-  form.serverId = String(serverId)
+const resetQrSelection = () => {
+  stopQrPolling()
+  qrSessionId.value = ''; qrStatus.value = ''; qrImageUrl.value = ''; qrStatusMessage.value = ''; qrExpiresAt.value = ''
+  serverOptions.value = []; form.serverId = ''
 }
 
 const resetPhone = () => {
@@ -710,7 +765,7 @@ const pollQrStatus = async () => {
   try {
     // Center forwards this request to YYB's long-poll endpoint. Keep the
     // browser timeout above Center's 30s YYB request timeout.
-    const res = await request({ url: `/user/bind-sessions/${sessionId}`, method: 'GET', timeout: 35000 })
+    const res = await request({ url: `/user/bind-sessions/${sessionId}`, method: 'GET', timeout: 180000 })
     if (!showSheet.value || qrSessionId.value !== sessionId) return
     if (res.code !== 200) {
       qrStatusMessage.value = res.remark || '授权查询暂时不可用，请稍后重试'
@@ -723,8 +778,17 @@ const pollQrStatus = async () => {
     qrImageUrl.value = qrStatus.value === 'QR_READY' ? normalizeQrImageUrl(data.qrImageUrl) : ''
     const qrExpiry = data.qrExpiresAt || data.expiresAt
     qrExpiresAt.value = qrStatus.value === 'QR_READY' && qrExpiry ? new Date(qrExpiry).toLocaleString() : ''
+    if (qrStatus.value === 'ROLE_SELECTION_REQUIRED') {
+      stopQrPolling()
+      serverOptions.value = (data.roles || []).map((role) => ({
+        id: role.serverId,
+        name: `${role.serverName || role.serverId} · ${role.nickName || ''} · ${role.level ?? '-'}级`,
+      }))
+      if (!serverOptions.value.some((role) => String(role.id) === String(form.serverId))) form.serverId = ''
+      showServerPicker.value = true
+    }
     if (qrStatus.value === 'COMPLETED') { stopQrPolling(); await listAccounts(); showSheetToast(`${gameName(form.gameId)}绑定成功`); switchToMainView() }
-    if (['EXPIRED', 'FAILED'].includes(qrStatus.value)) {
+    if (['EXPIRED', 'FAILED', 'NO_ROLES'].includes(qrStatus.value)) {
       stopQrPolling()
       qrSessionId.value = ''
       qrImageUrl.value = ''
@@ -734,15 +798,16 @@ const pollQrStatus = async () => {
     retryDelay = 3000
   } finally {
     qrPolling = false
-    if (showSheet.value && qrSessionId.value === sessionId && !['COMPLETED', 'EXPIRED', 'FAILED'].includes(qrStatus.value)) {
+    if (showSheet.value && qrSessionId.value === sessionId && !['COMPLETED', 'EXPIRED', 'FAILED', 'NO_ROLES', 'ROLE_SELECTION_REQUIRED'].includes(qrStatus.value)) {
       qrTimer = setTimeout(() => { qrTimer = null; pollQrStatus() }, retryDelay)
     }
   }
 }
 const startQrBinding = async () => {
+  if (!selectedGame.value) return
   try {
     qrLoading.value = true; stopQrPolling()
-    const res = await request({ url: `/user/bind-sessions?gameId=${Number(form.gameId)}`, method: 'POST', data: { targetAccountId: form.id || null } })
+    const res = await request({ url: `/user/bind-sessions?gameId=${Number(form.gameId)}`, method: 'POST', data: { targetAccountId: form.id || null, provider: form.provider || null, osType: form.osType || null } })
     if (!showSheet.value) return
     if (res.code !== 200 && res.code !== 202) throw new Error(res.remark || '授权服务不可用')
     const data = res.data || {}; qrSessionId.value = data.sessionId; qrStatus.value = data.status || 'STARTING'
@@ -843,7 +908,7 @@ const refreshCurrentAccount = async () => {
 
 const handleBind = async () => {
   if (isBinding.value) return
-  if (!canBind.value) {
+  if (!canBind.value || (isAppQrSelected.value && !qrCanSubmitRole.value)) {
     showSheetToast('请填写完整信息')
     return
   }
@@ -853,9 +918,16 @@ const handleBind = async () => {
       await submitPhoneBinding()
       return
     }
-    const apiData = { ...form, serverId: form.serverId ? Number(form.serverId) : null }
+    const apiData = { ...form, bindSessionId: isAppQrSelected.value ? qrSessionId.value : null, serverId: form.serverId ? Number(form.serverId) : null }
     const res = await request({ url: '/user/bind', method: 'POST', data: apiData })
     if (res.code === 200) {
+      if (isAppQrSelected.value) {
+        await listAccounts()
+        showSheetToast('角色绑定成功')
+        emit('account-updated', { action: 'update' })
+        switchToMainView()
+        return
+      }
       if (editingIndex.value !== null) {
         Object.assign(boundAccounts.value[editingIndex.value], apiData)
         showSheetToast('修改成功')
@@ -899,8 +971,8 @@ defineExpose({ openSheet, openTransferView })
 
 <style scoped>
 /* ============================================================
-   🍎 AccountBindSheet — 粉调磨砂玻璃 iOS 20 风格
-   参考 apple-card.css 磨砂体系 + GroupBindCard 品牌粉 #ff6767
+   AccountBindSheet — 入口主题配色
+   按钮、图标与扫码卡片共用入口主题变量
    ============================================================ */
 
 .abs-content {
@@ -931,7 +1003,7 @@ defineExpose({ openSheet, openTransferView })
 }
 .abs-text-btn {
   font-size: 14px;
-  color: #ff6767;
+  color: var(--login-link);
   background: none;
   border: none;
   padding: 4px 6px;
@@ -942,7 +1014,7 @@ defineExpose({ openSheet, openTransferView })
   transition: background 0.15s;
 }
 .abs-text-btn:active {
-  background: rgba(255, 103, 103, 0.08);
+  background: rgba(var(--theme-primary-rgb), 0.08);
 }
 
 /* ---- 磨砂玻璃分组卡片 ---- */
@@ -975,26 +1047,7 @@ defineExpose({ openSheet, openTransferView })
   transition: background 0.15s;
 }
 .abs-row:active {
-  background: rgba(255, 103, 103, 0.04);
-}
-.abs-choice-row {
-  width: 100%;
-  border: 0;
-  background: transparent;
-  text-align: left;
-  font: inherit;
-}
-.abs-choice-value {
-  flex: 1;
-  min-width: 0;
-  margin-right: 8px;
-  overflow: hidden;
-  color: #636366;
-  font-size: 16px;
-  text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-family: -apple-system, 'PingFang SC', 'SF Pro Text', sans-serif;
+  background: rgba(var(--theme-primary-rgb), 0.04);
 }
 .abs-server-hint {
   margin: 6px 16px 12px;
@@ -1037,7 +1090,7 @@ defineExpose({ openSheet, openTransferView })
   width: 30px;
   height: 30px;
   border-radius: 8px;
-  background: rgba(255, 103, 103, 0.08);
+  background: rgba(var(--theme-primary-rgb), 0.08);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1094,7 +1147,7 @@ defineExpose({ openSheet, openTransferView })
   width: 56px;
   height: 56px;
   border-radius: 28px;
-  background: rgba(255, 103, 103, 0.06);
+  background: rgba(var(--theme-primary-rgb), 0.06);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1114,15 +1167,15 @@ defineExpose({ openSheet, openTransferView })
   font-family: -apple-system, 'PingFang SC', 'SF Pro Text', sans-serif;
 }
 
-/* ---- 秘密花园微信授权 ---- */
+/* ---- 扫码授权 ---- */
 .abs-qr-card {
   margin-top: 16px;
   padding: 18px 16px 16px;
-  border: 1px solid rgba(255, 103, 103, 0.12);
+  border: 1px solid rgba(var(--theme-primary-rgb), 0.12);
   border-radius: 16px;
   background:
-    linear-gradient(145deg, rgba(255, 246, 246, 0.96), rgba(255, 255, 255, 0.92));
-  box-shadow: 0 8px 26px rgba(255, 103, 103, 0.08);
+    linear-gradient(145deg, rgba(var(--theme-primary-rgb), 0.04), rgba(255, 255, 255, 0.92));
+  box-shadow: 0 8px 26px rgba(var(--theme-primary-rgb), 0.08);
   text-align: center;
 }
 .abs-qr-title {
@@ -1229,7 +1282,7 @@ defineExpose({ openSheet, openTransferView })
 }
 
 /* ============================================================
-   按钮系统 — 品牌粉 #ff6767 + 磨砂质感
+   按钮系统
    ============================================================ */
 .abs-btn {
   display: flex;
@@ -1265,37 +1318,38 @@ defineExpose({ openSheet, openTransferView })
 }
 
 .abs-btn-primary {
-  background: linear-gradient(135deg, #ff6767 0%, #ff8a8a 100%);
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(255, 103, 103, 0.25);
+  background: var(--theme-button-background);
+  color: var(--theme-button-text);
+  box-shadow: 0 3px 10px rgba(var(--theme-primary-rgb), 0.16);
 }
 
 .abs-btn-ghost {
   background: transparent;
-  color: #ff6767;
-  border: 1px solid rgba(255, 103, 103, 0.15);
+  color: var(--login-link);
+  border: 1px solid rgba(var(--theme-primary-rgb), 0.15);
 }
 .abs-btn-ghost:active {
-  background: rgba(255, 103, 103, 0.04);
+  background: rgba(var(--theme-primary-rgb), 0.04);
 }
 
 .abs-btn-outline {
   background: transparent;
-  color: #ff6767;
-  border: 1px solid rgba(255, 103, 103, 0.15);
+  color: var(--login-link);
+  border: 1px solid rgba(var(--theme-primary-rgb), 0.15);
   flex: 1;
   margin-top: 0;
 }
 .abs-btn-outline:active {
-  background: rgba(255, 103, 103, 0.04);
+  background: rgba(var(--theme-primary-rgb), 0.04);
 }
 
 .abs-btn-danger {
-  background: #ff3b30;
-  color: #fff;
+  background: rgba(192, 68, 68, 0.05);
+  color: #b83e3e;
+  border: 1px solid rgba(192, 68, 68, 0.18);
   flex: 1;
   margin-top: 0;
-  box-shadow: 0 2px 8px rgba(255, 59, 48, 0.15);
+  box-shadow: none;
 }
 
 /* ---- 编辑模式副操作 ---- */
@@ -1335,7 +1389,7 @@ defineExpose({ openSheet, openTransferView })
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.abs-transfer-target-trigger:active, .abs-transfer-target-option:active { background: rgba(232, 93, 103, 0.08); }
+.abs-transfer-target-trigger:active, .abs-transfer-target-option:active { background: rgba(var(--theme-primary-rgb), 0.08); }
 .abs-transfer-target-copy { display: flex; min-width: 0; flex-direction: column; gap: 4px; }
 .abs-transfer-target-copy strong { overflow: hidden; color: #242428; font-size: 15px; font-weight: 550; text-overflow: ellipsis; white-space: nowrap; }
 .abs-transfer-target-copy small, .abs-transfer-target-option small { color: #85858c; font-size: 12px; }
@@ -1346,7 +1400,7 @@ defineExpose({ openSheet, openTransferView })
 .abs-transfer-target-option > span { color: #29292e; font-size: 14px; }
 .abs-transfer-target-option > small { grid-column: 1; }
 .abs-transfer-target-option > :last-child { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
-.abs-transfer-target-option.is-selected { background: rgba(232, 93, 103, 0.06); }
+.abs-transfer-target-option.is-selected { background: rgba(var(--theme-primary-rgb), 0.06); }
 .abs-transfer-source-trigger {
   display: flex;
   width: 100%;
@@ -1362,7 +1416,7 @@ defineExpose({ openSheet, openTransferView })
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
-.abs-transfer-source-trigger:active { background: rgba(232, 93, 103, 0.08); }
+.abs-transfer-source-trigger:active { background: rgba(var(--theme-primary-rgb), 0.08); }
 .abs-transfer-source-list { max-height: 260px; overflow-y: auto; border-top: 1px solid rgba(60, 60, 67, 0.08); }
 .abs-transfer-heading {
   padding: 12px 16px 8px;
@@ -1373,8 +1427,8 @@ defineExpose({ openSheet, openTransferView })
 .transfer-dropdown-menu {
   --van-dropdown-menu-background: rgba(255, 255, 255, 0.82);
   --van-dropdown-menu-shadow: none;
-  --van-dropdown-menu-title-active-text-color: #e85d67;
-  --van-dropdown-menu-option-active-color: #e85d67;
+  --van-dropdown-menu-title-active-text-color: var(--login-link);
+  --van-dropdown-menu-option-active-color: var(--login-link);
   --van-dropdown-menu-title-font-size: 14px;
   border-top: 1px solid rgba(60, 60, 67, 0.06);
 }
@@ -1399,7 +1453,7 @@ defineExpose({ openSheet, openTransferView })
   min-height: 48px;
 }
 .transfer-dropdown-menu :deep(.van-dropdown-item__option--active) {
-  background: rgba(232, 93, 103, 0.07);
+  background: rgba(var(--theme-primary-rgb), 0.07);
 }
 .abs-transfer-option {
   display: flex;
@@ -1430,15 +1484,15 @@ defineExpose({ openSheet, openTransferView })
   transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
 }
 .abs-ios-checkbox.checked {
-  border-color: #ff6767;
-  background: #ff6767;
-  box-shadow: 0 2px 5px rgba(255, 103, 103, 0.24);
+  border-color: var(--theme-primary);
+  background: var(--theme-primary);
+  box-shadow: 0 2px 5px rgba(var(--theme-primary-rgb), 0.24);
 }
 .abs-ios-checkbox.checked::after {
   width: 9px;
   height: 5px;
-  border-bottom: 2px solid #fff;
-  border-left: 2px solid #fff;
+  border-bottom: 2px solid var(--theme-on-primary);
+  border-left: 2px solid var(--theme-on-primary);
   content: '';
   transform: translateY(-1px) rotate(-45deg);
 }
@@ -1460,7 +1514,7 @@ defineExpose({ openSheet, openTransferView })
 }
 .abs-transfer-option-copy strong { color: #1d1d1f; font-size: 15px; font-weight: 550; }
 .abs-transfer-option-copy small { color: #8e8e93; font-size: 12px; }
-.abs-transfer-hours { color: #ff6767; font-size: 13px; font-weight: 600; white-space: nowrap; }
+.abs-transfer-hours { color: var(--login-link); font-size: 13px; font-weight: 600; white-space: nowrap; }
 .abs-transfer-empty { padding: 22px 16px; color: #8e8e93; text-align: center; font-size: 13px; }
 .abs-transfer-note { margin: 8px 4px 0; color: #8e8e93; font-size: 12px; line-height: 1.5; }
 .abs-sub-actions .abs-btn {
@@ -1474,14 +1528,14 @@ defineExpose({ openSheet, openTransferView })
   display: inline-block;
   width: 20px;
   height: 20px;
-  border: 2.5px solid rgba(255, 255, 255, 0.3);
-  border-top-color: #fff;
+  border: 2.5px solid color-mix(in srgb, var(--theme-button-text) 30%, transparent);
+  border-top-color: var(--theme-button-text);
   border-radius: 50%;
   animation: abs-spin 0.6s linear infinite;
 }
-.abs-spinner-pink {
-  border-color: rgba(255, 103, 103, 0.2);
-  border-top-color: #ff6767;
+.abs-spinner-accent {
+  border-color: rgba(var(--theme-primary-rgb), 0.2);
+  border-top-color: var(--theme-primary);
 }
 @keyframes abs-spin {
   to {
@@ -1489,60 +1543,54 @@ defineExpose({ openSheet, openTransferView })
   }
 }
 
-.modern-sheet-safe-bottom {
-  height: env(safe-area-inset-bottom, 12px);
-}
-
 /* ============================================================
    🍎 暗色模式 — 深色磨砂玻璃
    ============================================================ */
 @media (prefers-color-scheme: dark) {
-  .abs-group {
+  :root:not([data-theme="amber"]) .abs-group {
     background: rgba(30, 30, 35, 0.72);
     backdrop-filter: blur(24px) saturate(1.4);
     -webkit-backdrop-filter: blur(24px) saturate(1.4);
     border-color: rgba(255, 255, 255, 0.08);
   }
-  .abs-list .abs-row + .abs-row,
-  .abs-divider {
+  :root:not([data-theme="amber"]) .abs-list .abs-row + .abs-row,
+  :root:not([data-theme="amber"]) .abs-divider {
     border-top-color: rgba(255, 255, 255, 0.06);
   }
-  .abs-row-title,
-  .abs-row-label-fixed,
-  .abs-summary,
-  .abs-empty-title {
+  :root:not([data-theme="amber"]) .abs-row-title,
+  :root:not([data-theme="amber"]) .abs-row-label-fixed,
+  :root:not([data-theme="amber"]) .abs-summary,
+  :root:not([data-theme="amber"]) .abs-empty-title {
     color: #f2f2f7;
   }
-  .abs-choice-value {
-    color: #aeaeb2;
-  }
-  .abs-transfer-option-copy strong,
-  .abs-transfer-target-copy strong, .abs-transfer-target-option > span { color: #f2f2f7; }
-  .abs-transfer-target-list { border-top-color: rgba(255, 255, 255, 0.08); }
-  .abs-transfer-target-option { border-top-color: rgba(255, 255, 255, 0.06); }
-  .abs-transfer-target-option.is-selected { background: rgba(255, 103, 103, 0.12); }
-  .abs-transfer-source-trigger { color: #f2f2f7; }
-  .abs-transfer-source-list { border-top-color: rgba(255, 255, 255, 0.08); }
-  .abs-transfer-option,
-  .abs-qr-card {
-    border-color: rgba(255, 103, 103, 0.18);
+  :root:not([data-theme="amber"]) .abs-transfer-option-copy strong,
+  :root:not([data-theme="amber"]) .abs-transfer-target-copy strong,
+  :root:not([data-theme="amber"]) .abs-transfer-target-option > span { color: #f2f2f7; }
+  :root:not([data-theme="amber"]) .abs-transfer-target-list { border-top-color: rgba(255, 255, 255, 0.08); }
+  :root:not([data-theme="amber"]) .abs-transfer-target-option { border-top-color: rgba(255, 255, 255, 0.06); }
+  :root:not([data-theme="amber"]) .abs-transfer-target-option.is-selected { background: rgba(var(--theme-primary-rgb), 0.12); }
+  :root:not([data-theme="amber"]) .abs-transfer-source-trigger { color: #f2f2f7; }
+  :root:not([data-theme="amber"]) .abs-transfer-source-list { border-top-color: rgba(255, 255, 255, 0.08); }
+  :root:not([data-theme="amber"]) .abs-transfer-option,
+  :root:not([data-theme="amber"]) .abs-qr-card {
+    border-color: rgba(var(--theme-primary-rgb), 0.18);
     background: linear-gradient(145deg, rgba(62, 35, 39, 0.88), rgba(30, 30, 35, 0.9));
   }
-  .abs-ios-checkbox { border-color: #636366; background: rgba(58, 58, 60, 0.8); }
-  .abs-qr-title,
-  .abs-qr-instruction {
+  :root:not([data-theme="amber"]) .abs-ios-checkbox { border-color: #636366; background: rgba(58, 58, 60, 0.8); }
+  :root:not([data-theme="amber"]) .abs-qr-title,
+  :root:not([data-theme="amber"]) .abs-qr-instruction {
     color: #f2f2f7;
   }
-  .abs-qr-frame {
+  :root:not([data-theme="amber"]) .abs-qr-frame {
     border-color: rgba(255, 255, 255, 0.08);
   }
-  .abs-field {
+  :root:not([data-theme="amber"]) .abs-field {
     --van-field-input-color: #f2f2f7;
     --van-field-placeholder-color: #636366;
   }
-  .abs-btn-primary {
-    background: linear-gradient(135deg, #ff6767 0%, #e85a5a 100%);
-    box-shadow: 0 4px 14px rgba(255, 103, 103, 0.15);
+  :root:not([data-theme="amber"]) .abs-btn-primary {
+    background: linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-primary) 100%);
+    box-shadow: 0 4px 14px rgba(var(--theme-primary-rgb), 0.15);
   }
 }
 </style>

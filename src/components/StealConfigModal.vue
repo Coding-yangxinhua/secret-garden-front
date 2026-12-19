@@ -1,7 +1,7 @@
 <template>
   <div class="steal-config-card apple-card" v-if="hasGameFeature(user.gameId, 'steal.autoSteal')">
     <div class="apple-card-header">
-      <cute-icon name="flower" size="20" color="#ff6767" />
+      <cute-icon name="flower" size="20" color="var(--theme-action-text)" />
       <span class="apple-card-title">摸花配置</span>
     </div>
     <div class="apple-card-content">
@@ -222,17 +222,6 @@ import QualityColorSelector from '@/components/QualityColorSelector.vue'
 import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
 import FriendMultiSelect from './FriendMultiSelect.vue'
 
-// 模拟request函数，实际项目中需要替换为真实的API调用
-const request = async ({ method, url }) => {
-  console.log(`模拟请求: ${method} ${url}`)
-  // 模拟返回数据
-  return {
-    data: {
-      exchangeCount: 15,
-    },
-  }
-}
-
 const props = defineProps({
   user: {
     type: Object,
@@ -381,13 +370,6 @@ watch(
       updateEditingConfig()
     }
   },
-  { deep: true },
-)
-
-// 监听props.config的变化，强制触发响应式更新
-watch(
-  () => props.config?.steals,
-  (newSteals) => {},
   { deep: true },
 )
 
@@ -663,10 +645,10 @@ const closePopup = () => {
 }
 
 .type-option-small.selected {
-  border-color: #ff6767;
-  background: #ff6767;
+  border-color: var(--theme-primary);
+  background: var(--theme-primary);
   color: white;
-  box-shadow: 0 4px 12px rgba(255, 103, 103, 0.25);
+  box-shadow: 0 4px 12px rgba(var(--theme-primary-rgb), 0.25);
 }
 
 .type-option-small.disabled {
@@ -711,12 +693,12 @@ const closePopup = () => {
 }
 
 .checkbox-label:hover .custom-checkbox {
-  border-color: #ff6767;
+  border-color: var(--theme-primary);
 }
 
 .native-checkbox:checked + .custom-checkbox {
-  background-color: #ff6767;
-  border-color: #ff6767;
+  background-color: var(--theme-primary);
+  border-color: var(--theme-primary);
 }
 
 .custom-checkbox:after {
@@ -897,8 +879,8 @@ const closePopup = () => {
 .popup-save-btn {
   border: none;
   color: white;
-  background: #ff6767;
-  box-shadow: 0 4px 12px rgba(255, 103, 103, 0.3);
+  background: var(--theme-primary);
+  box-shadow: 0 4px 12px rgba(var(--theme-primary-rgb), 0.3);
 }
 
 .popup-cancel-btn:active,

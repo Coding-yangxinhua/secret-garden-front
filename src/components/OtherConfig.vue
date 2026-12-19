@@ -739,10 +739,6 @@ import { nextTick } from 'vue'
 }
 
 /* CustomArrayStepper 宽度限制 */
-.apple-stepper-wrap {
-  width: 108px;
-}
-
 /* 子分区内嵌套子分区 */
 .apple-sub-section .apple-sub-section {
   margin-top: 2px;

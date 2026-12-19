@@ -112,13 +112,13 @@
                 </div>
                 <span class="more-menu-item-text">账号绑定</span>
               </div>
-              <div class="more-menu-item" @click="openTimeTransfer">
+              <div v-if="showTimeTransfer" class="more-menu-item" @click="openTimeTransfer">
                 <div class="more-menu-item-icon">
                   <cute-icon name="clock-three" size="20" />
                 </div>
                 <span class="more-menu-item-text">时长转移</span>
               </div>
-              <div class="more-menu-item" @click="openTradeAuthorization">
+              <div v-if="showTradeAuthorizationEntry" class="more-menu-item" @click="openTradeAuthorization">
                 <div class="more-menu-item-icon">
                   <cute-icon name="refer" size="20" />
                 </div>
@@ -204,9 +204,9 @@
 
       <!-- 🍎 账号绑定 Sheet -->
       <AccountBindSheet ref="accountBindSheetRef" @account-updated="handleAccountUpdated" />
-      <AccountBindSheet transfer-only ref="timeTransferSheetRef" @account-updated="handleAccountUpdated" />
+      <AccountBindSheet v-if="showTimeTransfer" transfer-only ref="timeTransferSheetRef" @account-updated="handleAccountUpdated" />
 
-      <TradeAuthorizationSheet v-model="showTradeAuthorization" />
+      <TradeAuthorizationSheet v-if="showTradeAuthorizationEntry" v-model="showTradeAuthorization" />
 
       <ModernSheet v-model="showInvitationPanel" title="邀请有礼">
         <InvitationPanel />
@@ -257,6 +257,7 @@
 import { ref, watch, computed, nextTick, onUnmounted } from 'vue'
 import { showNotify } from 'vant'
 import { OVERLAY_LAYER } from '@/utils/overlayLayers'
+import { entryProfile } from '@/config/entryContext'
 import router from '@/router'
 import { storeToRefs } from 'pinia'
 import { useUserStore } from '@/stores/user'
@@ -273,6 +274,10 @@ import ConfigChangeDetails from './ConfigChangeDetails.vue'
 
 const userStore = useUserStore()
 const systemUser = storeToRefs(userStore).userInfo
+const showTimeTransfer = computed(() => !entryProfile.value.hiddenMenuItems.includes('timeTransfer'))
+const showTradeAuthorizationEntry = computed(
+  () => !entryProfile.value.hiddenMenuItems.includes('tradeAuthorization'),
+)
 
 // 子组件 ref
 const exchangeSheetRef = ref(null)
@@ -531,12 +536,12 @@ const actionIcon = computed(() => {
   return 'pause'
 })
 const actionColor = computed(() => {
-  if (sessionAction.value === 'UPDATE_CREDENTIALS') return '#ff6767'
+  if (sessionAction.value === 'UPDATE_CREDENTIALS') return 'var(--theme-action-text)'
   if (sessionAction.value === 'START') return '#52c41a'
   if (props.sessionState?.displayPhase === 'STOPPING' || displayRunningStatus.value === 3)
     return '#e05252'
   if (sessionAction.value === 'DISABLED') return '#d9d9d9'
-  return '#ff6767'
+  return 'var(--theme-action-text)'
 })
 const actionLabel = computed(() => {
   if (sessionAction.value === 'UPDATE_CREDENTIALS') return '更新游戏密码'
@@ -755,7 +760,7 @@ defineExpose({
   box-sizing: border-box;
 }
 .config-change-sheet {
-  --config-audit-accent: #ff6767;
+  --config-audit-accent: var(--theme-primary);
   max-height: min(58vh, 540px);
   padding: 2px 16px 18px;
   overflow-y: auto;
@@ -777,8 +782,8 @@ defineExpose({
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: rgba(255, 103, 103, 0.11);
-  color: #f4515e;
+  background: rgba(var(--theme-primary-rgb), 0.11);
+  color: var(--theme-action-text);
   font-size: 18px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -822,11 +827,11 @@ defineExpose({
   padding: 0 18px;
   border: 0;
   border-radius: 10px;
-  background: #ff6767;
+  background: var(--theme-button-background);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.2),
     0 3px 9px rgba(214, 73, 83, 0.16);
-  color: #fff;
+  color: var(--theme-button-text);
   font:
     600 14px/1 system-ui,
     -apple-system,
@@ -961,7 +966,7 @@ defineExpose({
   width: 17px;
   height: 17px;
   box-sizing: border-box;
-  border: 1.25px solid #b88fa3;
+  border: 1.25px solid var(--theme-primary);
   border-radius: 50%;
   background: rgba(255, 255, 255, 0.72);
   box-shadow:
@@ -977,7 +982,7 @@ defineExpose({
   background: rgba(200, 95, 123, 0.72);
 }
 .nav-mode-tether.active .nav-mode-pull-ring-shape {
-  border-color: #c85f7b;
+  border-color: var(--theme-primary);
   background: rgba(255, 245, 248, 0.86);
   box-shadow:
     0 2px 8px rgba(200, 95, 123, 0.2),
@@ -990,7 +995,7 @@ defineExpose({
   background: rgba(200, 95, 123, 0.82);
 }
 .nav-mode-tether.armed .nav-mode-pull-ring-shape {
-  border-color: #c85f7b;
+  border-color: var(--theme-primary);
   background: rgba(255, 245, 248, 0.94);
   box-shadow:
     0 3px 10px rgba(200, 95, 123, 0.24),
@@ -1077,7 +1082,7 @@ defineExpose({
   width: 28px;
   height: 28px;
   flex-shrink: 0;
-  color: #007aff;
+  color: var(--theme-link);
 }
 
 .more-menu-item-text {
@@ -1110,7 +1115,7 @@ defineExpose({
 }
 
 .more-checkbox-icon.checked {
-  color: #007aff !important;
+  color: var(--theme-link) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1122,10 +1127,6 @@ defineExpose({
 }
 
 /* 安全区 */
-.modern-sheet-safe-bottom {
-  height: env(safe-area-inset-bottom, 12px);
-}
-
 .activity-panel-wrapper {
   height: 100%;
   display: flex;

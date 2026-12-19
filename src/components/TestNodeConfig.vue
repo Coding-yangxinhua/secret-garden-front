@@ -119,9 +119,10 @@
 </template>
 
 <script setup>
+import { gameLabel as catalogGameLabel } from '@/config/gameCatalog'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { Icon as VanIcon, Loading as VanLoading, showNotify } from 'vant'
+import { Loading as VanLoading, showNotify } from 'vant'
 import request from '@/utils/request'
 
 const router = useRouter()
@@ -133,12 +134,6 @@ const keyword = ref('')
 const searchResults = ref([])
 const changingUserId = ref('')
 let searchTimer = null
-
-const games = {
-  1: '秘密花园',
-  2: '深海花园',
-  3: '我的花园世界',
-}
 
 const availableNodeCount = computed(() => nodes.value.filter(nodeAvailable).length)
 
@@ -158,7 +153,7 @@ const nodeStateLabel = (node) => {
 }
 
 const accountName = (user) => user.nickName || user.userName || user.userId
-const gameLabel = (gameId) => games[gameId] || `游戏 ${gameId || '-'}`
+const gameLabel = (gameId) => catalogGameLabel(gameId, `游戏 ${gameId || '-'}`)
 const gameListLabel = (gameIds = []) => (gameIds.length ? gameIds.map(gameLabel).join('、') : '未配置游戏')
 const nodeName = (nodeId) => nodes.value.find((node) => node.nodeId === nodeId)?.displayName || nodeId
 

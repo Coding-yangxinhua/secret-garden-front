@@ -1,3 +1,4 @@
+import { dragonBallFightGroups, dailyTaskOptions, spyModeOptions, wishRewardOptions } from '@/config/dragonBallFight'
 import flowerUtil from '@/utils/flowerUtil'
 import { findConfigAuditPresenter } from '@/utils/configAudit/presenters'
 
@@ -192,7 +193,7 @@ const isSwitchValue = (change) => {
 
 const arrayNoun = (path) => {
   if (path === 'userAlts') return '个小号'
-  if (path.includes('tasks')) return '项任务设置'
+  if (path.includes('tasks') || path.endsWith('.taskIds')) return '项任务设置'
   if (path.includes('times') || path.includes('periods')) return '个时间段'
   if (path.includes('steals')) return '条摸花规则'
   if (path.includes('flowerIds') || path.toLowerCase().includes('color') || path.includes('accept')) return '项选择'
@@ -234,6 +235,10 @@ const formatScalar = (change, value, gameId) => {
 }
 
 export const configChangeModule = (change, options = {}) => {
+  if (change.path?.startsWith('config.lzjd.')) {
+    return dragonBallFightGroups.find((group) => group.key === change.path.split('.')[2]
+      || group.fields.some((field) => field.configGroup === change.path.split('.')[2]))?.title || '龙珠激斗'
+  }
   const presenter = findConfigAuditPresenter(change)
   const presentedModule = presenter?.module?.(change, options)
   if (presentedModule) return presentedModule
@@ -251,6 +256,15 @@ export const configChangeModule = (change, options = {}) => {
 }
 
 export const configChangeLabel = (change, options = {}) => {
+  if (change.path?.startsWith('config.lzjd.')) {
+    const [, , groupKey, ...fieldPath] = change.path.split('.')
+    const field = fieldPath.join('.')
+    if (field === 'wish.rewardType') return '许愿奖励'
+    if (field === 'spyMode') return '跨服侦查'
+    if (groupKey === 'dailyTask' && field === 'taskIds') return '每日自动完成项目'
+    return dragonBallFightGroups.find((group) => group.key === groupKey
+      || group.fields.some((item) => item.configGroup === groupKey))?.fields.find((item) => item.key === field)?.title || '龙珠配置'
+  }
   const presenter = findConfigAuditPresenter(change)
   const presentedLabel = presenter?.label?.(change, options)
   if (presentedLabel) return presentedLabel
@@ -260,6 +274,18 @@ export const configChangeLabel = (change, options = {}) => {
 }
 
 export const configChangeSummary = (change, options = {}) => {
+  if (change.path === 'config.lzjd.dailyTask.taskIds') {
+    const text = (value) => Array.isArray(value) && value.length
+      ? value.map((id) => dailyTaskOptions.find((option) => option.value === Number(id))?.text || String(id)).join('、')
+      : '未选择'
+    return text(change.beforeValue) + ' → ' + text(change.afterValue)
+  }
+  const choices = change.path === 'config.lzjd.worldBoss.spyMode' ? spyModeOptions
+    : change.path === 'config.lzjd.dragonBall.wish.rewardType' ? wishRewardOptions : null
+  if (choices) {
+    const text = (value) => choices.find((item) => item.value === Number(value))?.text || '未设置'
+    return text(change.beforeValue) + ' → ' + text(change.afterValue)
+  }
   const presenter = findConfigAuditPresenter(change)
   if (presenter?.summary) return presenter.summary(change, options)
   if (Array.isArray(change.beforeValue) || Array.isArray(change.afterValue)) {

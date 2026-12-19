@@ -28,10 +28,10 @@ const picker = ref(null)
 
 const PaperTabs = {
   setup() {
-    const mode = ref('subscription')
+    const mode = ref('pausable')
     const days = ref(1)
     const autoTopUp = ref(false)
-    const inventory = computed(() => mode.value === 'subscription' ? 3 : 5)
+    const inventory = computed(() => mode.value === 'pausable' ? 3 : 5)
     const remaining = computed(() => Math.max(0, inventory.value - days.value))
     const decrement = () => { days.value = Math.max(1, days.value - 1) }
     const increment = () => { days.value = Math.min(inventory.value, days.value + 1) }
@@ -40,16 +40,16 @@ const PaperTabs = {
   template: `
     <div class="allocation-sheet paper-variant">
       <div class="sheet-handle"></div><div class="sheet-kicker">分配时长</div><h1>林间小屋</h1><p class="sheet-subtitle">奇幻果园 · 固定 IP 已启用</p>
-      <div class="paper-tabs"><button class="paper-tab" :class="{ active: mode === 'subscription' }" @click="mode = 'subscription'">订阅时长</button><button class="paper-tab" :class="{ active: mode === 'ip' }" @click="mode = 'ip'">固定 IP 时长</button></div>
-      <div class="paper-panel"><div class="info-line"><div><b>当前库存</b><small>{{ mode === 'subscription' ? '可暂停订阅时长' : '不可暂停 IP 时长' }}</small></div><strong>{{ inventory }} <em>天</em></strong></div><button class="info-line info-button" @click="autoTopUp = !autoTopUp"><div><b>自动补充</b><small>不足时自动增加 24 小时</small></div><span class="fake-switch" :class="{ on: autoTopUp }"></span></button><div class="rule-line">订阅时长可暂停，固定 IP 时长按 24 小时使用。</div><div class="day-control"><button aria-label="减少一天" @click="decrement">−</button><div><strong>{{ days }}</strong><small>天</small></div><button aria-label="增加一天" @click="increment">＋</button></div><div class="after-line">分配后剩余 <b>{{ remaining }} 天</b> · 预计到期 <b>2026年11月4日</b></div><button class="demo-primary" @click="days = 1">确认分配</button><button class="demo-secondary" @click="days = 1">取消</button></div>
+      <div class="paper-tabs"><button class="paper-tab" :class="{ active: mode === 'pausable' }" @click="mode = 'pausable'">可暂停时长</button><button class="paper-tab" :class="{ active: mode === 'fixed' }" @click="mode = 'fixed'">不可暂停时长</button></div>
+      <div class="paper-panel"><div class="info-line"><div><b>当前库存</b><small>{{ mode === 'pausable' ? '可暂停订阅时长' : '不可暂停时长' }}</small></div><strong>{{ inventory }} <em>天</em></strong></div><button class="info-line info-button" @click="autoTopUp = !autoTopUp"><div><b>自动补充</b><small>不足时自动增加 24 小时</small></div><span class="fake-switch" :class="{ on: autoTopUp }"></span></button><div class="rule-line">可暂停时长按运行时间消耗，不可暂停时长按自然时间消耗。</div><div class="day-control"><button aria-label="减少一天" @click="decrement">−</button><div><strong>{{ days }}</strong><small>天</small></div><button aria-label="增加一天" @click="increment">＋</button></div><div class="after-line">分配后剩余 <b>{{ remaining }} 天</b> · 预计到期 <b>2026年11月4日</b></div><button class="demo-primary" @click="days = 1">确认分配</button><button class="demo-secondary" @click="days = 1">取消</button></div>
     </div>`,
 }
 
 const ChoiceCards = {
   setup() {
-    const mode = ref('subscription')
+    const mode = ref('pausable')
     const days = ref(1)
-    const inventory = computed(() => mode.value === 'subscription' ? 3 : 5)
+    const inventory = computed(() => mode.value === 'pausable' ? 3 : 5)
     const remaining = computed(() => Math.max(0, inventory.value - days.value))
     const decrement = () => { days.value = Math.max(1, days.value - 1) }
     const increment = () => { days.value = Math.min(inventory.value, days.value + 1) }
@@ -58,17 +58,17 @@ const ChoiceCards = {
   template: `
     <div class="allocation-sheet cards-variant">
       <div class="sheet-handle"></div><div class="sheet-kicker">分配时长</div><h1>林间小屋</h1><p class="sheet-subtitle">先选择要分配的时长类型</p>
-      <div class="choice-list"><button class="choice-card" :class="{ selected: mode === 'subscription' }" @click="mode = 'subscription'"><span class="choice-icon">⌁</span><span><b>订阅时长</b><small>可暂停 · 剩余 3 天</small></span><span v-if="mode === 'subscription'" class="choice-check">✓</span><span v-else class="choice-arrow">›</span></button><button class="choice-card" :class="{ selected: mode === 'ip' }" @click="mode = 'ip'"><span class="choice-icon">◈</span><span><b>固定 IP 时长</b><small>按 24 小时分配 · 剩余 5 天</small></span><span v-if="mode === 'ip'" class="choice-check">✓</span><span v-else class="choice-arrow">›</span></button></div>
-      <div class="card-divider"></div><div class="selected-heading"><span>{{ mode === 'subscription' ? '订阅时长' : '固定 IP 时长' }}</span><small>分配 {{ days }} 天</small></div><div class="day-control large"><button aria-label="减少一天" @click="decrement">−</button><div><strong>{{ days }}</strong><small>天</small></div><button aria-label="增加一天" @click="increment">＋</button></div><div class="inventory-note">分配后剩余 {{ remaining }} 天 · 预计到期 2026年11月4日</div><button class="demo-primary" @click="days = 1">确认分配</button><button class="demo-secondary" @click="days = 1">取消</button>
+      <div class="choice-list"><button class="choice-card" :class="{ selected: mode === 'pausable' }" @click="mode = 'pausable'"><span class="choice-icon">⌁</span><span><b>可暂停时长</b><small>可暂停 · 剩余 3 天</small></span><span v-if="mode === 'pausable'" class="choice-check">✓</span><span v-else class="choice-arrow">›</span></button><button class="choice-card" :class="{ selected: mode === 'fixed' }" @click="mode = 'fixed'"><span class="choice-icon">◈</span><span><b>不可暂停时长</b><small>按 24 小时分配 · 剩余 5 天</small></span><span v-if="mode === 'fixed'" class="choice-check">✓</span><span v-else class="choice-arrow">›</span></button></div>
+      <div class="card-divider"></div><div class="selected-heading"><span>{{ mode === 'pausable' ? '可暂停时长' : '不可暂停时长' }}</span><small>分配 {{ days }} 天</small></div><div class="day-control large"><button aria-label="减少一天" @click="decrement">−</button><div><strong>{{ days }}</strong><small>天</small></div><button aria-label="增加一天" @click="increment">＋</button></div><div class="inventory-note">分配后剩余 {{ remaining }} 天 · 预计到期 2026年11月4日</div><button class="demo-primary" @click="days = 1">确认分配</button><button class="demo-secondary" @click="days = 1">取消</button>
     </div>`,
 }
 
 const FocusSwitcher = {
   setup() {
-    const mode = ref('subscription')
+    const mode = ref('pausable')
     const days = ref(1)
     const autoTopUp = ref(true)
-    const inventory = computed(() => mode.value === 'subscription' ? 3 : 5)
+    const inventory = computed(() => mode.value === 'pausable' ? 3 : 5)
     const remaining = computed(() => Math.max(0, inventory.value - days.value))
     const decrement = () => { days.value = Math.max(1, days.value - 1) }
     const increment = () => { days.value = Math.min(inventory.value, days.value + 1) }
@@ -77,7 +77,7 @@ const FocusSwitcher = {
   template: `
     <div class="allocation-sheet focus-variant">
       <div class="sheet-handle"></div><div class="focus-head"><div><div class="sheet-kicker">分配到</div><h1>林间小屋</h1><p class="sheet-subtitle">奇幻果园</p></div><span class="focus-badge">固定 IP</span></div>
-      <div class="focus-switch"><button :class="{ active: mode === 'subscription' }" @click="mode = 'subscription'">订阅</button><button :class="{ active: mode === 'ip' }" @click="mode = 'ip'">固定 IP</button></div><div class="focus-summary"><span>可用时长</span><strong>{{ inventory }}<span>天</span></strong><small>{{ mode === 'subscription' ? '可暂停订阅库存' : '不可暂停 IP 库存' }}</small></div><div class="focus-stepper"><button aria-label="减少一天" @click="decrement">−</button><div><strong>{{ days }}</strong><span>天</span><small>本次分配</small></div><button aria-label="增加一天" @click="increment">＋</button></div><button class="focus-toggle" @click="autoTopUp = !autoTopUp"><span><b>不足时自动补充</b><small>自动增加 24 小时</small></span><span class="fake-switch" :class="{ on: autoTopUp }"></span></button><p class="focus-result">分配后剩余 <b>{{ remaining }} 天</b> · 到期 2026年11月4日</p><button class="demo-primary" @click="days = 1">确认分配</button><button class="demo-secondary" @click="days = 1">取消</button>
+      <div class="focus-switch"><button :class="{ active: mode === 'pausable' }" @click="mode = 'pausable'">可暂停</button><button :class="{ active: mode === 'fixed' }" @click="mode = 'fixed'">不可暂停</button></div><div class="focus-summary"><span>可用时长</span><strong>{{ inventory }}<span>天</span></strong><small>{{ mode === 'pausable' ? '可暂停订阅库存' : '不可暂停时长库存' }}</small></div><div class="focus-stepper"><button aria-label="减少一天" @click="decrement">−</button><div><strong>{{ days }}</strong><span>天</span><small>本次分配</small></div><button aria-label="增加一天" @click="increment">＋</button></div><button class="focus-toggle" @click="autoTopUp = !autoTopUp"><span><b>不足时自动补充</b><small>自动增加 24 小时</small></span><span class="fake-switch" :class="{ on: autoTopUp }"></span></button><p class="focus-result">分配后剩余 <b>{{ remaining }} 天</b> · 到期 2026年11月4日</p><button class="demo-primary" @click="days = 1">确认分配</button><button class="demo-secondary" @click="days = 1">取消</button>
     </div>`,
 }
 

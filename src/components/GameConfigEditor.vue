@@ -15,7 +15,14 @@
       :game-id="currentUser.gameId"
       :module-defs="visibleModules"
     >
-      <template #enable>
+                <template v-for="module in dragonBallFightModules" :key="module.key" #[module.key]>
+            <DragonBallFightConfigCard
+              :module-key="module.key"
+              :model-value="config.lzjd"
+              @update:model-value="updateDragonBallFightConfig"
+            />
+          </template>
+<template #enable>
         <LoginConfig
           v-model:login="loginConfig"
           :current-user="currentUser"
@@ -119,9 +126,11 @@
 </template>
 
 <script setup>
+import DragonBallFightConfigCard from '@/components/DragonBallFightConfigCard.vue'
 import { computed, defineAsyncComponent, ref, watch } from 'vue'
 import flowerUtil from '@/utils/flowerUtil'
 import { MODULE_GAME_IDS } from '@/config/moduleAvailability'
+import { dragonBallFightModules } from '@/config/dragonBallFight'
 import { getGameModule, hasGameFeature } from '@/config/gameFeatures'
 import SwipeModule from '@/components/SwipeModule.vue'
 import { getSavedSwipeDirection } from '@/utils/swipeNavigation'
@@ -224,8 +233,11 @@ const userAlts = computed({
 
 const handleConfigUpdate = (value) => updateConfig(value)
 
+const updateDragonBallFightConfig = (value) => updateConfig({ lzjd: value })
+
 const moduleDefs = [
   { key: 'enable', label: '启用配置', gameId: MODULE_GAME_IDS.enable },
+  ...dragonBallFightModules,
   { key: 'plant', label: '自动种植', gameId: MODULE_GAME_IDS.plant },
   { key: 'order', label: '订单管理', gameId: MODULE_GAME_IDS.order },
   { key: 'alt', label: '小号管理', gameId: MODULE_GAME_IDS.alt },

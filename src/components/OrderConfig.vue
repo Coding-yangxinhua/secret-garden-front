@@ -12,15 +12,14 @@
           <div class="apple-cell-label">{{ featureDescribe('order.autoComplete') }}</div>
         </div>
         <div class="apple-cell-right">
-          <button class="apple-disclosure-btn" @click="showCustomerSheet = true">
-            <span
-              class="apple-disclosure-text"
-              :class="{ 'apple-disclosure-text--placeholder': curCustomerText === '请选择' }"
-            >
-              {{ curCustomerText }}
-            </span>
-            <app-icon name="arrow" size="12" color="#C7C7CC" />
-          </button>
+          <SingleSelectField
+            v-model:show="showCustomerSheet"
+            v-model="local.autoComplete"
+            :label="featureTitle('order.autoComplete')"
+            title="选择顾客订单模式"
+            :options="customerOptions"
+            compact
+          />
         </div>
       </div>
 
@@ -31,15 +30,14 @@
           <div class="apple-cell-label">{{ featureDescribe('order.autoSale') }}</div>
         </div>
         <div class="apple-cell-right">
-          <button class="apple-disclosure-btn" @click="showSaleSheet = true">
-            <span
-              class="apple-disclosure-text"
-              :class="{ 'apple-disclosure-text--placeholder': curSaleText === '请选择' }"
-            >
-              {{ curSaleText }}
-            </span>
-            <app-icon name="arrow" size="12" color="#C7C7CC" />
-          </button>
+          <SingleSelectField
+            v-model:show="showSaleSheet"
+            v-model="local.autoSale"
+            :label="featureTitle('order.autoSale')"
+            title="选择居民订单模式"
+            :options="saleOptions"
+            compact
+          />
         </div>
       </div>
 
@@ -162,24 +160,6 @@
     </div>
   </div>
 
-  <!-- ========== 🍎 顾客订单选择 Sheet ========== -->
-  <SingleSelectSheet
-    v-if="showCustomerOrder"
-    v-model="showCustomerSheet"
-    title="选择顾客订单模式"
-    :current-value="local.autoComplete"
-    :options="customerOptions"
-    @update:current-value="local.autoComplete = $event"
-  />
-
-  <!-- ========== 🍎 居民订单选择 Sheet ========== -->
-  <SingleSelectSheet
-    v-model="showSaleSheet"
-    title="选择居民订单模式"
-    :current-value="local.autoSale"
-    :options="saleOptions"
-    @update:current-value="local.autoSale = $event"
-  />
 </template>
 
 <script setup>
@@ -187,7 +167,7 @@ import { ref, reactive, computed, watch, toRaw } from 'vue'
 import { cloneDeep } from 'lodash-es'
 import CustomArrayStepper from '@/components/CustomArrayStepper.vue'
 import QualityColorSelector from '@/components/QualityColorSelector.vue'
-import SingleSelectSheet from '@/components/SingleSelectSheet.vue'
+import SingleSelectField from '@/components/SingleSelectField.vue'
 import { getGameFeatureDescribe, getGameFeatureTitle, hasGameFeature } from '@/config/gameFeatures'
 
 const props = defineProps({
@@ -229,8 +209,6 @@ watch(
 )
 
 // ==================== 计算属性 ====================
-const userGameName = computed(() => (props.currentUser.gameId == 1 ? '客户' : '顾客'))
-const userOrderName = computed(() => (props.currentUser.gameId == 1 ? '鲜花' : '居民'))
 const orderMaxLimit = computed(() => (props.currentUser.gameId == 1 ? 1500 : 1200))
 const showCustomerOrder = computed(() => hasGameFeature(props.currentUser.gameId, 'order.autoComplete'))
 const showChallengeOrder = computed(() => hasGameFeature(props.currentUser.gameId, 'order.orderMaxNum'))
@@ -238,16 +216,6 @@ const showChallengeOrder = computed(() => hasGameFeature(props.currentUser.gameI
 // ==================== Sheet 弹窗状态 ====================
 const showCustomerSheet = ref(false)
 const showSaleSheet = ref(false)
-
-// ==================== 当前显示文本（用于 disclosure button） ====================
-const curCustomerText = computed(() => {
-  const found = customerOptions.find((o) => o.value === local.autoComplete)
-  return found ? found.text : '请选择'
-})
-const curSaleText = computed(() => {
-  const found = saleOptions.find((o) => o.value === local.autoSale)
-  return found ? found.text : '请选择'
-})
 
 // ==================== 选项常量 ====================
 const customerOptions = [
@@ -278,7 +246,7 @@ const challengeOptions = [
 
 /* 卡片容器：磨砂玻璃 + 圆角，与 PlantConfig 一致 */
 .order-config-card {
-  background: rgba(255, 255, 255, 0.68);
+  background: var(--theme-config-surface);
   backdrop-filter: blur(32px) saturate(1.4);
   -webkit-backdrop-filter: blur(32px) saturate(1.4);
   border: 1px solid rgba(255, 255, 255, 0.3);
@@ -329,11 +297,6 @@ const challengeOptions = [
 /* 卡片内容区域 padding */
 .card-content {
   padding: 4px 16px 12px;
-}
-
-/* ---------- Stepper 宽度 ---------- */
-.apple-stepper-wrap {
-  width: 108px;
 }
 
 /* ---------- 品质选择展开区域 ---------- */

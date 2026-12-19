@@ -1,0 +1,124 @@
+/* 按用途定义颜色。组件引用变量，入口配置只选择主题名称。 */
+:root {
+  --theme-body-bg: #f2f2f7;
+  --theme-page-bg: linear-gradient(170deg, #fef6f9 0%, #fdf1f5 30%, #faf0f4 60%, #f8f4f7 100%);
+  --theme-header-bg: rgba(254, 246, 249, 0.72);
+  --theme-surface: rgba(255, 255, 255, 0.72);
+  --theme-config-surface: rgba(255, 255, 255, 0.68);
+  --theme-sheet-bg: rgba(250, 249, 251, 0.88);
+  --theme-control-bg: #f2f2f7;
+  --theme-skeleton: #f0e8ec;
+  --theme-text: #1d1d1f;
+  --theme-text-secondary: #86868b;
+  --theme-border: rgba(60, 60, 67, 0.08);
+  --theme-primary: #ff6767;
+  --theme-primary-rgb: 255, 103, 103;
+  --theme-on-primary: #fff;
+  --theme-button-background: linear-gradient(135deg, #ff6767, #ff8a8a);
+  --theme-button-text: #fff;
+  --theme-action-text: #ff6767;
+  --theme-tint: #fff5f9;
+  --theme-reward-background: linear-gradient(135deg, #fff5f5, #ffe7e7);
+  --theme-invite-background: linear-gradient(135deg, #f8f3ff, #ebe1ff);
+  --theme-link: #007aff;
+  --theme-link-rgb: 0, 122, 255;
+  --theme-accent: #c08ca8;
+  --theme-accent-end: #d4a0b8;
+  --theme-accent-rgb: 180, 120, 140;
+  --theme-selected-bg: linear-gradient(145deg, #f0dee8 0%, #e8d4e0 100%);
+  --theme-selected-icon-bg: linear-gradient(135deg, #e8b4c8 0%, #d4a0b8 50%, #c08ca8 100%);
+  --theme-selected-text: #5a3d5a;
+  --theme-dot: #dccec7;
+  --theme-dot-hover: #c4a8b4;
+
+  /* 登录页配色同时供注册表单和传送到 body 的找回账号弹层使用。 */
+  --login-brand: #ec4899;
+  --login-link: #ec4899;
+  --login-brand-soft: #fb6dab;
+  --login-brand-deep: #cf2f7b;
+  --login-ink: #8f315d;
+  --login-text: #241820;
+  --login-muted: #8a7480;
+  --login-placeholder: #c19baa;
+  --login-icon: #f8a1d1;
+  --login-brand-rgb: 236, 72, 153;
+  --login-shadow-rgb: 190, 95, 132;
+  --login-border-rgb: 185, 87, 123;
+  --login-pale-rgb: 253, 242, 248;
+  --login-tint-rgb: 255, 247, 251;
+  --login-surface: #fffafd;
+  --login-field: #fff;
+  --login-border: rgba(var(--login-brand-rgb), 0.14);
+  --login-shadow: 0 18px 46px rgba(var(--login-shadow-rgb), 0.14);
+  --login-background: radial-gradient(circle at 16% 8%, rgba(255, 205, 225, 0.38) 0, transparent 28%),
+    radial-gradient(circle at 86% 18%, rgba(220, 214, 255, 0.2) 0, transparent 24%),
+    linear-gradient(160deg, #fff9fb 0%, #fdeff5 48%, #fff8f0 100%);
+  --login-mobile-background: linear-gradient(160deg, #fff8fb 0%, #fdeef5 52%, #fff8f1 100%);
+}
+
+/* 高于 Vant 默认 :root 的优先级，避免加载顺序覆盖主题。 */
+:root[data-theme] {
+  --startup-background: var(--theme-page-bg);
+  --startup-accent: var(--login-link);
+  --startup-track: rgba(var(--login-brand-rgb), 0.15);
+  --van-switch-on-background: var(--theme-primary);
+  --van-switch-background: #e5e5ea;
+}
+
+:root[data-theme='amber'] {
+  color-scheme: light;
+  --theme-body-bg: #f8f7f4;
+  --theme-page-bg: linear-gradient(180deg, #f8f3e8 0%, #f8f4ec 25%, #f8f6f0 55%, #f8f7f4 80%, #f9f8f6 100%);
+  --theme-header-bg: rgba(252, 250, 245, 0.92);
+  --theme-surface: #fff;
+  --theme-config-surface: #fff;
+  --theme-sheet-bg: rgba(248, 249, 251, 0.96);
+  --theme-control-bg: #eef0f3;
+  --theme-skeleton: #e5e7eb;
+  --theme-text: #252a34;
+  --theme-text-secondary: #6b7280;
+  --theme-border: #e5e7eb;
+  --theme-primary: #d98a16;
+  --theme-primary-rgb: 217, 138, 22;
+  --theme-on-primary: #30200a;
+  --theme-button-background: linear-gradient(135deg, #a96a10, #945708);
+  --theme-action-text: #925b0d;
+  --theme-tint: #faf5eb;
+  --theme-reward-background: linear-gradient(135deg, #fcf9f2, #f6eddc);
+  --theme-invite-background: linear-gradient(135deg, #fcfaf6, #f5efe4);
+  --theme-link: #925b0d;
+  --theme-link-rgb: 146, 91, 13;
+  --theme-accent: #d98a16;
+  --theme-accent-end: #e5ad4b;
+  --theme-accent-rgb: 146, 91, 13;
+  --theme-selected-bg: #fff4df;
+  --theme-selected-icon-bg: linear-gradient(135deg, #e5ad4b, #d98a16);
+  --theme-selected-text: #754609;
+  --theme-dot: #d4d8df;
+  --theme-dot-hover: #e8c994;
+
+  --login-brand: var(--theme-primary);
+  --login-link: var(--theme-link);
+  --login-brand-soft: #e5ad4b;
+  --login-brand-deep: #b97310;
+  --login-ink: var(--theme-link);
+  --login-text: var(--theme-text);
+  --login-muted: var(--theme-text-secondary);
+  --login-placeholder: #8b929d;
+  --login-icon: var(--theme-link);
+  --login-brand-rgb: var(--theme-primary-rgb);
+  --login-shadow-rgb: 49, 57, 70;
+  --login-border-rgb: 156, 163, 175;
+  --login-pale-rgb: 255, 244, 223;
+  --login-tint-rgb: 250, 251, 252;
+  --login-surface: #fff;
+  --login-background: var(--theme-page-bg);
+  --login-mobile-background: var(--theme-page-bg);
+
+  --van-primary-color: var(--theme-primary);
+  --van-button-primary-color: var(--theme-on-primary);
+  --van-text-color: var(--theme-text);
+  --van-background: var(--theme-body-bg);
+  --van-background-2: var(--theme-surface);
+  --van-border-color: var(--theme-border);
+}

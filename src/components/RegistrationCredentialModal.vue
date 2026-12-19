@@ -17,7 +17,7 @@
       <div class="credential-card" role="img" :aria-label="`登录凭证，账号 ${username}`">
         <div class="credential-card-top">
           <div>
-            <p class="credential-brand">莳花</p>
+            <p class="credential-brand">{{ brandName }}</p>
             <h3 class="credential-card-title">登录凭证</h3>
           </div>
           <span class="credential-state">{{ issuedDate }}</span>
@@ -49,6 +49,9 @@
 
 <script setup>
 import { computed } from 'vue'
+import { entryProfile } from '@/config/entryContext'
+
+const brandName = computed(() => entryProfile.value.brandName)
 
 defineProps({
   modelValue: {
@@ -90,7 +93,7 @@ const handleClose = () => {
   align-items: center;
   justify-content: center;
   background:
-    radial-gradient(circle at 50% 30%, rgba(253, 242, 248, 0.22), transparent 34%),
+    radial-gradient(circle at 50% 30%, rgba(var(--login-pale-rgb), 0.22), transparent 34%),
     rgba(36, 28, 34, 0.5);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -101,12 +104,12 @@ const handleClose = () => {
   padding: 20px 18px 18px;
   border-radius: 28px;
   background:
-    linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(255, 247, 251, 0.82)),
+    linear-gradient(145deg, rgba(255, 255, 255, 0.92), rgba(var(--login-tint-rgb), 0.82)),
     rgba(255, 255, 255, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.78);
   box-shadow:
     0 28px 80px rgba(55, 36, 46, 0.24),
-    0 12px 30px rgba(190, 95, 132, 0.14),
+    0 12px 30px rgba(var(--login-shadow-rgb), 0.14),
     inset 0 1px 0 rgba(255, 255, 255, 0.9);
 }
 
@@ -117,7 +120,7 @@ const handleClose = () => {
 
 .credential-kicker {
   margin: 0 0 3px;
-  color: #9a3f68;
+  color: var(--login-ink);
   font-size: 12px;
   font-weight: 650;
 }
@@ -138,10 +141,10 @@ const handleClose = () => {
   color: #1d1d1f;
   background:
     radial-gradient(circle at 18% 12%, rgba(255, 255, 255, 0.86), transparent 34%),
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 247, 251, 0.9)), #fffafd;
-  border: 1px solid rgba(236, 72, 153, 0.1);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(var(--login-tint-rgb), 0.9)), var(--login-surface);
+  border: 1px solid rgba(var(--login-brand-rgb), 0.1);
   box-shadow:
-    0 18px 38px rgba(190, 95, 132, 0.12),
+    0 18px 38px rgba(var(--login-shadow-rgb), 0.12),
     0 6px 16px rgba(60, 60, 67, 0.06),
     inset 0 1px 0 rgba(255, 255, 255, 0.96);
 }
@@ -154,7 +157,7 @@ const handleClose = () => {
   pointer-events: none;
   background:
     linear-gradient(145deg, rgba(255, 255, 255, 0.72), transparent 42%),
-    linear-gradient(90deg, rgba(244, 114, 182, 0.18), transparent 28%);
+    linear-gradient(90deg, rgba(var(--login-brand-rgb), 0.18), transparent 28%);
 }
 
 .credential-card::after {
@@ -165,7 +168,7 @@ const handleClose = () => {
   top: 0;
   height: 3px;
   border-radius: 0 0 999px 999px;
-  background: linear-gradient(90deg, transparent, rgba(236, 72, 153, 0.5), transparent);
+  background: linear-gradient(90deg, transparent, rgba(var(--login-brand-rgb), 0.5), transparent);
 }
 
 .credential-card-top,
@@ -181,12 +184,12 @@ const handleClose = () => {
   display: flex;
   justify-content: space-between;
   gap: 14px;
-  border-bottom: 1px solid rgba(236, 72, 153, 0.1);
+  border-bottom: 1px solid rgba(var(--login-brand-rgb), 0.1);
 }
 
 .credential-brand {
   margin: 0 0 4px;
-  color: rgba(154, 63, 104, 0.68);
+  color: rgba(var(--login-border-rgb), 0.68);
   font-size: 10px;
   font-weight: 760;
 }
@@ -206,11 +209,11 @@ const handleClose = () => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  color: rgba(154, 63, 104, 0.66);
+  color: rgba(var(--login-border-rgb), 0.66);
   font-size: 11px;
   font-weight: 650;
   background: rgba(255, 255, 255, 0.62);
-  border: 1px solid rgba(236, 72, 153, 0.08);
+  border: 1px solid rgba(var(--login-brand-rgb), 0.08);
 }
 
 .credential-fields {
@@ -228,12 +231,12 @@ const handleClose = () => {
   align-items: center;
   gap: 10px;
   background: rgba(255, 255, 255, 0.72);
-  border: 1px solid rgba(236, 72, 153, 0.08);
+  border: 1px solid rgba(var(--login-brand-rgb), 0.08);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.82);
 }
 
 .credential-label {
-  color: rgba(154, 63, 104, 0.58);
+  color: rgba(var(--login-border-rgb), 0.58);
   font-size: 12px;
   font-weight: 650;
 }
@@ -275,17 +278,17 @@ const handleClose = () => {
   height: 47px;
   border: 0;
   border-radius: 16px;
-  color: #8f315d;
+  color: var(--login-ink);
   font-size: 15px;
   font-weight: 700;
   cursor: pointer;
   touch-action: manipulation;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.2) 46%),
-    rgba(253, 242, 248, 0.96);
-  border: 1px solid rgba(236, 72, 153, 0.16);
+    rgba(var(--login-pale-rgb), 0.96);
+  border: 1px solid rgba(var(--login-brand-rgb), 0.16);
   box-shadow:
-    0 10px 22px rgba(190, 95, 132, 0.12),
+    0 10px 22px rgba(var(--login-shadow-rgb), 0.12),
     inset 0 1px 0 rgba(255, 255, 255, 0.84);
   transition:
     transform 180ms ease,
@@ -297,11 +300,11 @@ const handleClose = () => {
   transform: scale(0.985);
   background:
     linear-gradient(180deg, rgba(255, 255, 255, 0.58), rgba(255, 255, 255, 0.08) 44%),
-    rgba(252, 231, 243, 0.98);
+    rgba(var(--login-pale-rgb), 0.98);
 }
 
 .credential-done-btn:focus-visible {
-  outline: 2px solid rgba(236, 72, 153, 0.32);
+  outline: 2px solid rgba(var(--login-brand-rgb), 0.32);
   outline-offset: 3px;
 }
 

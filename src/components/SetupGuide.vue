@@ -52,7 +52,7 @@ const emit = defineEmits(['update:modelValue', 'primary', 'dismiss'])
 const targetBox = ref(null)
 let rafId = 0
 
-const accent = computed(() => props.step?.accent || '#ec4899')
+const accent = computed(() => props.step?.accent || 'var(--theme-action-text)')
 
 const focusStyle = computed(() => {
   if (!targetBox.value) return {}
@@ -322,12 +322,8 @@ onBeforeUnmount(() => {
 }
 
 .setup-guide-primary {
-  color: #fff;
-  background: linear-gradient(
-    135deg,
-    var(--setup-guide-accent),
-    color-mix(in srgb, var(--setup-guide-accent) 78%, #ff6767)
-  );
+  color: var(--theme-button-text);
+  background: var(--theme-button-background);
   box-shadow: 0 8px 20px color-mix(in srgb, var(--setup-guide-accent) 22%, transparent);
 }
 

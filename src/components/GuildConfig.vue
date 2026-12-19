@@ -810,11 +810,6 @@ const onTaskStatusesChange = (newMap) => {
   opacity: 0.7;
 }
 
-/* ---------- Stepper 宽度统一 ---------- */
-.apple-stepper-wrap {
-  width: 108px;
-}
-
 /* ---------- 鲜花选择器包裹 ---------- */
 .apple-flower-select-wrap {
   margin: 4px 0 10px;

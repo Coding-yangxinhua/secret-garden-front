@@ -1,7 +1,7 @@
 <template>
   <section class="config-import-card apple-card">
     <div class="apple-card-header">
-      <cute-icon name="gears" size="20" color="#ff6767" />
+      <cute-icon name="gears" size="20" color="var(--theme-action-text)" />
       <span class="apple-card-title">配置导入</span>
     </div>
     <div class="apple-card-content">
@@ -36,7 +36,7 @@
             <small>{{ account.userName || account.openId || `账号 ${account.id}` }}</small>
           </span>
           <van-loading v-if="loading && selectedUserId === String(account.id)" size="18" />
-          <app-icon v-else-if="selectedUserId === String(account.id)" name="success" size="18" color="#ff6767" />
+          <app-icon v-else-if="selectedUserId === String(account.id)" name="success" size="18" color="var(--theme-action-text)" />
           <app-icon v-else name="arrow" size="16" color="#b0b0b7" />
         </button>
 
@@ -212,8 +212,8 @@ defineExpose({ openSheet })
 }
 
 .config-import-account.selected {
-  border-color: rgba(255, 103, 103, 0.45);
-  background: rgba(255, 103, 103, 0.05);
+  border-color: rgba(var(--theme-primary-rgb), 0.45);
+  background: rgba(var(--theme-primary-rgb), 0.05);
 }
 
 .config-import-account:disabled {
@@ -252,13 +252,13 @@ defineExpose({ openSheet })
   width: 100%;
   padding: 12px;
   border-radius: 11px;
-  background: #ff6767;
-  color: #fff;
+  background: var(--theme-button-background);
+  color: var(--theme-button-text);
   font-weight: 650;
 }
 
 .config-import-apply:disabled {
-  background: #f0b5b5;
+  background: var(--theme-tint);
   cursor: not-allowed;
 }
 </style>

@@ -204,7 +204,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted, nextTick } from 'vue'
+import { ref, computed, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import { showNotify } from 'vant'
 import { useUserStore } from '@/stores/user'
@@ -374,13 +374,13 @@ const saving = ref(false)
 <style scoped>
 /* ============================================================
    🍎 ProfileView – iOS 20 Settings 风格个人资料页
-   品牌色 #ff6767 (粉红)
+   入口主题配色
    参考 apple-card.css 磨砂玻璃体系
    ============================================================ */
 
 .profile-page {
   min-height: 100vh;
-  background: #f2f2f7;
+  background: var(--theme-body-bg);
   font-family: -apple-system, 'PingFang SC', 'SF Pro Display', 'Helvetica Neue', 'Noto Sans CJK SC', system-ui, sans-serif;
   max-width: 780px;
   margin: 0 auto;
@@ -419,7 +419,7 @@ const saving = ref(false)
   background: rgba(142, 142, 147, 0.08);
   border-radius: 50%;
   cursor: pointer;
-  color: #007aff;
+  color: var(--theme-link);
   -webkit-tap-highlight-color: transparent;
   transition: background 0.15s;
 }
@@ -456,12 +456,12 @@ const saving = ref(false)
   width: 72px;
   height: 72px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #ff6767 0%, #ff8a8a 100%);
+  background: var(--theme-button-background);
   display: flex;
   align-items: center;
   justify-content: center;
   margin-bottom: 12px;
-  box-shadow: 0 4px 16px rgba(255, 103, 103, 0.25);
+  box-shadow: 0 4px 16px rgba(var(--theme-primary-rgb), 0.25);
 }
 
 .avatar-text {
@@ -555,12 +555,12 @@ const saving = ref(false)
   flex-shrink: 0;
 }
 .nickname-icon {
-  background: rgba(255, 103, 103, 0.08);
-  color: #ff6767;
+  background: rgba(var(--theme-primary-rgb), 0.08);
+  color: var(--theme-action-text);
 }
 .username-icon {
-  background: rgba(0, 122, 255, 0.08);
-  color: #007aff;
+  background: rgba(var(--theme-link-rgb), 0.08);
+  color: var(--theme-link);
 }
 .password-icon {
   background: rgba(52, 199, 89, 0.08);
@@ -634,8 +634,8 @@ const saving = ref(false)
   transition: border-color 0.2s;
 }
 .sheet-field-row:focus-within {
-  border-color: #ff6767;
-  box-shadow: 0 0 0 3px rgba(255, 103, 103, 0.08);
+  border-color: var(--theme-primary);
+  box-shadow: 0 0 0 3px rgba(var(--theme-primary-rgb), 0.08);
 }
 
 .sheet-input {
@@ -730,18 +730,18 @@ const saving = ref(false)
 }
 
 .sheet-btn-primary {
-  background: linear-gradient(135deg, #ff6767 0%, #ff8a8a 100%);
-  color: #fff;
-  box-shadow: 0 4px 14px rgba(255, 103, 103, 0.25);
+  background: var(--theme-button-background);
+  color: var(--theme-button-text);
+  box-shadow: 0 4px 14px rgba(var(--theme-primary-rgb), 0.25);
 }
 
 .sheet-btn-ghost {
   background: transparent;
-  color: #ff6767;
-  border: 1px solid rgba(255, 103, 103, 0.15);
+  color: var(--theme-action-text);
+  border: 1px solid rgba(var(--theme-primary-rgb), 0.15);
 }
 .sheet-btn-ghost:active {
-  background: rgba(255, 103, 103, 0.04);
+  background: rgba(var(--theme-primary-rgb), 0.04);
 }
 
 /* ---- 加载圈 ---- */
@@ -759,53 +759,49 @@ const saving = ref(false)
 }
 
 /* ---- 安全区 ---- */
-.modern-sheet-safe-bottom {
-  height: env(safe-area-inset-bottom, 12px);
-}
-
 /* ============================================================
    🍎 暗色模式
    ============================================================ */
 @media (prefers-color-scheme: dark) {
-  .profile-page {
+  :root:not([data-theme="amber"]) .profile-page {
     background: #000;
   }
-  .profile-header {
+  :root:not([data-theme="amber"]) .profile-header {
     background: rgba(0, 0, 0, 0.8);
     border-bottom-color: rgba(255, 255, 255, 0.06);
   }
-  .header-title {
+  :root:not([data-theme="amber"]) .header-title {
     color: #f2f2f7;
   }
-  .header-back-btn {
+  :root:not([data-theme="amber"]) .header-back-btn {
     background: rgba(142, 142, 147, 0.12);
     color: #0a84ff;
   }
-  .settings-section {
+  :root:not([data-theme="amber"]) .settings-section {
     background: rgba(30, 30, 35, 0.72);
     border-color: rgba(255, 255, 255, 0.08);
   }
-  .settings-row + .settings-row {
+  :root:not([data-theme="amber"]) .settings-row + .settings-row {
     border-top-color: rgba(255, 255, 255, 0.06);
   }
-  .settings-row-label {
+  :root:not([data-theme="amber"]) .settings-row-label {
     color: #f2f2f7;
   }
-  .avatar-nickname {
+  :root:not([data-theme="amber"]) .avatar-nickname {
     color: #f2f2f7;
   }
-  .sheet-field-row {
+  :root:not([data-theme="amber"]) .sheet-field-row {
     background: rgba(30, 30, 35, 0.72);
     border-color: rgba(255, 255, 255, 0.1);
   }
-  .sheet-input {
+  :root:not([data-theme="amber"]) .sheet-input {
     color: #f2f2f7;
   }
-  .sheet-input::placeholder {
+  :root:not([data-theme="amber"]) .sheet-input::placeholder {
     color: #636366;
   }
-  .sheet-btn-primary {
-    background: linear-gradient(135deg, #ff6767 0%, #e85a5a 100%);
+  :root:not([data-theme="amber"]) .sheet-btn-primary {
+    background: linear-gradient(135deg, var(--theme-primary) 0%, var(--theme-primary) 100%);
   }
 }
 </style>

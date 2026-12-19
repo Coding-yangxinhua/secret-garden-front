@@ -39,7 +39,4 @@ const confirmTime = ({ selectedValues }) => {
   font-weight: 500;
 }
 
-.modern-sheet-safe-bottom {
-  height: env(safe-area-inset-bottom, 12px);
-}
 </style>

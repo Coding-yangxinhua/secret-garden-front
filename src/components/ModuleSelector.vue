@@ -9,7 +9,7 @@
     @touchstart="startDrag"
   >
     <div class="fab-icon-wrap" v-if="!isLeftEdge && !isRightEdge && !isTopEdge && !isBottomEdge">
-      <cute-icon :name="currentModuleIcon" size="20" color="#c08ca8" />
+      <cute-icon :name="currentModuleIcon" size="20" color="var(--theme-accent)" />
     </div>
     <div class="edge-peek" v-if="isLeftEdge || isRightEdge || isTopEdge || isBottomEdge">
       <cute-icon name="grid" size="16" color="rgba(255,255,255,0.7)" />
@@ -56,6 +56,7 @@ import CuteIcon from './CuteIcon.vue'
 import ModernSheet from './ModernSheet.vue'
 import { filterVisibleGameIds } from '@/config/gameVisibility'
 import { MODULE_GAME_IDS } from '@/config/moduleAvailability'
+import { dragonBallFightModules } from '@/config/dragonBallFight'
 import { getGameModule, hasGameFeature } from '@/config/gameFeatures'
 import { getSavedSwipeDirection, SWIPE_DIRECTION_STORAGE_KEY } from '@/utils/swipeNavigation'
 
@@ -245,8 +246,9 @@ onUnmounted(() => {
 })
 
 const moduleDefs = [
-  { key: 'configImport', label: '配置导入', icon: 'gears', color: '#ff6767', gameId: MODULE_GAME_IDS.enable },
+  { key: 'configImport', label: '配置导入', icon: 'gears', color: 'var(--theme-action-text)', gameId: MODULE_GAME_IDS.enable },
   { key: 'enable', label: '启用配置', icon: 'calendar-clock', color: '#5b8def', gameId: MODULE_GAME_IDS.enable },
+  ...dragonBallFightModules,
   { key: 'plant', label: '自动种植', icon: 'breed', color: '#5fcb8a', gameId: MODULE_GAME_IDS.plant },
   { key: 'order', label: '订单管理', icon: 'order', color: '#f5a623', gameId: MODULE_GAME_IDS.order },
   { key: 'alt', label: '小号管理', icon: 'users', color: '#fc7b6b', gameId: MODULE_GAME_IDS.alt },
@@ -417,10 +419,10 @@ function selectModule(key) {
 }
 
 .cc-tile--active {
-  background: linear-gradient(145deg, #f0dee8 0%, #e8d4e0 100%);
+  background: var(--theme-selected-bg);
   border-color: rgba(200, 160, 180, 0.3);
   box-shadow:
-    0 4px 12px rgba(180, 120, 140, 0.12),
+    0 4px 12px rgba(var(--theme-accent-rgb), 0.12),
     inset 0 0.5px 0 rgba(255, 255, 255, 0.6);
 }
 
@@ -436,8 +438,8 @@ function selectModule(key) {
 }
 
 .cc-tile-icon--active {
-  background: linear-gradient(135deg, #e8b4c8 0%, #d4a0b8 50%, #c08ca8 100%);
-  box-shadow: 0 4px 10px rgba(180, 120, 140, 0.25);
+  background: var(--theme-selected-icon-bg);
+  box-shadow: 0 4px 10px rgba(var(--theme-accent-rgb), 0.25);
 }
 
 .cc-tile-label {
@@ -451,7 +453,7 @@ function selectModule(key) {
 }
 
 .cc-tile-label--active {
-  color: #5a3d5a;
+  color: var(--theme-selected-text);
   font-weight: 600;
 }
 

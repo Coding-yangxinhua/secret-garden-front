@@ -13,10 +13,10 @@
         </div>
 
         <div v-if="grantForm.type === 0" class="manage-form-row">
-          <label class="manage-label" for="grant-time-type">时长类型</label>
-          <select id="grant-time-type" v-model="grantForm.timeType" class="manage-select">
-            <option value="SUBSCRIPTION">订阅时长</option>
-            <option value="IP">代理 IP 时长</option>
+          <label class="manage-label" for="grant-pause-policy">时长类型</label>
+          <select id="grant-pause-policy" v-model.number="grantForm.pauseEnable" class="manage-select">
+            <option :value="1">可暂停时长</option>
+            <option :value="0">不可暂停时长</option>
           </select>
         </div>
 
@@ -150,6 +150,7 @@
 </template>
 
 <script setup>
+import { GAME_CATALOG as games } from '@/config/gameCatalog'
 import { reactive, ref } from 'vue'
 import { showNotify } from 'vant'
 import request from '@/utils/request'
@@ -158,7 +159,7 @@ import ManageModuleHeader from '@/components/manage/ManageModuleHeader.vue'
 
 const grantForm = reactive({
   type: 0,
-  timeType: 'SUBSCRIPTION',
+  pauseEnable: 1,
   ids: [],
   gameIds: [],
   subscribedOnly: false,
@@ -171,12 +172,6 @@ const searchKeyword = ref('')
 const userOptions = ref([])
 const searching = ref(false)
 const grantLoading = ref(false)
-const games = [
-  { id: 1, name: '秘密花园' },
-  { id: 2, name: '深海花园' },
-  { id: 3, name: '我的花园世界' },
-    { id: 4, name: '奇幻果园' },
-]
 
 let searchTimer = null
 const debounceSearch = () => {
@@ -214,7 +209,7 @@ const fetchUsers = async () => {
 }
 
 const onTypeChange = () => {
-  if (grantForm.type !== 0) grantForm.timeType = 'SUBSCRIPTION'
+  if (grantForm.type !== 0) grantForm.pauseEnable = 1
   grantForm.ids = []
   userOptions.value = []
   searchKeyword.value = ''
@@ -278,7 +273,7 @@ const submitGrant = async () => {
   try {
     const payload = {
       type: grantForm.type,
-      timeType: grantForm.type === 0 ? grantForm.timeType : 'SUBSCRIPTION',
+      pauseEnable: grantForm.type === 0 ? grantForm.pauseEnable : 1,
       hours: grantForm.hours,
       changeType: grantForm.changeType,
       sourceDesc: grantForm.sourceDesc.trim(),
@@ -300,7 +295,7 @@ const submitGrant = async () => {
       searchKeyword.value = ''
       userOptions.value = []
       grantForm.hours = 1
-      grantForm.timeType = 'SUBSCRIPTION'
+      grantForm.pauseEnable = 1
       grantForm.sourceDesc = ''
     } else {
       showNotify({ type: 'danger', message: res.remark || '发放失败' })

@@ -10,6 +10,8 @@ export const TagToColorUtil = {
     purple: '#a28fd0', // 紫
     orange: '#ffb84d', // 橘
     red: '#e64c65', // 红
+    pink: '#ff7b97', // 粉
+    yellow: '#b58b00', // 黄，在浅色页面上保持可读
     num: '#808080', // 数字
     flower: '#52c41a', // 鲜花
     vase: '#bba474', // 花瓶

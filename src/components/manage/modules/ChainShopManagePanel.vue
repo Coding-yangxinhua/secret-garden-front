@@ -93,7 +93,7 @@
           <div v-if="productForms.length" class="product-list">
             <article v-for="(product, index) in productForms" :key="product.id || `new-${index}`" class="product-row" :class="{ editing: editingProductKey === productKey(product, index) }">
               <div class="product-summary">
-                 <div class="product-title"><strong>{{ product.productName || upstreamById(product.upstreamGoodsId)?.name || '未选择链动商品' }}</strong><span>{{ product.addDay }} 天{{ Number(product.subscribeId) === 4 ? '代理 IP 时长' : '订阅' }}</span></div>
+                 <div class="product-title"><strong>{{ product.productName || upstreamById(product.upstreamGoodsId)?.name || '未选择链动商品' }}</strong><span>{{ product.addDay }} 天{{ Number(product.subscribeId) === 4 ? '不可暂停时长' : '订阅' }}</span></div>
                 <div class="product-stat"><span>库存</span><strong>{{ upstreamById(product.upstreamGoodsId)?.stockCount ?? product.lastStockCount ?? '-' }}</strong></div>
                 <div class="product-stat"><span>累计销量</span><strong>{{ upstreamById(product.upstreamGoodsId)?.sellCount ?? product.lastSellCount ?? '-' }}</strong></div>
                 <span class="mapping-state" :class="{ enabled: product.enabled }">{{ product.enabled ? `库存 < ${product.lowStockThreshold} 补至 ${product.restockTarget}` : '自动补货已停用' }}</span>
@@ -103,7 +103,7 @@
                 <div class="product-main">
                   <label><span>链动商品</span><select v-model.number="product.upstreamGoodsId" class="manage-select" @change="syncProductName(product)"><option :value="null">请选择</option><option v-for="goods in upstreamGoods" :key="goods.id" :value="goods.id">{{ goods.name }}</option></select></label>
                    <label><span>套餐天数</span><select v-model.number="product.addDay" class="manage-select"><option :value="30">30 天</option><option :value="100">100 天</option><option :value="210">210 天</option></select></label>
-                   <label><span>兑换码类型</span><select v-model.number="product.subscribeId" class="manage-select"><option :value="2">订阅时长</option><option :value="4">代理 IP 时长</option></select></label>
+                   <label><span>兑换码类型</span><select v-model.number="product.subscribeId" class="manage-select"><option :value="2">订阅时长</option><option :value="4">不可暂停时长</option></select></label>
                   <label><span>低库存阈值</span><input v-model.number="product.lowStockThreshold" type="number" min="0" class="manage-input" /></label>
                   <label><span>补货目标</span><input v-model.number="product.restockTarget" type="number" min="1" class="manage-input" /></label>
                   <label class="mapping-switch"><span>自动补货</span><van-switch v-model="product.enabled" size="20px" /></label>

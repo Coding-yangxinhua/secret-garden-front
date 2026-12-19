@@ -437,7 +437,7 @@ const createDefaultLogin = () => ({
 const deepClone = (obj) => {
   try {
     return JSON.parse(JSON.stringify(toRaw(obj)))
-  } catch (e) {
+  } catch {
     return createDefaultLogin()
   }
 }
@@ -537,7 +537,7 @@ const deleteTimeSlot = (index) => {
 
 /* 卡片容器：磨砂玻璃 + 圆角，与 PlantConfig 一致 */
 .login-config-card {
-  background: rgba(255, 255, 255, 0.68);
+  background: var(--theme-config-surface);
   backdrop-filter: blur(32px) saturate(1.4);
   -webkit-backdrop-filter: blur(32px) saturate(1.4);
   border: 1px solid rgba(255, 255, 255, 0.3);
@@ -579,10 +579,6 @@ const deleteTimeSlot = (index) => {
 }
 
 /* CustomArrayStepper 宽度限制（与 PlantConfig 一致） */
-.apple-stepper-wrap {
-  width: 108px;
-}
-
 /* 定时上号 label 内的状态提示 */
 .schedule-label-status {
   display: flex;

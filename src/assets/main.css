@@ -1,4 +1,5 @@
 @import './base.css';
+@import './themes.css';
 
 /* The public/mobile shell is intentionally narrow, but the operations console
    is a real desktop workspace and must be allowed to use the viewport. */
@@ -32,7 +33,7 @@ html {
   padding: 0;
   font-family:
     -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Comic Sans MS', sans-serif;
-  background: #f2f2f7;
+  background: var(--theme-body-bg);
   color: #333;
   min-height: 100vh;
 }
@@ -48,7 +49,8 @@ html {
   --van-font-family:
     'Comic Sans MS', 'PingFang SC', 'Microsoft YaHei', -apple-system, BlinkMacSystemFont,
     'Segoe UI', Roboto, sans-serif !important;
-  /* 🍎 统一 Vant Switch 开关颜色 — 品牌粉色 */
-  --van-switch-on-background: #ff6767;
-  --van-switch-background: #e5e5ea;
+}
+
+.modern-sheet-safe-bottom {
+  height: env(safe-area-inset-bottom, 12px);
 }

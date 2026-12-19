@@ -259,7 +259,7 @@ onUnmounted(() => window.removeEventListener('click', closeOptions))
 
 /* 粉色系 hover 边框 */
 .select-display:hover {
-  border-color: #ff7cb7;
+  border-color: var(--theme-primary);
 }
 
 /* 下拉箭头 */
@@ -311,16 +311,16 @@ onUnmounted(() => window.removeEventListener('click', closeOptions))
 }
 
 .select-option.selected {
-  background: #fff5f9;
-  color: #b84e79;
+  background: var(--theme-tint);
+  color: var(--theme-action-text);
 }
 
 .select-option:hover {
-  background: #fff9fc;
+  background: var(--theme-tint);
 }
 
 .select-option.selected:hover {
-  background: #fff1f7;
+  background: var(--theme-tint);
 }
 
 .option-name {
@@ -347,8 +347,8 @@ onUnmounted(() => window.removeEventListener('click', closeOptions))
 
 .option-state.checked {
   position: relative;
-  border-color: #c45b85;
-  background: #c45b85;
+  border-color: var(--theme-primary);
+  background: var(--theme-primary);
   opacity: 1;
   transform: scale(1);
 }
@@ -376,10 +376,10 @@ onUnmounted(() => window.removeEventListener('click', closeOptions))
 }
 /* 有选中标签时：添加外框和背景 */
 .tag-wrapper.hasTags {
-  border: 1px solid #ffd1e3;
+  border: 1px solid var(--theme-tint);
   border-radius: 8px;
   padding: 10px 12px;
-  background: #fffafc;
+  background: var(--theme-tint);
   min-height: 40px;
 }
 
@@ -389,8 +389,8 @@ onUnmounted(() => window.removeEventListener('click', closeOptions))
   align-items: center;
   gap: 4px;
   padding: 4px 8px;
-  background: #fff0f6;
-  color: #ff7cb7;
+  background: var(--theme-tint);
+  color: var(--theme-action-text);
   border-radius: 4px;
   font-size: 12px;
 }
@@ -399,7 +399,7 @@ onUnmounted(() => window.removeEventListener('click', closeOptions))
 .tag-close {
   cursor: pointer;
   font-size: 12px;
-  color: #ff7cb7;
+  color: var(--theme-action-text);
   background: none;
   width: auto;
   height: auto;
@@ -408,7 +408,7 @@ onUnmounted(() => window.removeEventListener('click', closeOptions))
 }
 
 .tag-close:hover {
-  color: #ff5ca8;
+  color: var(--theme-action-text);
 }
 
 /* 动画 */

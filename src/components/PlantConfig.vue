@@ -97,8 +97,6 @@
           <van-switch
             v-model="qualityPlantEnabled"
             size="22"
-            active-color="#ff6767"
-            inactive-color="#e5e5ea"
           />
         </div>
       </div>
@@ -119,8 +117,6 @@
             <van-switch
               :model-value="localConfig.quality.status === 1"
               size="22"
-              active-color="#ff6767"
-              inactive-color="#e5e5ea"
               @update:model-value="(value) => (localConfig.quality.status = value ? 1 : 0)"
             />
           </div>
@@ -136,9 +132,6 @@
             <van-switch
               v-model="localConfig.quality.tidy"
               size="22"
-              active-color="#ff6767"
-              inactive-color="#e5e5ea"
-
             :active-value="1"
             :inactive-value="0"
           />
@@ -154,9 +147,6 @@
             <van-switch
               v-model="localConfig.quality.taskTidy"
               size="22"
-              active-color="#ff6767"
-              inactive-color="#e5e5ea"
-
             :active-value="1"
             :inactive-value="0"
           />
@@ -217,8 +207,6 @@
             <van-switch
               :model-value="localConfig.quality.taskPlant.status === 1"
               size="22"
-              active-color="#ff6767"
-              inactive-color="#e5e5ea"
               @update:model-value="(value) => (localConfig.quality.taskPlant.status = value ? 1 : 0)"
             />
           </div>
@@ -258,8 +246,6 @@
               <van-switch
                 :model-value="task.status === 1"
                 size="20"
-                active-color="#ff6767"
-                inactive-color="#e5e5ea"
                 @update:model-value="(value) => (task.status = value ? 1 : 0)"
               />
             </div>
@@ -292,8 +278,6 @@
             <van-switch
               :model-value="localConfig.quality.elves.status === 1"
               size="22"
-              active-color="#ff6767"
-              inactive-color="#e5e5ea"
               @update:model-value="(value) => (localConfig.quality.elves.status = value ? 1 : 0)"
             />
           </div>
@@ -836,7 +820,7 @@ const deleteTaskPlant = (index) => {
 
 /* 卡片容器微调：更透的磨砂 + 更圆润 */
 .plant-config-card {
-  background: rgba(255, 255, 255, 0.68);
+  background: var(--theme-config-surface);
   backdrop-filter: blur(32px) saturate(1.4);
   -webkit-backdrop-filter: blur(32px) saturate(1.4);
   border: 1px solid rgba(255, 255, 255, 0.3);
@@ -867,10 +851,6 @@ const deleteTaskPlant = (index) => {
 }
 
 /* CustomArrayStepper 宽度限制 */
-.apple-stepper-wrap {
-  width: 108px;
-}
-
 /* 种植时段区块间距 */
 .plant-periods-section {
   margin-top: 12px;
@@ -879,7 +859,7 @@ const deleteTaskPlant = (index) => {
 .plant-dashed-section {
   margin-top: 6px;
   padding: 12px;
-  border: 1px dashed rgba(255, 103, 103, 0.28);
+  border: 1px dashed rgba(var(--theme-primary-rgb), 0.28);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.28);
 }
@@ -983,7 +963,7 @@ const deleteTaskPlant = (index) => {
 }
 
 .task-plant-value.clickable:active {
-  color: #ff6767;
+  color: var(--theme-primary);
 }
 
 .task-plant-text {
@@ -1053,7 +1033,7 @@ const deleteTaskPlant = (index) => {
 }
 
 .elve-flower-btn:active {
-  background: rgba(255, 103, 103, 0.1);
+  background: rgba(var(--theme-primary-rgb), 0.1);
 }
 
 .elve-flower-label {

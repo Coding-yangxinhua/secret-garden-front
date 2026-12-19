@@ -149,7 +149,7 @@ const onDragEnd = (e, closeFn) => {
 
 /* Sheet 容器 */
 .modern-sheet {
-  --sheet-bg: rgba(250, 249, 251, 0.88);
+  --sheet-bg: var(--theme-sheet-bg);
   background: var(--sheet-bg);
   backdrop-filter: blur(48px) saturate(1.6);
   -webkit-backdrop-filter: blur(48px) saturate(1.6);
@@ -191,7 +191,7 @@ const onDragEnd = (e, closeFn) => {
 .modern-sheet-title {
   font-size: 16px;
   font-weight: 600;
-  color: #1d1d1f;
+  color: var(--theme-text);
   letter-spacing: 0;
 }
 
@@ -225,8 +225,4 @@ const onDragEnd = (e, closeFn) => {
   transform: scale(0.92);
 }
 
-/* 安全区 */
-.modern-sheet-safe-bottom {
-  height: env(safe-area-inset-bottom, 12px);
-}
 </style>
