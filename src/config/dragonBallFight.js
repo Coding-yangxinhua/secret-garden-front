@@ -146,14 +146,46 @@ export const dragonBallFightGroups = [
         "describe": "自动领取到期奖励，并选择战力高且未占用的角色派遣"
       },
       {
+        "key": "autoHeavenSuperSaiyan",
+        "title": "天赐超赛",
+        "describe": "使用各轮免费次数，免费抽取后按剩余轮次换轮"
+      },
+      {
+        "key": "autoFamilyTask",
+        "title": "家族任务",
+        "describe": "只完成五星任务，先用免费刷新，再消耗金币一键刷新至五星；材料不足时扫荡冒险关卡"
+      },
+      {
+        "key": "autoFamilyBoss",
+        "title": "家族首领",
+        "describe": "使用已有阵容扫荡符合资格的首领，领取击杀、排名和伤害奖励"
+      },
+      {
+        "key": "autoDonation",
+        "title": "家族捐献",
+        "describe": "按所选档位完成每日目标次数，计入当天手动捐献，自动领取累计宝箱"
+      },
+      {
         "key": "autoMercenary",
         "title": "佣兵派驻",
-        "describe": "优先派驻战力最高且未占用的角色"
+        "describe": "自动补齐派驻角色，每名累计满 5 小时领取收益后重新派遣"
       },
       {
         "key": "autoLuckyBag",
         "title": "家族福袋",
-        "describe": "自动领取符合条件的家族福袋"
+        "describe": "自动领取符合条件的普通家族福袋"
+      },
+      {
+        "key": "autoDragonDiamondBag",
+        "parentKey": "autoLuckyBag",
+        "title": "领取龙钻福袋",
+        "describe": "独立控制龙钻福袋领取，按每日剩余次数领取"
+      },
+      {
+        "key": "autoSendDragonDiamondBag",
+        "parentKey": "autoLuckyBag",
+        "title": "自动发龙钻福袋",
+        "describe": "消耗龙石，按每日目标次数发送，计入当天手动已发次数，需 VIP 5 且入族满 24 小时"
       },
       {
         "key": "autoVillageParty",
@@ -287,6 +319,10 @@ export const normalizeDragonBallFightConfig = (source = {}) => {
     }
   }
   value.worldBoss.spyMode ??= 0
+  value.family.dragonDiamondBagCount ??= 1
+  value.family.dragonDiamondBagSize ??= 288
+  value.family.donationType ??= 1
+  value.family.donationCount ??= 1
   value.dailyTask.taskIds = Array.isArray(source?.dailyTask?.taskIds)
     ? [...source.dailyTask.taskIds]
     : dailyTaskOptions.map((option) => option.value)

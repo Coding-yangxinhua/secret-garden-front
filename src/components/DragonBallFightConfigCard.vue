@@ -6,7 +6,7 @@
     </div>
     <div class="apple-card-content">
       <template v-for="field in group.fields" :key="field.key">
-        <div class="apple-cell">
+        <div class="apple-cell" :class="{ 'secondary-cell nested-cell': field.parentKey }">
           <div class="apple-cell-left">
             <div class="apple-cell-title task-title">
               {{ field.title }}
@@ -33,7 +33,60 @@
             />
           </div>
         </div>
-        <div v-if="field.key === 'autoCrossServer'" class="apple-cell spy-cell">
+        <template v-if="field.key === 'autoDonation' && value.family.autoDonation === 1">
+          <div class="apple-cell secondary-cell donation-type-cell">
+            <div class="apple-cell-left">
+              <div class="apple-cell-title">捐献档位</div>
+              <div class="apple-cell-label">{{ selectedDonationType.describe }}</div>
+            </div>
+            <div class="apple-segment" role="group" aria-label="捐献档位">
+              <button
+                v-for="option in donationTypeOptions"
+                :key="option.value"
+                type="button"
+                class="apple-segment-btn"
+                :class="{ active: value.family.donationType === option.value }"
+                :aria-pressed="value.family.donationType === option.value"
+                :aria-label="option.describe"
+                @click="updateField('donationType', option.value, 'family')"
+              >{{ option.text }}</button>
+            </div>
+          </div>
+          <div class="apple-cell secondary-cell">
+            <div class="apple-cell-left">
+              <div class="apple-cell-title">每日捐献次数</div>
+            </div>
+            <div class="apple-cell-right">
+              <CustomArrayStepper
+                :model-value="value.family.donationCount"
+                :min="1"
+                :max="5"
+                size="small"
+                class="apple-stepper-wrap"
+                @update:model-value="updateField('donationCount', $event, 'family')"
+              />
+            </div>
+          </div>
+        </template>
+        <div v-if="field.key === 'autoSendDragonDiamondBag' && value.family.autoSendDragonDiamondBag === 1" class="bag-send-options">
+          <div v-for="setting in bagSettings" :key="setting.key" class="apple-cell secondary-cell">
+            <div class="apple-cell-left">
+              <div class="apple-cell-title">{{ setting.label }}</div>
+            </div>
+            <div class="apple-segment" role="group" :aria-label="setting.label">
+              <button
+                v-for="option in setting.options"
+                :key="option.value"
+                type="button"
+                class="apple-segment-btn"
+                :class="{ active: value.family[setting.key] === option.value }"
+                :aria-pressed="value.family[setting.key] === option.value"
+                @click="updateField(setting.key, option.value, 'family')"
+              >{{ option.text }}</button>
+            </div>
+          </div>
+        </div>
+        <div v-if="field.key === 'autoCrossServer'" class="apple-cell secondary-cell spy-cell">
           <div class="apple-cell-left">
             <div class="apple-cell-title">跨服侦查</div>
             <div class="apple-cell-label">免费模式用完每日免费次数，金币模式继续完成每日金币次数</div>
@@ -89,6 +142,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import SingleSelectField from './SingleSelectField.vue'
+import CustomArrayStepper from './CustomArrayStepper.vue'
 import RaceTaskSelector from './RaceTaskSelector.vue'
 import ModernSheet from './ModernSheet.vue'
 import {
@@ -106,8 +160,28 @@ const props = defineProps({
 const emit = defineEmits(['update:modelValue'])
 const showWishPicker = ref(false)
 const showTaskHelp = ref(false)
+const donationTypeOptions = [
+  { value: 1, text: '金币 2万', describe: '每次 20000 金币' },
+  { value: 2, text: '龙石 30', describe: '每次 30 龙石，需 VIP 1' },
+  { value: 3, text: '龙石 200', describe: '每次 200 龙石，需 VIP 5' },
+]
+const bagSettings = [
+  {
+    key: 'dragonDiamondBagCount',
+    label: '每日发送次数',
+    options: [1, 2, 3].map((value) => ({ value, text: `${value} 次` })),
+  },
+  {
+    key: 'dragonDiamondBagSize',
+    label: '福袋大小',
+    options: [288, 688].map((value) => ({ value, text: `${value} 钻` })),
+  },
+]
 const group = computed(() => dragonBallFightGroups.find((item) => item.moduleKey === props.moduleKey))
 const value = computed(() => normalizeDragonBallFightConfig(props.modelValue))
+const selectedDonationType = computed(() => donationTypeOptions.find(
+  (option) => option.value === value.value.family.donationType,
+) || donationTypeOptions[0])
 const fieldValue = (field) => field.key.split('.').reduce(
   (item, key) => item?.[key], value.value[field.configGroup || group.value.key],
 )
@@ -128,6 +202,35 @@ const updateField = (path, nextValue, configGroup = group.value.key) => {
 }
 .apple-cell-left {
   min-width: 0;
+}
+.secondary-cell .apple-cell-title,
+:deep(.select-field-label),
+:deep(.select-field-value) {
+  font-size: 13px;
+  font-weight: 400;
+}
+.secondary-cell .apple-cell-label {
+  font-size: 11px;
+}
+.nested-cell {
+  margin-left: 16px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+.bag-send-options {
+  margin-left: 28px;
+}
+.donation-type-cell {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.donation-type-cell .apple-segment {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+.donation-type-cell .apple-segment-btn {
+  padding: 5px 8px;
+  font-size: 12px;
 }
 .daily-task-options {
   padding: 0 16px 12px;
